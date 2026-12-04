@@ -11,6 +11,7 @@ import "features/audio" as AudioFeature
 import "features/bar" as BarUi
 import "features/clipboard" as ClipboardFeature
 import "features/launcher" as LauncherFeature
+import "features/livewallpaper" as LiveWallpaperFeature
 import "features/lock" as LockFeature
 import "features/media" as MediaFeature
 import "features/settings" as SettingsFeature
@@ -116,6 +117,28 @@ ShellRoot {
         settings: shellRoot.shellSettings
         screens: shellRoot.uniqueScreens
         onDoubleClicked: (targetScreen) => popupCoordinator.setThemeSwitcherOpen(true, "wallpaper", targetScreen)
+        liveScenes: liveScenes.scenes
+        // Kivalasztott kep nelkul a beepitett selyem hatter latszik.
+        fallbackScene: "silk"
+        // A hatterkep-ablakok es a valaszto kartyai is ebbol epitik a jelenetet.
+        liveComponent: Component {
+            LiveWallpaperFeature.LiveWallpaper {
+                audio: liveAudio
+                theme: shellRoot.shellTheme
+            }
+        }
+    }
+
+    // Elo hatterek (kiserleti): a hatterkep helyett a shell rajzolja, es a
+    // zenere reagal. A hang-elemzes kozos, csak akkor fut, ha egy latszik.
+    LiveWallpaperFeature.LiveScenes {
+        id: liveScenes
+    }
+
+    LiveWallpaperFeature.LiveAudio {
+        id: liveAudio
+        spectrum: cavaController.spectrum
+        running: liveScenes.reactsToMusic(wallpaperStore.shownScene) || themeSwitcher.opened
     }
 
     // A munkamenet eleji inditokepernyot (SplashShell.qml) az elso kesz
@@ -195,6 +218,7 @@ ShellRoot {
         // akkor is fut, ha nem az aktiv MPRIS-lejatszo szol (pl. egy bongeszo).
         active: (shellRoot.activePlayer && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing)
             || audioPopup.opened
+            || liveAudio.running
     }
 
     Component.onCompleted: {

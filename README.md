@@ -52,7 +52,7 @@ terminal helpers.
   stereo or surround, Bluetooth codecs).
 - Removable-device popup with mount, unmount, open, and safe power-off actions.
 - Full-screen wallpaper and theme pickers in a skewed carousel, including an
-  optional wallpaper-derived palette. Themes preview live on the running shell
+  optional wallpaper-derived palette and live, music-reactive wallpapers. Themes preview live on the running shell
   and are written out once you settle.
 - Screenshot modes for smart selection, windows, workspaces, and regions.
 - Multi-monitor Wayland lock screen with PAM authentication.
@@ -567,6 +567,16 @@ you clicked. `Tab` switches between the two.
 ends, `Home`/`End` jump to the first and last card, and `Ctrl+F` or `/` filters
 wallpapers by name. Clicking a side card centres it; clicking the centred card
 or pressing `Enter` applies it. `Esc` or a click on empty space closes.
+
+The wallpaper picker starts with three live wallpapers (experimental) that the
+shell draws itself in the current theme's colours instead of showing an image:
+**Silk**, still ribbons that ripple once when picked, and **Horizon** and
+**Ensō**, which react to music through the shared cava spectrum. Picking one
+only stores `wallpaper.live` in `settings.json`; the backend keeps the last
+image, so the dynamic theme and the lock screen still use that. Picking an image
+turns the live wallpaper off again. With no wallpaper image at all, Silk is the
+built-in default background. The audio analysis runs only while a
+music-reactive scene is visible or the picker is open.
 
 Each theme card is a small desktop drawn in that theme: a bar, a terminal
 whose sample code uses the theme's terminal colours, a type specimen with an

@@ -173,6 +173,11 @@ vellum_shell/
 │   │   ├── LauncherActions.qml       # Rendszerműveletek a launcherben
 │   │   ├── LauncherPopup.qml
 │   │   └── LauncherResultRow.qml
+│   ├── livewallpaper/
+│   │   ├── LiveAudio.qml             # Közös hang-elemzés (cava spektrum) az élő hátterekhez
+│   │   ├── LiveScenes.qml            # Az élő háttér-jelenetek listája
+│   │   ├── LiveWallpaper.qml         # Egy jelenet: teljes képernyős shader a témaszínekkel
+│   │   └── shaders/                  # Jelenetenként egy .frag + common.glsl, és a lefordított .qsb
 │   ├── lock/
 │   │   ├── AmbientLockView.qml       # Többi monitor ambient nézete
 │   │   ├── AuthenticationController.qml

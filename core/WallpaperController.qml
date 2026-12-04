@@ -18,6 +18,48 @@ Item {
     // never try to open a path that may not exist.
     property string currentWallpaper: ""
 
+    // Elo hatter: a kep helyett egy, a shell altal rajzolt jelenet. A `core`
+    // nem tudhat a `features`-rol, ezert a jelenetet a shell.qml adja at
+    // komponenskent (egy `scene` property-vel); a listat ugyanigy. A valasztas
+    // a `settings.json` `wallpaper.live` kulcsa; a backend kozben a legutobbi
+    // kepet tartja meg, igy a dinamikus tema es a zarkepernyo azt hasznalja.
+    property Component liveComponent: null
+    property var liveScenes: []
+    readonly property string liveScene: {
+        var id = settings ? settings.value("wallpaper", "live", "") : ""
+        return hasScene(id) ? id : ""
+    }
+
+    // A beepitett alap hatter: ha nincs kivalasztott kep (a backend ureset
+    // jelent, vagy nem fut), ez a jelenet latszik. A turelmi ido azert kell,
+    // hogy indulaskor ne villanjon fel a valodi kep elott.
+    property string fallbackScene: ""
+    readonly property bool wallpaperReported: !!(backend && backend.topics.theme)
+    property bool fallbackGraceOver: false
+    readonly property string shownScene: liveScene !== ""
+        ? liveScene
+        : (currentWallpaper === "" && (wallpaperReported || fallbackGraceOver) && hasScene(fallbackScene)
+            ? fallbackScene
+            : "")
+
+    Timer {
+        interval: 2000
+        running: true
+        onTriggered: controller.fallbackGraceOver = true
+    }
+
+    function hasScene(id) {
+        if (!liveComponent || typeof id !== "string" || id === "") return false
+        for (var i = 0; i < liveScenes.length; i++) {
+            if (liveScenes[i].id === id) return true
+        }
+        return false
+    }
+
+    function setLiveScene(id) {
+        if (settings) settings.setValue("wallpaper", "live", id || "")
+    }
+
     // A hatterkepre valo dupla kattintas. A `core` nem tudhat a `features`-rol,
     // ezert csak jelez -- hogy mit jelent, azt a shell.qml donti el.
     signal doubleClicked(var targetScreen)
@@ -87,6 +129,7 @@ Item {
             readonly property Image frontImage: frontIsA ? layerA : layerB
             readonly property Image backImage: frontIsA ? layerB : layerA
             readonly property bool showing: frontImage.status === Image.Ready
+                || (liveLayer.active && liveLayer.status === Loader.Ready)
             onShowingChanged: controller.updateSettled()
             // Atmenet kozben ide kerul a kesobb kert kep; a folyo atmenet
             // vegen indul. A kozbulso kerelmek elesnek, csak az utolso szamit.
@@ -257,11 +300,38 @@ Item {
                 onFinished: wallpaperWindow.finish()
             }
 
+            // Az elo hatter a kep es a tus-atmenet folott; be- es kiuszik. A
+            // kikapcsolt jelenet az elhalvanyulas utan bomlik le.
+            Loader {
+                id: liveLayer
+
+                property string scene: controller.shownScene
+                readonly property bool wanted: scene !== ""
+
+                anchors.fill: parent
+                z: 2.5
+                active: wanted || opacity > 0
+                sourceComponent: controller.liveComponent
+                opacity: wanted && status === Loader.Ready ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 700; easing.type: Easing.InOutSine } }
+                onSceneChanged: if (item && scene !== "") item.scene = scene
+                onLoaded: {
+                    // Alap hatterkent (nincs kivalasztott jelenet) a jelenet all;
+                    // a shell indulasakor nincs bemutato, csak valasztaskor.
+                    item.still = Qt.binding(() => controller.liveScene === "")
+                    item.intro = Qt.binding(() => controller.fallbackGraceOver)
+                    item.scene = scene
+                }
+                onStatusChanged: controller.updateSettled()
+            }
+
             Rectangle {
                 anchors.fill: parent
                 z: 3
                 color: "#000000"
-                opacity: 0.10
+                // Az elo jelenetek a sajat fenyuket maguk merik ki.
+                opacity: liveLayer.wanted ? 0 : 0.10
+                Behavior on opacity { NumberAnimation { duration: 700 } }
             }
 
             MouseArea {
