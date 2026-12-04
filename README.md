@@ -176,7 +176,7 @@ the run, together with the `scripts/doctor` report described below.
 `./setup.sh` is kept as an alias of `./install.sh` and accepts the same flags,
 including the older `--skip-packages` and `--packages-only`.
 
-### Setup check
+### Welcome window and setup check
 
 `scripts/doctor` lists what Vellum needs and what is missing: essentials
 (Hyprland, Quickshell, the backend and its service, the symbol font,
@@ -185,6 +185,17 @@ the calculator, power profiles, …), and configuration (wallpaper, the Hyprland
 modules, the PAM module, the kitty and GTK themes). Each missing item comes
 with the command that fixes it. It only reads; `--json` prints the same report
 as a single JSON document.
+
+The shell shows the same report in its Welcome window. It opens on first login
+and afterwards only when something *required* is missing (a switch in the
+window turns that off). It also offers the first steps — choosing a wallpaper
+or theme, the key bindings, settings. **Fix** runs the suggested command in your
+terminal and re-checks when it finishes; **Run installer** opens the
+interactive installer. Open it any time from the launcher (`welcome`) or with:
+
+```bash
+quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call welcome open
+```
 
 The setup preserves a valid existing wallpaper selection. If none exists, put
 an image in the wallpaper directory; the shell selects the first image:
@@ -260,6 +271,7 @@ quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call TARGET ME
 | Target | Methods |
 | --- | --- |
 | `settings` | `toggle`, `open`, `close` |
+| `welcome` | `toggle`, `open`, `close`, `recheck` (runs `scripts/doctor` again) |
 | `menu` | `toggle`, `open`, `close` (alias of `settings`) |
 | `launcher` | `toggle`, `open`, `close` |
 | `clipboard` | `toggle`, `open`, `close` |

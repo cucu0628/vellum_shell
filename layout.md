@@ -260,8 +260,11 @@ vellum_shell/
 │   │   ├── SystemPage.qml            # Rendszer oldal
 │   │   ├── TextSetting.qml           # Szöveges beállítás
 │   │   └── WindowsPage.qml           # Ablakok oldal
-│   └── tray/
-│       └── TrayMenu.qml
+│   ├── tray/
+│   │   └── TrayMenu.qml
+│   └── welcome/
+│       ├── WelcomeController.qml     # `scripts/doctor --json` egyszeri futtatása, indulási döntés
+│       └── WelcomeWindow.qml         # Első lépések és a hiányzó elemek javítása
 ├── hypr/                             # Telepíthető Hyprland modulok
 │   ├── splash/
 │   │   ├── SplashHandoff.qml         # Fő shell oldal: kész háttérképnél `splash dismiss`
@@ -288,7 +291,7 @@ vellum_shell/
 │   ├── aur-install
 │   ├── backend-install
 │   ├── community-install             # AUR (Arch) vagy COPR (Fedora)
-│   ├── doctor                        # Mi hiányzik: szöveg vagy --json
+│   ├── doctor                        # Mi hiányzik: szöveg vagy --json (a Welcome ablaknak)
 │   ├── fastfetch-panel               # Az about ablak tartalma
 │   ├── build-shaders                 # .frag -> .qsb (csak shader szerkesztése után)
 │   ├── screensaver-cursor            # Egérmutató elrejtése a képernyővédő alatt

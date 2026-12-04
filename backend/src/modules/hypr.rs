@@ -75,6 +75,20 @@ const SETTINGS_WINDOW_RULE: &str = r#"hl.window_rule({
 })
 "#;
 
+/// A Welcome ablak (features/welcome) ugyanigy: lebeg, kozepre kerul, es csak
+/// a pontos cimere illeszkedik.
+const WELCOME_WINDOW_RULE: &str = r#"hl.window_rule({
+    name = "vellum-welcome",
+    match = {
+        class = "^org\\.quickshell$",
+        title = "^Welcome to Vellum$",
+    },
+    size = { 920, 640 },
+    float = true,
+    center = true,
+})
+"#;
+
 /// A shell lenyilo paneljei (`quickshell.audio`, `quickshell.media`, ...) sajat
 /// csuszo animacioval jelennek meg. A Hyprland layer-animacioja (fade) erre
 /// ratenne egy atlatszosagi atmenetet, ezert ezekrol levesszuk. A sav maga a
@@ -493,6 +507,9 @@ fn prepare() -> Result<Value> {
     // elott. Hyprland nelkul a shell tovabbra is degradaltan indul.
     Store::load().render()?;
     let available = hyprctl(&["eval", SETTINGS_WINDOW_RULE]).is_ok();
+    if available && let Err(err) = hyprctl(&["eval", WELCOME_WINDOW_RULE]) {
+        tracing::warn!(%err, "a Welcome ablak szabalya nem allithato be");
+    }
     // A layer-szabaly csak kozmetikai: ha elbukik, a panelek attol meg mukodnek.
     if available && let Err(err) = hyprctl(&["eval", POPUP_LAYER_RULE]) {
         tracing::warn!(%err, "a popup layer-szabaly nem allithato be");
@@ -1117,6 +1134,7 @@ fn render_tuning_lua(options: &BTreeMap<String, Value>) -> String {
     let mut out = String::from(HEADER);
     out.push('\n');
     out.push_str(SETTINGS_WINDOW_RULE);
+    out.push_str(WELCOME_WINDOW_RULE);
     out.push_str(POPUP_LAYER_RULE);
     out.push_str(SESSION_LOCK_RESTORE);
     out.push_str(&render_options_lua(options));
@@ -1289,7 +1307,7 @@ mod tests {
         assert_eq!(
             rendered,
             format!(
-                "{HEADER}\n{SETTINGS_WINDOW_RULE}{POPUP_LAYER_RULE}{SESSION_LOCK_RESTORE}\nhl.config({{\n    \
+                "{HEADER}\n{SETTINGS_WINDOW_RULE}{WELCOME_WINDOW_RULE}{POPUP_LAYER_RULE}{SESSION_LOCK_RESTORE}\nhl.config({{\n    \
                  decoration = {{\n        rounding = 6,\n        blur = {{\n            \
                  enabled = true,\n        }},\n    }},\n    \
                  general = {{\n        gaps_in = 8,\n    }},\n    \
