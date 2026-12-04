@@ -3,7 +3,7 @@
 #
 #   scripts/uninstall [--dry-run] [--with-greeter] [--purge-state]
 #
-# Amit a setup.sh telepitett, azt visszabontja: a symlinket, a backendet, a
+# Amit az install.sh telepitett, azt visszabontja: a symlinket, a backendet, a
 # generalt fajlokat es a sajat konfigokba beirt sorokat. A felhasznalo adataihoz
 # (hatterkepek, kepernyokepek, a repo maga) nem nyul.
 #
@@ -114,7 +114,7 @@ for module in vellum_display vellum_tuning colors; do
   fi
 done
 
-for module in bindings autostart; do
+for module in defaults rules alt-tab bindings autostart; do
   file="$HOME/.config/hypr/$module.lua"
   if [[ -e $file ]] && cmp -s "$repo/hypr/$module.lua" "$file"; then
     act rm -f "$file"
@@ -124,7 +124,7 @@ for module in bindings autostart; do
 done
 
 drop_lines "$HOME/.config/hypr/hyprland.lua" \
-  '^[[:space:]]*(--[[:space:]]*Vellum Shell modules|require\("(colors|bindings|autostart|vellum_display|vellum_tuning)"\))[[:space:]]*$'
+  '^[[:space:]]*(--[[:space:]]*Vellum Shell modules|require\("(defaults|rules|alt-tab|colors|bindings|autostart|vellum_display|vellum_tuning)"\))[[:space:]]*$'
 
 printf '\nAlkalmazas-integraciok\n'
 target_ere=$(ere_escape "$target_dir")

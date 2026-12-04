@@ -1,0 +1,415 @@
+#!/usr/bin/env bash
+# A Vellum Shell allapotfelmerese: mi hianyzik, mi nincs bekotve.
+#
+#   scripts/doctor           -> olvashato lista a terminalba; kilepesi kod 1,
+#                               ha egy kotelezo elem hianyzik
+#   scripts/doctor --json    -> egyetlen JSON dokumentum a stdout-on; ezt a
+#                               Welcome ablak (features/welcome) olvassa
+#
+# Csak olvas: semmit nem telepit es nem indit el. Ugyanez a lista mondja meg az
+# install.sh vegen, mi maradt ki, es a shellben a Welcome ablak, mit kell meg
+# rendbe tenni -- igy a ketto nem tud szetcsuszni.
+#
+# Allapotok: ok, error (kotelezo elem hianyzik), warning (opcionalis funkcio
+# hianyzik), info (tudnivalo, nem hiba).
+set -euo pipefail
+
+json=false
+case "${1:-}" in
+  --json) json=true ;;
+  "") ;;
+  -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  *) printf 'error: unknown option: %s\n' "$1" >&2; exit 2 ;;
+esac
+
+# shellcheck source=scripts/lib.sh
+. "$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)/lib.sh"
+
+shell_dir=$(vellum_shell_dir)
+platform=$(vellum_platform 2>/dev/null || true)
+config_home=${XDG_CONFIG_HOME:-$HOME/.config}
+hypr_dir="$config_home/hypr"
+vellum_bin="$HOME/.local/bin/vellum"
+installer="$shell_dir/install.sh"
+
+ids=()
+groups=()
+statuses=()
+labels=()
+details=()
+fixes=()
+actions=()
+
+# check <id> <group> <status> <label> <detail> [fix] [action]
+#   group:  core | features | setup
+#   fix:    shell-parancs, ami rendbe teszi (a Welcome ablak terminalban futtatja)
+#   action: a shell sajat muvelete (pl. "wallpaper": a hatterkep-valaszto)
+check() {
+  ids+=("$1")
+  groups+=("$2")
+  statuses+=("$3")
+  labels+=("$4")
+  details+=("$5")
+  fixes+=("${6:-}")
+  actions+=("${7:-}")
+}
+
+# A csomagnev disztribuciotol fugg; ahol nincs ilyen csomag, a telepito
+# csomaglepese a javitas.
+package_fix() {
+  local arch=$1 fedora=$2
+  case "$platform" in
+    arch)
+      if [[ -n $arch ]]; then
+        printf 'sudo pacman -S --needed %s\n' "$arch"
+        return
+      fi
+      ;;
+    fedora)
+      if [[ -n $fedora ]]; then
+        printf 'sudo dnf install %s\n' "$fedora"
+        return
+      fi
+      ;;
+  esac
+  printf '%s --only packages\n' "$installer"
+}
+
+# command_check <id> <group> <required|optional> <label> <purpose> <arch> <fedora> <command>...
+# Mindegyik parancsnak meg kell lennie.
+command_check() {
+  local id=$1 group=$2 level=$3 label=$4 purpose=$5 arch=$6 fedora=$7
+  shift 7
+  local command missing=()
+  for command in "$@"; do
+    has "$command" || missing+=("$command")
+  done
+  if (( ${#missing[@]} == 0 )); then
+    check "$id" "$group" ok "$label" "$purpose"
+    return
+  fi
+  local status=warning
+  [[ $level == required ]] && status=error
+  check "$id" "$group" "$status" "$label" \
+    "$purpose. Missing: ${missing[*]}." "$(package_fix "$arch" "$fedora")"
+}
+
+user_unit_active() {
+  local unit
+  for unit in "$@"; do
+    systemctl --user is-active --quiet "$unit" 2>/dev/null && return 0
+  done
+  return 1
+}
+
+system_unit_active() {
+  local unit
+  for unit in "$@"; do
+    systemctl is-active --quiet "$unit" 2>/dev/null && return 0
+  done
+  return 1
+}
+
+# -- core: ezek nelkul a shell nem, vagy csak csonkan mukodik -----------------
+
+case "$platform" in
+  arch|fedora)
+    check platform core ok "$(vellum_platform_name "$platform")" "Supported distribution"
+    ;;
+  *)
+    check platform core warning "Unsupported distribution" \
+      "Vellum is tested on Arch Linux, CachyOS and Fedora Linux; package fixes are not available here."
+    ;;
+esac
+
+command_check hyprland core required "Hyprland" "The compositor the shell runs on" \
+  hyprland hyprland hyprctl
+command_check quickshell core required "Quickshell" "Draws the bar, panels and lock screen" \
+  quickshell quickshell quickshell
+
+if [[ -x $vellum_bin ]]; then
+  check backend core ok "Vellum backend" "Theme engine and system-state daemon"
+  if timeout 2 "$vellum_bin" ping >/dev/null 2>&1; then
+    check daemon core ok "Backend service" "vellum-shelld is running"
+  else
+    check daemon core error "Backend service" \
+      "The daemon is installed but not answering. Theming, brightness and network state stay offline." \
+      "systemctl --user restart vellum-shelld.service"
+  fi
+else
+  check backend core error "Vellum backend" \
+    "Not installed. Theming and live system state need it." \
+    "$installer --only backend"
+fi
+
+
+command_check json core required "jq" "Settings and helper scripts read JSON with it" jq jq jq
+command_check clipboard core required "Clipboard" "Clipboard history and copy actions" \
+  wl-clipboard wl-clipboard wl-copy wl-paste
+
+if fc-match 'Symbols Nerd Font Mono' 2>/dev/null | grep -Fqi 'Symbols Nerd Font'; then
+  check icons core ok "Symbol font" "Nerd Font symbols for the bar and panels"
+else
+  check icons core error "Symbol font" \
+    "Symbols Nerd Font Mono is missing, so icons render as empty boxes." \
+    "$(package_fix ttf-nerd-fonts-symbols-mono "")"
+fi
+
+if ! has nmcli; then
+  check network core error "NetworkManager" "Wi-Fi and VPN panels need nmcli." \
+    "$(package_fix networkmanager NetworkManager)"
+elif system_unit_active NetworkManager.service; then
+  check network core ok "NetworkManager" "Wi-Fi, Ethernet and VPN"
+else
+  check network core error "NetworkManager" "The service is not running." \
+    "sudo systemctl enable --now NetworkManager.service"
+fi
+
+if ! has wpctl; then
+  check audio core error "PipeWire" "Volume, devices and the audio panel need it." \
+    "$(package_fix "pipewire pipewire-pulse wireplumber" "pipewire pipewire-pulseaudio wireplumber")"
+elif user_unit_active pipewire.service pipewire.socket; then
+  check audio core ok "PipeWire" "Audio server"
+else
+  check audio core error "PipeWire" "The user services are not running." \
+    "systemctl --user enable --now pipewire.socket pipewire-pulse.socket wireplumber.service"
+fi
+
+# -- features: opcionalis, egy-egy funkcio mukodik nelkuluk -----------------
+
+command_check cava features optional "Audio spectrum" \
+  "Visualiser in the bar and music-reactive live wallpapers" cava cava cava
+command_check screenshot features optional "Screenshots" "Region and window capture" \
+  "grim slurp" "grim slurp" grim slurp
+if has wayfreeze || [[ -x $HOME/.local/bin/wayfreeze ]]; then
+  check wayfreeze features ok "Screen freeze" "Freezes the screen while you pick a region"
+else
+  check wayfreeze features warning "Screen freeze" \
+    "Screenshots work, but the screen is not frozen while you pick a region. Missing: wayfreeze." \
+    "$(package_fix "" "")"
+fi
+command_check calculator features optional "Calculator" "Math results in the launcher" \
+  libqalculate qalculate qalc
+command_check terminal features optional "kitty" "Default terminal with the generated theme" \
+  kitty kitty kitty
+command_check sysmon features optional "System monitor" "btop from the bar" btop btop btop
+command_check fastfetch features optional "System info" "The About panel" fastfetch fastfetch fastfetch
+command_check menus features optional "Terminal menus" "Package and web-app pickers" fzf fzf fzf
+command_check notify features optional "Notifications from scripts" "notify-send" \
+  libnotify libnotify notify-send
+
+if compgen -G '/sys/class/bluetooth/*' >/dev/null; then
+  if ! has bluetoothctl; then
+    check bluetooth features warning "Bluetooth" "An adapter is present, but bluetoothctl is missing." \
+      "$(package_fix "bluez bluez-utils" bluez)"
+  elif system_unit_active bluetooth.service; then
+    check bluetooth features ok "Bluetooth" "Adapter and service ready"
+  else
+    check bluetooth features warning "Bluetooth" "An adapter is present, but the service is stopped." \
+      "sudo systemctl enable --now bluetooth.service"
+  fi
+fi
+
+# Asztali gepen nincs hattervilagitas; ott a fenyero-szabalyzo nem hianyzik.
+if compgen -G '/sys/class/backlight/*' >/dev/null; then
+  command_check brightness features optional "Screen brightness" "Brightness keys and slider" \
+    brightnessctl brightnessctl brightnessctl
+fi
+
+power_unit=""
+for unit in power-profiles-daemon.service tuned-ppd.service; do
+  if systemctl list-unit-files --quiet "$unit" >/dev/null 2>&1; then
+    power_unit=$unit
+    break
+  fi
+done
+if system_unit_active power-profiles-daemon.service tuned-ppd.service; then
+  check power features ok "Power profiles" "Performance and power-saver modes"
+elif [[ -n $power_unit ]]; then
+  check power features warning "Power profiles" \
+    "$power_unit is installed but not running; the System page cannot switch modes." \
+    "sudo systemctl enable --now $power_unit"
+else
+  check power features warning "Power profiles" \
+    "No power-profile service; the System page cannot switch modes." \
+    "$(package_fix power-profiles-daemon tuned-ppd)"
+fi
+
+if [[ -d /usr/share/icons/Yaru || -d $HOME/.local/share/icons/Yaru ]]; then
+  check icon-theme features ok "Folder icons" "Yaru base for the themed folder icons"
+else
+  check icon-theme features warning "Folder icons" \
+    "The Yaru icon theme is missing, so folders keep the stock icons." \
+    "$(package_fix "" yaru-icon-theme)"
+fi
+
+portal_found=false
+for portal in /usr/lib/xdg-desktop-portal-hyprland /usr/libexec/xdg-desktop-portal-hyprland; do
+  [[ -x $portal ]] && portal_found=true
+done
+if [[ $portal_found == true ]]; then
+  check portal features ok "Screen sharing" "Hyprland desktop portal"
+else
+  check portal features warning "Screen sharing" \
+    "xdg-desktop-portal-hyprland is missing; screen sharing and some file pickers will not work." \
+    "$(package_fix xdg-desktop-portal-hyprland xdg-desktop-portal-hyprland)"
+fi
+
+# -- setup: a bekotesek es a sajat allapot ------------------------------------
+
+# A zar a rendszer `login` PAM-konfigjara esik vissza, ha a sajat hianyzik
+# (features/lock/AuthenticationController.qml), ezert ez nem kotelezo.
+if [[ -r /etc/pam.d/vellum-shell ]]; then
+  check pam setup ok "Lock screen authentication" "Vellum PAM module installed"
+else
+  check pam setup warning "Lock screen authentication" \
+    "The Vellum PAM module is missing; the lock screen falls back to the system login rules." \
+    "$installer --only pam"
+fi
+
+# Egy sajat elrendezes mas neven is betoltheti a modulokat, ezert ez csak
+# figyelmeztetes: a shell ettol meg fut, csak a gyorsbillentyuk vagy a keret
+# szinei hianyozhatnak.
+hypr_main="$hypr_dir/hyprland.lua"
+if [[ -r $hypr_main ]]; then
+  missing_modules=()
+  for module in defaults rules alt-tab colors bindings autostart vellum_display vellum_tuning; do
+    grep -Eq "^[[:space:]]*require\\([\"']${module}[\"']\\)" "$hypr_main" \
+      || missing_modules+=("$module")
+  done
+  if (( ${#missing_modules[@]} == 0 )); then
+    check hypr-modules setup ok "Hyprland modules" "Defaults, rules, bindings, colors and autostart are loaded"
+  else
+    check hypr-modules setup warning "Hyprland modules" \
+      "hyprland.lua does not load: ${missing_modules[*]}." \
+      "$installer --only hyprland"
+  fi
+else
+  check hypr-modules setup warning "Hyprland modules" \
+    "No Lua config at $hypr_main; Hyprland 0.55 or newer is required." \
+    "$installer --only hyprland"
+fi
+
+wallpaper=""
+[[ -r $shell_dir/current-wallpaper ]] && wallpaper=$(<"$shell_dir/current-wallpaper")
+live=$(vellum_setting_get wallpaper live)
+if [[ -n $live ]]; then
+  check wallpaper setup ok "Wallpaper" "Live wallpaper: $live" "" wallpaper
+elif [[ -n $wallpaper && -r $wallpaper ]]; then
+  check wallpaper setup ok "Wallpaper" "${wallpaper##*/}" "" wallpaper
+else
+  check wallpaper setup warning "Wallpaper" \
+    "None selected yet. Add images to ~/Pictures/wallpapers or pick a live one." "" wallpaper
+fi
+
+if has kitty; then
+  if grep -Fqs "$shell_dir/kitty-theme.conf" "$config_home/kitty/kitty.conf"; then
+    check kitty-theme setup ok "Terminal theme" "kitty follows the shell palette"
+  else
+    check kitty-theme setup warning "Terminal theme" \
+      "kitty.conf does not include the generated Vellum theme." \
+      "$installer --only theming"
+  fi
+fi
+
+gtk_missing=()
+for gtk_version in 3.0 4.0; do
+  grep -Fqs "$shell_dir/gtk-theme.css" "$config_home/gtk-$gtk_version/gtk.css" \
+    || gtk_missing+=("GTK $gtk_version")
+done
+if (( ${#gtk_missing[@]} == 0 )); then
+  check gtk-theme setup ok "App theme" "GTK 3 and 4 apps follow the shell palette"
+else
+  check gtk-theme setup warning "App theme" \
+    "Not connected: ${gtk_missing[*]}." "$installer --only theming"
+fi
+
+# A sajat modul szandekos, nem hiba -- de enelkul nem latszana, miert nincsenek
+# meg a Vellum gyorsbillentyui.
+for module in defaults rules alt-tab bindings autostart; do
+  target="$hypr_dir/$module.lua"
+  if [[ -e $target ]] && ! cmp -s "$shell_dir/hypr/$module.lua" "$target"; then
+    check "own-$module" setup info "Your own $module.lua" \
+      "Kept as is, so Vellum's version is not used. Compare with hypr/$module.lua."
+  fi
+done
+
+# -- kimenet ------------------------------------------------------------------
+
+json_string() {
+  local value=$1
+  value=${value//\\/\\\\}
+  value=${value//\"/\\\"}
+  value=${value//$'\n'/\\n}
+  value=${value//$'\r'/\\r}
+  value=${value//$'\t'/\\t}
+  printf '"%s"' "$value"
+}
+
+errors=0
+warnings=0
+for status in "${statuses[@]}"; do
+  case "$status" in
+    error) errors=$((errors + 1)) ;;
+    warning) warnings=$((warnings + 1)) ;;
+  esac
+done
+
+if [[ $json == true ]]; then
+  printf '{"version":1,"platform":%s,"platformName":%s,"shellDir":%s,"installer":%s,' \
+    "$(json_string "$platform")" "$(json_string "$(vellum_platform_name "$platform")")" \
+    "$(json_string "$shell_dir")" "$(json_string "$installer")"
+  printf '"errors":%d,"warnings":%d,"checks":[' "$errors" "$warnings"
+  for i in "${!ids[@]}"; do
+    (( i > 0 )) && printf ','
+    printf '{"id":%s,"group":%s,"status":%s,"label":%s,"detail":%s,"fix":%s,"action":%s}' \
+      "$(json_string "${ids[i]}")" "$(json_string "${groups[i]}")" \
+      "$(json_string "${statuses[i]}")" "$(json_string "${labels[i]}")" \
+      "$(json_string "${details[i]}")" "$(json_string "${fixes[i]}")" \
+      "$(json_string "${actions[i]}")"
+  done
+  printf ']}\n'
+  exit 0
+fi
+
+# A telepito csovon at olvassa, de a szineket meg akarja tartani.
+if [[ -t 1 || -n ${VELLUM_DOCTOR_COLOR:-} ]]; then
+  bold=$'\033[1m' dim=$'\033[2m' red=$'\033[31m' yellow=$'\033[33m' green=$'\033[32m'
+  blue=$'\033[34m' reset=$'\033[0m'
+else
+  bold="" dim="" red="" yellow="" green="" blue="" reset=""
+fi
+
+for group in core features setup; do
+  case "$group" in
+    core) title="Essentials" ;;
+    features) title="Optional features" ;;
+    setup) title="Configuration" ;;
+  esac
+  printf '\n%s%s%s\n' "$bold" "$title" "$reset"
+  for i in "${!ids[@]}"; do
+    [[ ${groups[i]} == "$group" ]] || continue
+    case "${statuses[i]}" in
+      ok) mark="${green}✓${reset}" ;;
+      error) mark="${red}✗${reset}" ;;
+      warning) mark="${yellow}!${reset}" ;;
+      *) mark="${blue}i${reset}" ;;
+    esac
+    printf '  %s %s %s— %s%s\n' "$mark" "${labels[i]}" "$dim" "${details[i]}" "$reset"
+    if [[ ${statuses[i]} != ok && -n ${fixes[i]} ]]; then
+      printf '      %s→ %s%s\n' "$dim" "${fixes[i]}" "$reset"
+    fi
+  done
+done
+
+printf '\n'
+if (( errors > 0 )); then
+  printf '%s%d required item(s) missing%s, %d optional.\n' "$red" "$errors" "$reset" "$warnings"
+  exit 1
+fi
+if (( warnings > 0 )); then
+  printf '%sEverything required is in place%s; %d optional item(s) missing.\n' \
+    "$green" "$reset" "$warnings"
+else
+  printf '%sEverything is in place.%s\n' "$green" "$reset"
+fi

@@ -268,8 +268,11 @@ vellum_shell/
 │   │   ├── SplashRoot.qml            # Külön példány: tus-terülés, kiírt logó, felszakadás
 │   │   ├── SplashView.qml            # Egy kijelző lapja: papír, ensō, logó, felirat
 │   │   └── shaders/                  # splash-ink.frag + a lefordított .qsb
-│   ├── autostart.lua
-│   └── bindings.lua
+│   ├── alt-tab.lua                   # Alt+Tab az aktuális munkaterületen, MRU sorrendben
+│   ├── autostart.lua                 # Session-környezet és a shell indítása
+│   ├── bindings.lua                  # A shell gyorsbillentyűi
+│   ├── defaults.lua                  # Bemenet, kinézet, animációk (a vellum_tuning felülírja)
+│   └── rules.lua                     # Ablak- és layer-szabályok
 ├── nvim/                             # Telepíthető Neovim modulok
 │   ├── vellum-keys/                  # Állandó gyorsbillentyű-súgó plugin
 │   │   └── lua/vellum_keys/
@@ -285,6 +288,7 @@ vellum_shell/
 │   ├── aur-install
 │   ├── backend-install
 │   ├── community-install             # AUR (Arch) vagy COPR (Fedora)
+│   ├── doctor                        # Mi hiányzik: szöveg vagy --json
 │   ├── fastfetch-panel               # Az about ablak tartalma
 │   ├── build-shaders                 # .frag -> .qsb (csak shader szerkesztése után)
 │   ├── screensaver-cursor            # Egérmutató elrejtése a képernyővédő alatt
@@ -355,8 +359,8 @@ vellum_shell/
 │   ├── StatusCard.qml                # Állapotkártya a lenyíló panelek tetején
 │   └── ShellLogo.qml                 # Shell embléma (kalligrafikus V), témaszínt vesz fel
 ├── .gitignore
-├── install.sh                        # Csomagfüggőségek telepítése
-└── setup.sh                          # Teljes rendszerbeállítás
+├── install.sh                        # Interaktív (gum) telepítő; `curl | bash` bootstrap is
+└── setup.sh                          # Kompatibilitási alias: exec install.sh
 
 # Futásidőben keletkező, nem verziózott állapot a shell gyökerében:
 #   settings.json (a felhasználói beállítások, core/SettingsStore.qml),

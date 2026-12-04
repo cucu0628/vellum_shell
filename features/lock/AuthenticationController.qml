@@ -11,7 +11,7 @@ QtObject {
     property bool unlockInProgress: false
     property bool failed: false
     property string statusText: "Enter password"
-    // A sajat PAM-konfigot (/etc/pam.d/vellum-shell) a setup.sh telepiti, sudo-val.
+    // A sajat PAM-konfigot (/etc/pam.d/vellum-shell) az install.sh telepiti, sudo-val.
     // Ha hianyzik, a Quickshell el sem inditja a PamContextet, es a zarolas
     // feloldhatatlan lenne. Ilyenkor a rendszer `login` konfigjat hasznaljuk,
     // ami minden disztribucion megvan (a DMS is igy csinalja).
