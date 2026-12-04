@@ -743,7 +743,9 @@ preflight() {
     local msrv have
     msrv=$(required_rust)
     if has cargo; then
-      have=$(rustc --version 2>/dev/null | awk '{print $2}')
+      # A cargo lehet a PATH-on a rustc nelkul (pl. rustup proxy): a hianyzo
+      # rustc ne allitsa meg a `set -e`-s scriptet, csak a verzio maradjon ures.
+      have=$(rustc --version 2>/dev/null | awk '{print $2}' || true)
       if [[ -n $have && -n $msrv ]] && ! version_at_least "$have" "$msrv"; then
         problems+=("Rust $have is too old; the backend needs at least $msrv")
       fi
@@ -1207,7 +1209,7 @@ current_keyboard_layout() {
     [[ $layout == "[[EMPTY]]" ]] && layout=""
   fi
   if [[ -z $layout ]] && has localectl; then
-    layout=$(localectl status 2>/dev/null | awk -F': *' '/X11 Layout/ {print $2; exit}')
+    layout=$(localectl status 2>/dev/null | awk -F': *' '/X11 Layout/ {print $2; exit}' || true)
   fi
   printf '%s\n' "${layout:-us}"
 }
