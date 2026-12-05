@@ -35,7 +35,7 @@ vellum_platform_name() {
   case "${1:-$(vellum_platform 2>/dev/null || true)}" in
     arch) printf '%s\n' "Arch Linux / CachyOS" ;;
     fedora) printf '%s\n' "Fedora Linux" ;;
-    *) printf '%s\n' "ismeretlen Linux disztribucio" ;;
+    *) printf '%s\n' "Unknown Linux distribution" ;;
   esac
 }
 
@@ -50,7 +50,7 @@ vellum_package_hint() {
         printf 'sudo dnf install %s\n' "$package"
       fi
       ;;
-    *) printf 'telepitsd ezt a csomagot: %s\n' "$package" ;;
+    *) printf 'install this package: %s\n' "$package" ;;
   esac
 }
 

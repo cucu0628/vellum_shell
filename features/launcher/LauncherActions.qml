@@ -34,6 +34,12 @@ QtObject {
         "subtitle": "Open Vellum Settings",
         "command": ipc("settings", "toggle")
     }, {
+        "name": "welcome",
+        "terms": ["setup", "doctor", "check", "missing", "installer", "getting started"],
+        "icon": "󰋗",
+        "subtitle": "See what is missing and get started",
+        "command": ipc("welcome", "open")
+    }, {
         "name": "appearance",
         "terms": ["wallpaper", "background", "studio", "style"],
         "icon": "󰸌",

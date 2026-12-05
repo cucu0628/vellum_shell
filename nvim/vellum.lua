@@ -1,7 +1,7 @@
 -- Vellum Shell -> LazyVim.
 --
 -- Masold (vagy linkeld) ide: ~/.config/nvim/lua/plugins/vellum.lua
--- A `setup.sh` ezt megteszi, ha van LazyVim konfiguracio a gepen.
+-- Az `install.sh` ezt megteszi, ha van LazyVim konfiguracio a gepen.
 --
 -- Maga a colorscheme generalt, es nem ebben a fajlban ul:
 --   ~/.local/share/nvim/site/colors/vellum.lua

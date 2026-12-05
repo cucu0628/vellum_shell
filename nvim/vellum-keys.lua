@@ -1,7 +1,7 @@
 -- Vellum Shell -> allandoan lathato gyorsbillentyu-sugo.
 --
 -- Masold (vagy linkeld) ide: ~/.config/nvim/lua/plugins/vellum-keys.lua
--- A `setup.sh` ezt megteszi, ha van LazyVim konfiguracio a gepen.
+-- Az `install.sh` ezt megteszi, ha van LazyVim konfiguracio a gepen.
 --
 -- A plugin kodja a shell repojaban marad (`nvim/vellum-keys/`), ez a fajl csak
 -- rakoti a lazy.nvim-et. Igy egy `git pull` frissiti a sugot is, es nem kell

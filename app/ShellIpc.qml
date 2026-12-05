@@ -54,6 +54,16 @@ Item {
         function close(): void { coordinator.setSettingsOpen(false) }
     }
 
+    IpcHandler {
+        target: "welcome"
+
+        function toggle(): void { coordinator.toggleWelcome() }
+        function open(): void { coordinator.setWelcomeOpen(true) }
+        function close(): void { coordinator.setWelcomeOpen(false) }
+        // A Welcome ablakbol inditott javitas jelez vele vissza.
+        function recheck(): void { coordinator.recheckWelcome() }
+    }
+
     // A `menu` es `power` nev kompatibilitasi szerzodes (layout.md): a menu
     // palettat a settings app valtotta ki, de a regi hivasok tovabbra is mukodnek.
     IpcHandler {

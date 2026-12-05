@@ -11,9 +11,11 @@ import "features/audio" as AudioFeature
 import "features/bar" as BarUi
 import "features/clipboard" as ClipboardFeature
 import "features/launcher" as LauncherFeature
+import "features/livewallpaper" as LiveWallpaperFeature
 import "features/lock" as LockFeature
 import "features/media" as MediaFeature
 import "features/settings" as SettingsFeature
+import "features/splash" as SplashFeature
 import "features/bluetooth" as BluetoothFeature
 import "features/connectivity" as ConnectivityFeature
 import "features/notifications" as NotificationFeature
@@ -24,6 +26,7 @@ import "features/removable" as RemovableFeature
 import "features/screensaver" as ScreensaverFeature
 import "features/screenshot" as ScreenshotFeature
 import "features/tray" as TrayFeature
+import "features/welcome" as WelcomeFeature
 
 ShellRoot {
     id: shellRoot
@@ -111,8 +114,38 @@ ShellRoot {
         id: wallpaperStore
         backend: shellRoot.shellBackend
         shellDir: shellRoot.shellDir
+        settings: shellRoot.shellSettings
         screens: shellRoot.uniqueScreens
         onDoubleClicked: (targetScreen) => popupCoordinator.setThemeSwitcherOpen(true, "wallpaper", targetScreen)
+        liveScenes: liveScenes.scenes
+        // Kivalasztott kep nelkul a beepitett selyem hatter latszik.
+        fallbackScene: "silk"
+        // A hatterkep-ablakok es a valaszto kartyai is ebbol epitik a jelenetet.
+        liveComponent: Component {
+            LiveWallpaperFeature.LiveWallpaper {
+                audio: liveAudio
+                theme: shellRoot.shellTheme
+            }
+        }
+    }
+
+    // Elo hatterek (kiserleti): a hatterkep helyett a shell rajzolja, es a
+    // zenere reagal. A hang-elemzes kozos, csak akkor fut, ha egy latszik.
+    LiveWallpaperFeature.LiveScenes {
+        id: liveScenes
+    }
+
+    LiveWallpaperFeature.LiveAudio {
+        id: liveAudio
+        spectrum: cavaController.spectrum
+        running: liveScenes.reactsToMusic(wallpaperStore.shownScene) || themeSwitcher.opened
+    }
+
+    // A munkamenet eleji inditokepernyot (SplashShell.qml) az elso kesz
+    // hatterkep zarja le.
+    SplashFeature.SplashHandoff {
+        shellDir: shellRoot.shellDir
+        desktopReady: wallpaperStore.settled
     }
 
     Core.WorkspaceController {
@@ -181,7 +214,11 @@ ShellRoot {
 
     Core.CavaController {
         id: cavaController
-        active: shellRoot.activePlayer && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing
+        // A hangpanel fo csuszkaja is a spektrumot mutatja: amig nyitva van,
+        // akkor is fut, ha nem az aktiv MPRIS-lejatszo szol (pl. egy bongeszo).
+        active: (shellRoot.activePlayer && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing)
+            || audioPopup.opened
+            || liveAudio.running
     }
 
     Component.onCompleted: {
@@ -334,6 +371,117 @@ ShellRoot {
         }
     }
 
+    // A Welcome ablak: elso indulaskor bemutatkozik, kesobb akkor nyilik meg
+    // magatol, ha egy kotelezo elem hianyzik (scripts/doctor). Ugyanugy igazi
+    // ablak, mint a settings app, ezert sajat Loadert kap.
+    WelcomeFeature.WelcomeController {
+        id: welcomeState
+
+        shellDir: shellRoot.shellDir
+        settings: shellRoot.shellSettings
+        terminal: terminalController
+        onOpenRequested: popupCoordinator.setWelcomeOpen(true)
+        onWindowRuleReady: welcomeApp.finishOpening()
+    }
+
+    // Egyszer, amikor az asztal mar kesz (az inditokepernyo lezarult) es a
+    // beallitasok is betoltodtek: igy az ablak nem a splash ala nyilik. Kep
+    // nelkul a hatterkep sosem all be -- ilyenkor ugyanaz a 6 mp-es tartalek
+    // dont, mint a SplashHandoff-ban, kulonben egy friss gepen sose nyilna meg.
+    Timer {
+        id: welcomeFallback
+
+        property bool elapsed: false
+
+        running: true
+        interval: 6000
+        onTriggered: elapsed = true
+    }
+
+    Timer {
+        id: welcomeStartupDelay
+
+        property bool done: false
+        readonly property bool ready: (wallpaperStore.settled || welcomeFallback.elapsed) && settingsStore.loaded
+
+        interval: 1200
+        onReadyChanged: if (ready && !done) restart()
+        Component.onCompleted: if (ready && !done) restart()
+        onTriggered: {
+            done = true
+            welcomeState.checkAtStartup()
+        }
+    }
+
+    Item {
+        id: welcomeApp
+
+        property bool opened: false
+        // A lebegtetes Hyprland-szabalyara var (WelcomeController.prepareWindow).
+        property bool opening: false
+
+        // Nyitaskor frissen merunk, kiveve ha epp most futott (indulaskor).
+        function open() {
+            if (opened || opening) return
+            if (!welcomeState.loading && !welcomeState.startupPending)
+                welcomeState.refresh()
+            opening = true
+            welcomeState.prepareWindow()
+        }
+
+        function finishOpening() {
+            if (!opening) return
+            opening = false
+            opened = true
+        }
+
+        function close() {
+            if (opened) welcomeState.markSeen()
+            opening = false
+            opened = false
+        }
+
+        function recheck() {
+            welcomeState.refresh()
+        }
+
+        function runAction(action) {
+            switch (action) {
+            case "wallpaper":
+                popupCoordinator.setThemeSwitcherOpen(true, "wallpaper", shellRoot.focusedScreen())
+                break
+            case "theme":
+                popupCoordinator.setThemeSwitcherOpen(true, "theme", shellRoot.focusedScreen())
+                break
+            case "keybindings":
+                popupCoordinator.openSettingsPage("keybindings")
+                break
+            case "settings":
+                popupCoordinator.setSettingsOpen(true)
+                break
+            }
+        }
+
+        width: 0
+        height: 0
+        visible: false
+
+        Loader {
+            asynchronous: true
+            active: welcomeApp.opened
+            sourceComponent: Component {
+                WelcomeFeature.WelcomeWindow {
+                    controller: welcomeState
+                    theme: shellRoot.shellTheme
+                    visible: welcomeApp.opened
+                    onClosed: welcomeApp.close()
+                    onCloseRequested: welcomeApp.close()
+                    onActionRequested: (action) => welcomeApp.runAction(action)
+                }
+            }
+        }
+    }
+
     // Popup shells stay lightweight while their full object trees are unloaded.
     App.LazyPopup {
         id: appLauncher
@@ -389,6 +537,7 @@ ShellRoot {
             AudioFeature.AudioPopup {
                 theme: shellRoot.shellTheme
                 barHeight: shellRoot.barHeight
+                cavaSpectrum: cavaController.spectrum
                 screen: audioPopup.screen
                 onAdvancedRequested: popupCoordinator.openSettingsPage("sound")
             }
@@ -531,6 +680,7 @@ ShellRoot {
     App.PopupCoordinator {
         id: popupCoordinator
         settings: settingsApp
+        welcome: welcomeApp
         launcher: appLauncher
         clipboard: clipboardHistory
         themeSwitcher: themeSwitcher

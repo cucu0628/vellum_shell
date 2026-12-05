@@ -15,6 +15,8 @@ QtObject {
     id: coordinator
 
     required property var settings
+    // A Welcome ablak (shell.qml `welcomeApp`): open(), close(), recheck().
+    required property var welcome
     required property var launcher
     required property var clipboard
     required property var themeSwitcher
@@ -166,6 +168,27 @@ QtObject {
             clipboard.opened = false
         }
         settings.opened = open
+    }
+
+    // -- welcome -------------------------------------------------------------
+
+    // Igazi ablak, mint a settings; a fedoretegek eltakarnak, ezert zarjuk oket.
+    function setWelcomeOpen(open) {
+        if (!open) {
+            welcome.close()
+            return
+        }
+        closeOverlays("")
+        welcome.open()
+    }
+
+    function toggleWelcome() {
+        setWelcomeOpen(!welcome.opened)
+    }
+
+    // Egy terminalban futtatott javitas vegen: ujra felmerjuk a rendszert.
+    function recheckWelcome() {
+        welcome.recheck()
     }
 
     // -- media ---------------------------------------------------------------

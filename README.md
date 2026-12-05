@@ -52,7 +52,7 @@ terminal helpers.
   stereo or surround, Bluetooth codecs).
 - Removable-device popup with mount, unmount, open, and safe power-off actions.
 - Full-screen wallpaper and theme pickers in a skewed carousel, including an
-  optional wallpaper-derived palette. Themes preview live on the running shell
+  optional wallpaper-derived palette and live, music-reactive wallpapers. Themes preview live on the running shell
   and are written out once you settle.
 - Screenshot modes for smart selection, windows, workspaces, and regions.
 - Multi-monitor Wayland lock screen with PAM authentication.
@@ -119,44 +119,83 @@ introduced in Hyprland 0.55 (`hl.config(...)`, `hl.bind(...)`, and `hl.dsp.*`).
 
 ## Installation
 
-Clone the repository to the path expected by the shell:
+One command clones the repository to the path the shell expects and starts the
+interactive installer:
 
 ```bash
-git clone https://github.com/cucu0628/vellum_shell.git \
-  "$HOME/.config/quickshell/vellum_shell"
+curl -fsSL https://raw.githubusercontent.com/cucu0628/vellum_shell/main/install.sh | bash
 ```
 
-Run the complete setup. It installs dependencies, creates state directories,
-sets up PAM and external themes, enables required services, and installs the
-Hyprland Lua modules under `~/.config/hypr/`:
+From an existing clone, run it directly:
 
 ```bash
 cd "$HOME/.config/quickshell/vellum_shell"
-./setup.sh
+./install.sh
 ```
 
-To see what it would do first — the setup checks every prerequisite up front and
-prints its plan without changing anything:
+In a terminal the installer is interactive and uses
+[gum](https://github.com/charmbracelet/gum) (it offers to install it first and
+falls back to plain prompts without it). A checklist menu asks which parts to
+set up (arrows move, space or `x` toggles, Enter continues) —
+packages, the backend, the Hyprland modules, external themes, the lock-screen
+PAM module, system services, and optionally the Zen Browser theme and the
+greetd login screen — then checks every prerequisite, shows the plan, and asks
+for confirmation before it touches anything. Quiet steps run behind a spinner
+and write their output to `~/.cache/vellum-shell/install-*.log`; a failing step
+prints the end of that log. The package step stays live in the terminal, and
+AUR packages keep their usual review prompt.
+
+`--demo` is for trying the installer out: it runs the full interactive flow
+(component picker, plan, confirmation, steps, summary) but every step is
+simulated. It never calls `sudo` or a package manager; it only compares the
+package list with what is installed and ends with the real `scripts/doctor`
+report. Without gum it offers to download the official release into
+`~/.cache/vellum-shell/gum` for that run instead of installing it system-wide.
+
+The installer is safe to re-run: anything already in place is skipped. Useful
+flags:
 
 ```bash
-./setup.sh --dry-run
+./install.sh --dry-run                # check and print the plan, change nothing
+./install.sh --demo                   # click through the whole installer; every step is simulated
+./install.sh --yes                    # no questions, default components
+./install.sh --only backend,theming   # just these parts
+./install.sh --with-greeter --with-zen
+./install.sh --yes --keyboard hu      # keyboard layout without the question
+curl -fsSL …/install.sh | bash -s -- --yes   # flags through the one-liner
 ```
 
-The same preflight runs before a real install, so a missing Rust toolchain or an
-unusable Hyprland config stops the setup before it has touched the system. It
-also reports what it will *not* do: if you already have your own
-`~/.config/hypr/bindings.lua` or `autostart.lua`, those are kept and Vellum's
-versions are skipped, so the shell would come up without its key bindings. The
-notice is repeated at the end of the run.
+The preflight stops the run before it has touched the system if, say, the Rust
+toolchain is too old or no Hyprland Lua config exists. It also reports what it
+will *not* do: if you already have your own module under one of Vellum's
+names in `~/.config/hypr/` (`bindings.lua`, `autostart.lua`, `defaults.lua`,
+`rules.lua`, `alt-tab.lua`), yours is kept and Vellum's version is skipped, so
+the shell could come up without its key bindings. The notice is repeated at the end of
+the run, together with the `scripts/doctor` report described below.
 
-To install the Vellum login screen and make greetd the display manager as well:
+`./setup.sh` is kept as an alias of `./install.sh` and accepts the same flags,
+including the older `--skip-packages` and `--packages-only`.
+
+### Welcome window and setup check
+
+`scripts/doctor` lists what Vellum needs and what is missing: essentials
+(Hyprland, Quickshell, the backend and its service, the symbol font,
+NetworkManager, PipeWire), optional features (screenshots, the audio spectrum,
+the calculator, power profiles, …), and configuration (wallpaper, the Hyprland
+modules, the PAM module, the kitty and GTK themes). Each missing item comes
+with the command that fixes it. It only reads; `--json` prints the same report
+as a single JSON document.
+
+The shell shows the same report in its Welcome window. It opens on first login
+and afterwards only when something *required* is missing (a switch in the
+window turns that off). It also offers the first steps — choosing a wallpaper
+or theme, the key bindings, settings. **Fix** runs the suggested command in your
+terminal and re-checks when it finishes; **Run installer** opens the
+interactive installer. Open it any time from the launcher (`welcome`) or with:
 
 ```bash
-./setup.sh --with-greeter
+quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call welcome open
 ```
-
-Use `./setup.sh --with-zen` to modify an existing Zen Browser profile and add
-the generated Vellum chrome theme. It is opt-in because it changes `user.js`.
 
 The setup preserves a valid existing wallpaper selection. If none exists, put
 an image in the wallpaper directory; the shell selects the first image:
@@ -166,7 +205,11 @@ cp your-wallpaper.png "$HOME/Pictures/wallpapers/"
 ```
 
 The setup installs `~/.config/hypr/autostart.lua`. It starts the shell
-immediately in a running Hyprland session and automatically on later sessions.
+immediately in a running Hyprland session and automatically on later sessions,
+and exports the session environment to systemd and D-Bus
+(`dbus-update-activation-environment --systemd --all`) so portals and the
+backend see it. When they exist, it also runs `~/.local/bin/session-theme-handoff
+hyprland` first and starts the `hyprland-session.target` user unit afterwards.
 `nm-applet` is no longer started: the shell is NetworkManager's secret agent and
 asks for Wi-Fi, 802.1X and PPPoE passwords in its own dialog. The agent is
 registered only while the shell runs, so without it `nmcli --ask` or `nm-applet`
@@ -180,10 +223,7 @@ Restart an already running instance with:
 ~/.config/quickshell/vellum_shell/scripts/theme-refresh
 ```
 
-`install.sh` remains available as a package-only installer. `setup.sh` is the
-recommended entry point for a fresh system.
-
-Both scripts detect Arch/CachyOS and Fedora automatically. On Fedora they use
+The installer detects Arch/CachyOS and Fedora automatically. On Fedora they use
 DNF and enable the `lionheartp/Hyprland` COPR recommended by Hyprland upstream.
 Vellum needs Hyprland 0.55 or newer with its Lua configuration API. Fedora 44
 and newer provide Quickshell directly. The installer keeps an existing
@@ -193,7 +233,7 @@ pull in another panel or launcher such as nwg-panel or Wofi. The package
 installer passes only missing RPMs to DNF, avoiding an unrelated desktop or KDE
 upgrade during setup. It targets regular DNF-based Fedora installations;
 Fedora Atomic variants require their packages to be layered separately before
-running `./setup.sh --skip-packages`.
+running `./install.sh --skip-packages`.
 
 ### Removing it again
 
@@ -231,6 +271,7 @@ quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call TARGET ME
 | Target | Methods |
 | --- | --- |
 | `settings` | `toggle`, `open`, `close` |
+| `welcome` | `toggle`, `open`, `close`, `recheck` (runs `scripts/doctor` again) |
 | `menu` | `toggle`, `open`, `close` (alias of `settings`) |
 | `launcher` | `toggle`, `open`, `close` |
 | `clipboard` | `toggle`, `open`, `close` |
@@ -255,24 +296,58 @@ not an overlay but a real window -- Hyprland floats a centred kitty running
 Fastfetch -- so opening it only closes the overlays that would cover it.
 
 The setup installs these bindings in `~/.config/hypr/bindings.lua` using the
-native Hyprland Lua API:
+native Hyprland Lua API. It loads after Hyprland's example config, so the
+window management keys stay as they are there:
+
+| Keys | Action |
+| --- | --- |
+| `SUPER + SPACE`, `ALT + SPACE` | Launcher |
+| `SUPER + V` | Clipboard (replaces the example's float toggle) |
+| `SUPER + D` | Dashboard (media, weather, calendar) |
+| `SUPER + A` | Audio |
+| `SUPER + N` / `SUPER + SHIFT + N` | Notifications / do not disturb |
+| `SUPER + ,`, `SUPER + X` | Settings |
+| `SUPER + Y` / `SUPER + SHIFT + Y` | Wallpaper / theme picker |
+| `SUPER + ALT + L` | Lock screen |
+| `PRINT` / `CTRL + PRINT` / `ALT + PRINT` | Region / screen / window screenshot |
+| `SUPER + M`, `CTRL + ALT + DELETE` | System monitor (btop in a floating terminal; replaces the example's exit bind) |
+| `ALT + TAB` / `ALT + SHIFT + TAB` | Next / previous window on the current workspace (`alt-tab.lua`) |
+| `SUPER + Z` / `SUPER + SHIFT + Z` | Superwhisper dictation / cancel, only when `~/.local/bin/superwhisper` exists |
+
+Each one is a plain IPC call, for example:
 
 ```lua
 local shell = [[quickshell ipc --path "$HOME/.config/quickshell/vellum_shell/shell.qml" call]]
-hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(shell .. " launcher toggle"))
-hl.bind("SUPER + V", hl.dsp.exec_cmd(shell .. " clipboard toggle"))
-hl.bind("SUPER + N", hl.dsp.exec_cmd(shell .. " notifications toggle"))
-hl.bind("SUPER + P", hl.dsp.exec_cmd(shell .. " settings toggle"))
+hl.bind("SUPER + space", hl.dsp.exec_cmd(shell .. " launcher toggle"))
 ```
 
-The same file binds `SUPER + SHIFT + L` to the lock screen, `PRINT` and
-`SHIFT + PRINT` to screenshots, and the media, volume and brightness keys. The
-volume keys call `wpctl` directly (capped at 100%) and the brightness keys call
+The same file takes over the media, volume and brightness keys. The volume keys
+call `wpctl` directly in 3% steps (capped at 100%) and the brightness keys call
 `vellum call brightness step`, so both keep working while the shell restarts;
 the shell shows the OSD from the change itself. The play, pause, next and
 previous keys go to the shell's active player, so `playerctl` is not needed;
-`CTRL` with the volume keys steps that player's own volume. All of them work on
-the lock screen.
+`CTRL` with the volume keys steps that player's own volume (`CTRL + F3` and
+`CTRL + F2` do the same, for keyboards that sometimes drop the Fn key). All of
+them work on the lock screen.
+
+Next to the bindings, the setup installs three more modules, loaded before the
+generated ones so Vellum Settings still overrides them:
+
+- `defaults.lua`: input (the keyboard layout follows `localectl`, numlock on,
+  tap-to-click and natural scrolling on touchpads), 5 px gaps, 12 px rounding,
+  blur, faster animations, no Hyprland logo, and `QT_QPA_PLATFORMTHEME=qt6ct`
+  when the qt6ct plugin is installed, so Qt apps take the Vellum palette.
+- `rules.lua`: window rules for common tools (calculators, Nautilus, Bluetooth
+  and network settings, Picture-in-Picture), terminal and VS Code opacity,
+  Steam and the Epic Games Launcher, and no layer fade on the bar.
+- `alt-tab.lua`: `ALT + TAB` in most-recently-used order, limited to the current
+  workspace (or the special workspace when one of its windows has focus).
+
+The interactive installer also asks for the keyboard layout (offering the
+current one), or takes it from `--keyboard hu` (several: `--keyboard us,hu`).
+The answer is stored like any other Settings value, as `input:kb_layout` in
+`~/.config/hypr/vellum-settings.json`, so it lands in `vellum_tuning.lua`, wins
+over the system layout from `defaults.lua`, and shows up in Settings → Input.
 
 ### Screensaver
 
@@ -449,6 +524,28 @@ line by line and drops anything that does not match the expected pattern, so a
 user-writable file cannot run code in the greeter. Outputs that are unplugged
 when the layout is captured keep their previous line.
 
+After a successful sign-in the greeter fades to black instead of thawing, and
+the console between the two compositors stays black. Hyprland prints a large
+ASCII banner to its stdout, which for the greeter compositor is the VT, so
+`greeter/hyprland.lua` clears the VT and hides its cursor when the greeter
+starts and again just before it exits. The session command is wrapped the same
+way, and its output goes to the journal (`journalctl -t vellum-session`)
+instead of the TTY; without journald the session starts exactly as before.
+
+On the desktop side `scripts/shell-start` launches `SplashShell.qml`, a small
+separate Quickshell instance, as soon as Hyprland's outputs have settled
+(surfaces created while the outputs are still being configured get closed). Paper spreads over the black like a drop
+of ink (`features/splash/shaders/splash-ink.frag`, the same noisy edge as the
+wallpaper transition), the logo is written in its two strokes inside a
+brush-stroke ensō, and the name and a greeting fade in below. The main shell
+calls `quickshell ipc --path <shell>/SplashShell.qml call splash dismiss` as
+soon as the wallpaper is up on every output (or after 6 s); the mark lifts and
+the paper tears open from the centre onto the finished desktop. The finished
+mark always stays up for at least 0.7 s, and every phase is timestamped in the
+instance's log (`quickshell log`, lines starting with `splash +`). It never takes
+input and quits on its own after 12 s; `VELLUM_SPLASH=0` disables it. With
+`effects.shaders: false` the paper fades in and out without the ink shader.
+
 PAM uses greetd's own `/etc/pam.d/greetd`. Signing in, the power actions and
 the multi-monitor layout need a real greetd boot to test; the preview never
 authenticates or powers anything off.
@@ -470,6 +567,16 @@ you clicked. `Tab` switches between the two.
 ends, `Home`/`End` jump to the first and last card, and `Ctrl+F` or `/` filters
 wallpapers by name. Clicking a side card centres it; clicking the centred card
 or pressing `Enter` applies it. `Esc` or a click on empty space closes.
+
+The wallpaper picker starts with three live wallpapers (experimental) that the
+shell draws itself in the current theme's colours instead of showing an image:
+**Silk**, still ribbons that ripple once when picked, and **Horizon** and
+**Ensō**, which react to music through the shared cava spectrum. Picking one
+only stores `wallpaper.live` in `settings.json`; the backend keeps the last
+image, so the dynamic theme and the lock screen still use that. Picking an image
+turns the live wallpaper off again. With no wallpaper image at all, Silk is the
+built-in default background. The audio analysis runs only while a
+music-reactive scene is visible or the picker is open.
 
 Each theme card is a small desktop drawn in that theme: a bar, a terminal
 whose sample code uses the theme's terminal colours, a type specimen with an
@@ -493,8 +600,9 @@ rim, and the incoming image settles from a slight zoom over 1.1 s
 together, so the bar recolours while the picture is still spreading. The
 wallpaper effect is `core/shaders/wallpaper-ink.frag`, built by
 `scripts/build-shaders` like the screensaver scenes; if it cannot load, the
-wallpaper falls back to a plain crossfade. External applications (GTK, kitty,
-Zen) still switch when their own palette files are rewritten.
+wallpaper falls back to a plain crossfade, which `effects.shaders: false` in
+`settings.json` also selects. External applications (GTK, kitty, Zen) still
+switch when their own palette files are rewritten.
 
 ### State files
 
@@ -509,6 +617,7 @@ preference below.
   "weather": { "location": "Budapest" },
   "lockScreen": { "monitor": "HDMI-A-1", "idleMinutes": 0 },
   "screensaver": { "idleMinutes": 5, "theme": "shapes" },
+  "effects": { "shaders": true },
   "media": { "ignoredPlayers": ["Mozilla zen"] },
   "bar": { "left": [], "center": [], "right": [], "hidden": [] }
 }
@@ -521,6 +630,7 @@ preference below.
 | `lockScreen.idleMinutes` | Minutes of inactivity before the screen locks; `0` or missing means never |
 | `screensaver.idleMinutes` | Minutes of inactivity before the ASCII screensaver starts; `0` or missing means never |
 | `screensaver.theme` | Screensaver scene: `shapes` (default when missing), `auto`, or a theme name from `ScreensaverThemes.js` |
+| `effects.shaders` | Ink shaders for wallpaper changes and the startup splash; `false` replaces both with a plain fade for slower GPUs (Settings > System > Shader effects). The screensaver always uses its shaders |
 | `media.ignoredPlayers` | Media players hidden everywhere in the shell, matched by name or bus name |
 | `bar` | Top-bar module order per zone |
 
@@ -615,7 +725,7 @@ MUTED="#727169"
 
 Included palettes are Catppuccin Mocha, Dynamic Matugen, Gruvbox Material,
 Japanese Ink, Kanagawa Wave, Monochrome, Rose Pine, Sakura Blossom, Tokyo Night,
-and Varnished Horizon.
+Varnished Horizon, and Vice Sunset.
 
 Dynamic mode derives a Material You palette from the wallpaper inside the
 backend, so no external tool is involved. A wallpaper with no usable hue keeps a
@@ -625,12 +735,27 @@ The backend generates:
 
 - `kitty-theme.conf` for Kitty.
 - `gtk-theme.css` for GTK 3 and GTK 4.
-- `~/.config/qt6ct/colors/vellum.conf` for Qt 6 applications and the Hyprland
-  screen-sharing picker (through a service-specific portal environment).
+- `~/.config/qt6ct/colors/vellum.conf` for Qt 6 applications (and the older,
+  Qt-based Hyprland screen-sharing picker, through a service-specific portal
+  environment).
 - `~/.config/hypr/colors.lua` for Hyprland's native Lua configuration.
+- `~/.config/hypr/hyprtoolkit.conf` for hyprtoolkit apps: the current Hyprland
+  screen-sharing picker (xdg-desktop-portal-hyprland 1.5+) and `hyprland-dialog`.
 - `vellum-theme.css` in the active Zen Browser profile, imported by `userChrome.css`.
 - A `btop` theme in the user's btop configuration.
+- Folder icons drawn from the accent in `~/.local/share/icons/vellum-a` (or
+  `vellum-b`), set as the GTK, KDE and qt6ct icon theme. It is a thin layer over
+  the Yaru variant picked for the accent (or the theme's `ICON_THEME`), so every
+  other icon still comes from that theme, and application icons are left alone.
+  The name alternates between the two directories on every colour change,
+  because running GTK and KDE apps only reload icons when the theme name
+  changes. `FOLDER_ICONS=off` in a `theme.conf` keeps the plain Yaru variant.
 - `~/.local/share/nvim/site/colors/vellum.lua`, a full Neovim colorscheme.
+- `~/.t3/userdata/themes/vellum.json` (or under `$T3CODE_HOME`) for T3 Code,
+  when it is installed. T3 Code watches that directory, so a theme change
+  recolours the running app. The first run also makes `vellum` the T3
+  environment theme in its `settings.json`, but only when no environment theme
+  is set, so a theme picked later inside T3 Code is never overridden.
 - A matching Vellum logo and Fastfetch configuration. A local
   `~/.config/fastfetch/config.template.jsonc` overrides the bundled layout. This
   is what the `about` target shows: `about toggle` floats a kitty window running
@@ -645,7 +770,7 @@ That directory is on Neovim's runtime path, so `:colorscheme vellum` works from
 any configuration and nothing generated ends up inside the user's own nvim
 config repository. The generator only runs when Neovim is present on the machine.
 
-`nvim/vellum.lua` is the LazyVim side. `setup.sh` copies it to
+`nvim/vellum.lua` is the LazyVim side. `install.sh` copies it to
 `~/.config/nvim/lua/plugins/vellum.lua` when a LazyVim layout exists, leaving an
 existing file of that name alone. The spec sets `colorscheme = "vellum"` and
 watches the generated file, so a theme switch in the Appearance Studio recolours
@@ -679,6 +804,7 @@ vellum_shell/
 ├── shell.qml              Main shell entry point and composition
 ├── LockShell.qml          Standalone lock-screen compatibility entry point
 ├── GreeterShell.qml       greetd login screen entry point (installed as shell.qml)
+├── SplashShell.qml        Session start splash (started by scripts/shell-start)
 ├── app/                   Popup lifecycle, coordination, and public IPC
 ├── core/                  Platform and shared state controllers
 ├── features/              Self-contained shell features and surfaces
@@ -762,7 +888,7 @@ is visible without a reload:
 ~/.config/hypr/vellum_tuning.lua    hl.config() for gaps, decoration, input
 ```
 
-`setup.sh` appends both to the `require` list in `hyprland.lua`, after your own
+`install.sh` appends both to the `require` list in `hyprland.lua`, after your own
 modules, so their values win. Deleting the JSON store (or the System page's
 "Reset Hyprland settings") drops every override and falls back to your config.
 
@@ -807,7 +933,7 @@ The same gates run in CI (`.github/workflows/checks.yml`). To run a single piece
 cargo fmt --manifest-path backend/Cargo.toml --check
 cargo clippy --manifest-path backend/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path backend/Cargo.toml
-qmllint shell.qml LockShell.qml GreeterShell.qml app/*.qml core/*.qml ui/*.qml features/*/*.qml
+qmllint shell.qml LockShell.qml GreeterShell.qml SplashShell.qml app/*.qml core/*.qml ui/*.qml features/*/*.qml
 shellcheck setup.sh install.sh scripts/*
 python3 -B -m unittest discover -s tests -p 'test_*.py'
 node tests/notifications.js

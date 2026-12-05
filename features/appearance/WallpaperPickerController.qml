@@ -6,6 +6,10 @@ import QtQuick
 // (vagy a kijelolt kartyara kattintva) a valodi hatterkep-ablakok azonnal
 // atallnak, a backend pedig rogziti a valasztast. A temahoz nem nyul -- kiveve
 // a dinamikus temat, ami a kepbol szuletik, ezert azt ujra kell szamolni.
+//
+// A lista elejen az elo hatterek allnak (`kind: "live"`): ezeket a shell
+// rajzolja, a valasztasuk csak a `settings.json`-ba kerul, a backendhez es a
+// temahoz nem nyul. Egy kep valasztasa kikapcsolja az elo hatteret.
 Item {
     id: controller
 
@@ -67,11 +71,17 @@ Item {
         loaded = false
     }
 
-    function applyItems(list) {
+    function liveItems() {
+        if (!wallpaperController || !wallpaperController.liveComponent) return []
+        return wallpaperController.liveScenes.map(scene => ({ kind: "live", id: scene.id, name: scene.name, path: "live:" + scene.id }))
+    }
+
+    function applyItems(images) {
+        var list = liveItems().concat(images)
         var current = wallpaperController ? wallpaperController.currentWallpaper : ""
         var index = 0
         for (var i = 0; i < list.length; i++) {
-            if (list[i].path === current || (current === "" && list[i].current)) index = i
+            if (isCurrent(list[i]) || (current === "" && list[i].current)) index = i
         }
         items = list
         currentIndex = index
@@ -107,7 +117,10 @@ Item {
     }
 
     function isCurrent(entry) {
-        return !!entry && !!wallpaperController && entry.path === wallpaperController.currentWallpaper
+        if (!entry || !wallpaperController) return false
+        var live = wallpaperController.liveScene
+        if (entry.kind === "live") return live === entry.id
+        return live === "" && entry.path === wallpaperController.currentWallpaper
     }
 
     function pick() {
@@ -119,6 +132,20 @@ Item {
         }
 
         confirmingIndex = currentIndex
+
+        if (entry.kind === "live") {
+            if (wallpaperController) wallpaperController.setLiveScene(entry.id)
+            confirmTimer.restart()
+            return
+        }
+
+        if (wallpaperController) wallpaperController.setLiveScene("")
+        // A mar beallitott kep visszavaltasa: csak az elo hatter tunik el.
+        if (wallpaperController && entry.path === wallpaperController.currentWallpaper) {
+            confirmTimer.restart()
+            return
+        }
+
         applying = true
 
         var previous = wallpaperController ? wallpaperController.currentWallpaper : ""

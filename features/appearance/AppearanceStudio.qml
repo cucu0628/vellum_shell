@@ -298,6 +298,7 @@ PanelWindow {
             Component {
                 id: wallpaperCard
                 WallpaperCard {
+                    liveComponent: studio.wallpaperController ? studio.wallpaperController.liveComponent : null
                     imageSource: function (path) {
                         return studio.wallpaperController ? studio.wallpaperController.source(path) : path
                     }
@@ -407,6 +408,7 @@ PanelWindow {
         if (!entry) return ""
         var parts = [qsTr("%1 of %2").arg(picker.currentIndex + 1).arg(picker.visibleItems.length)]
         if (themeMode && entry.kind === "dynamic") parts.push(qsTr("derived from the wallpaper"))
+        if (!themeMode && entry.kind === "live") parts.push(qsTr("live, reacts to music"))
         if (picker.isCurrent(entry)) parts.push(qsTr("active"))
         return parts.join("  ·  ")
     }
