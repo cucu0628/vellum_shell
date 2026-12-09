@@ -18,7 +18,7 @@ vellum_shell/
 │   ├── LazyPopup.qml                 # Popup héj: az objektumfa csak nyitáskor épül fel
 │   ├── PopupCoordinator.qml          # Popup kizárás, monitor és nyitási szabályok
 │   └── ShellIpc.qml                  # Publikus Quickshell IPC felület
-├── assets/                           # Logó és képernyőkép
+├── assets/                           # Logó, képernyőkép, betűk (fonts/: Cormorant Garamond, OFL)
 │   ├── Overview.png
 │   ├── screensaver/                  # A képernyővédő-témák GIF bemutatói (README)
 │   └── vellum-logo.svg               # A shell emblémája QML-en kívüli használatra
@@ -135,11 +135,12 @@ vellum_shell/
 │   │   └── AiUsagePopup.qml          # Codex/Claude előfizetés-használat panel
 │   ├── appearance/
 │   │   ├── AppearanceStudio.qml      # Teljes képernyős ablak: háttérkép- és témanézet
-│   │   ├── SkewCarousel.qml          # Közös ferde carousel (wallpaperCarousel nyomán)
-│   │   ├── ThemeCard.qml             # Mini asztal a téma színeivel (bar, terminál, minták)
+│   │   ├── BrushStroke.qml           # Ecsetvonás a kijelölt nézet neve alatt
+│   │   ├── FanDeck.qml               # Közös festékminta-legyező csappal
+│   │   ├── StudioBackdrop.qml        # Teljes képernyős háttérkép átúszással
+│   │   ├── ThemeBlade.qml            # Téma-lap: háttér + "Aa", akcentus- és terminálsávok
 │   │   ├── ThemePickerController.qml # Téma: élő előnézet, Enterre `theme apply`
-│   │   ├── Upright.qml               # Ferde kártyán belül egyenesen álló réteg
-│   │   ├── WallpaperCard.qml         # Háttérkép-kártya a carouselben
+│   │   ├── WallpaperBlade.qml        # Háttérkép-lap: a kép ékbe vágott szelete
 │   │   └── WallpaperPickerController.qml # Háttérkép: Enterre `setWallpaper`
 │   ├── audio/
 │   │   ├── AudioPopup.qml
@@ -465,7 +466,7 @@ Az alsóbb réteg nem importálhat magasabb réteget. A `core/` nem importál `f
 - Clipboard backend és perzisztencia controller.
 - Közös keresőmező és naptárrács.
 - Audio és Power levélkomponensek.
-- Appearance Studio: teljes képernyős, ferde carousel két külön nézettel
+- Appearance Studio: teljes képernyős festékminta-legyező két külön nézettel
   (háttérkép és téma), mindkettő saját controllerrel és saját commit-tal.
   A téma előnézete az élő shell; a háttérkép csak Enterre vált.
 - Az about panel helyett lebegő kitty ablak, benne fastfetch

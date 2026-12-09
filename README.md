@@ -51,7 +51,7 @@ terminal helpers.
   application to another device, and sound card profiles (HDMI or analog,
   stereo or surround, Bluetooth codecs).
 - Removable-device popup with mount, unmount, open, and safe power-off actions.
-- Full-screen wallpaper and theme pickers in a skewed carousel, including an
+- Full-screen wallpaper and theme pickers on a paint-swatch fan, including an
   optional wallpaper-derived palette and live, music-reactive wallpapers. Themes preview live on the running shell
   and are written out once you settle.
 - Screenshot modes for smart selection, windows, workspaces, and regions.
@@ -595,7 +595,7 @@ authenticates or powers anything off.
 ## Appearance
 
 The Appearance Studio is a full-screen overlay below the bar with two separate
-pickers that share one skewed carousel: **Wallpaper** reads images from
+pickers that share one paint-swatch fan: **Wallpaper** reads images from
 `$HOME/Pictures/wallpapers`, **Theme** reads palettes from `themes/`. Each
 commits on its own — picking a wallpaper does not touch the theme, and picking
 a theme does not touch the wallpaper. The one exception is the dynamic theme:
@@ -605,10 +605,17 @@ while it is active, a new wallpaper also re-derives the palette.
 double-clicking the desktop wallpaper opens the wallpaper picker on the monitor
 you clicked. `Tab` switches between the two.
 
-`←`/`→` (or `H`/`L`, or the wheel) move through the carousel and wrap at the
-ends, `Home`/`End` jump to the first and last card, and `Ctrl+F` or `/` filters
-wallpapers by name. Clicking a side card centres it; clicking the centred card
-or pressing `Enter` applies it. `Esc` or a click on empty space closes.
+The blades fan out from a pivot at the bottom of the screen: the focused one
+stands upright and pulled out of the deck, the following ones lean to the
+right, and the ones you have passed fold away to the left. The focused item's
+position, name and artist (from file names written as `Artist - Title`) sit on
+the left in a display serif, and the wallpaper itself fills the background.
+
+`←`/`→` (or `H`/`L`, or the wheel) move through the fan and wrap at the
+ends, `Home`/`End` jump to the first and last blade, and `Ctrl+F` or `/` filters
+wallpapers by name. Clicking a blade brings it upright; clicking the upright
+blade, the pivot, or pressing `Enter` applies it. `Esc` or a click on empty
+space closes.
 
 The wallpaper picker starts with three live wallpapers (experimental) that the
 shell draws itself in the current theme's colours instead of showing an image:
@@ -620,11 +627,11 @@ turns the live wallpaper off again. With no wallpaper image at all, Silk is the
 built-in default background. The audio analysis runs only while a
 music-reactive scene is visible or the picker is open.
 
-Each theme card is a small desktop drawn in that theme: a bar, a terminal
-whose sample code uses the theme's terminal colours, a type specimen with an
-accent button and switch, and the surface colours as paint bands. The centred
-card types its code in, and the dynamic theme's desktop is your current
-wallpaper. Behind the carousel, the focused theme's accent glows.
+Each theme blade is a paint swatch: the theme's background with an "Aa"
+specimen in its foreground colour, then bands of its accent and terminal
+colours toward the pivot, so neighbouring blades form concentric arcs. Behind
+the fan stays your current wallpaper, and the line under the theme's name says
+which one.
 
 Browsing wallpapers changes nothing. Browsing themes only recolours the running
 shell in process, so the bar above the overlay shows the candidate palette.

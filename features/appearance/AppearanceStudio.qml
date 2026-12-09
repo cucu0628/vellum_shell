@@ -1,18 +1,20 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
 import "../../ui" as SharedUi
 import "."
 
 // Teljes kepernyos valaszto ket kulon nezettel: hatterkep es tema. Mindketto
-// ugyanaz a ferde carousel, de sajat controllerrel es sajat elkotelezessel --
-// a hatterkep valtasa nem nyul a temahoz, a temavaltas nem a hatterkephez.
+// ugyanaz a festekminta-legyezo (FanDeck), de sajat controllerrel es sajat
+// elkotelezessel -- a hatterkep valtasa nem nyul a temahoz, a temavaltas nem a
+// hatterkephez.
 //
-// A bar alatt kezdodik, igy a temavalaszto elo elonezete (az ujraszinezett
-// bar) a valasztas kozben is latszik.
+// Mogotte teljes kepernyon a hatterkep all: hatterkep-nezetben a kijelolt,
+// temanezetben az aktualis. Balra a kijelolt elem sorszama es neve, lent a csap,
+// jobbra lent a billentyuk. A bar alatt kezdodik, igy a temavalaszto elo
+// elonezete (az ujraszinezett bar) a valasztas kozben is latszik.
 PanelWindow {
     id: studio
 
@@ -36,8 +38,26 @@ PanelWindow {
     readonly property color surfaceColor: theme && theme.surface ? theme.surface : "#191b16"
     readonly property color mutedFg: theme && theme.muted ? theme.muted : "#958b7a"
 
-    readonly property int cardHeight: Math.round(Math.max(240, Math.min(460, height * 0.44)))
-    readonly property int cardWidth: Math.round(cardHeight * (themeMode ? 0.6 : 0.7))
+    // A display-cimek betuje. A repoban van, igy nem kell telepiteni; ha megsem
+    // toltheto, egy mindenhol meglevo serif all be.
+    readonly property string serifFamily: serifFont.status === FontLoader.Ready ? serifFont.name : "Noto Serif"
+
+    // A legyezo a kepernyo aljan forog; a sugarat a magassag adja, de keskeny
+    // kepernyon a szelesseg korlatozza.
+    readonly property real fanRadius: Math.round(Math.max(260, Math.min(height * 0.64, width * 0.4)))
+    readonly property real fanPivotY: height - 56
+    readonly property int titleSize: Math.round(Math.max(40, Math.min(64, height * 0.066)))
+
+    // Ami a hatterben latszik: hatterkep-nezetben a kijelolt, temanezetben a
+    // jelenlegi hatterkep (vagy elo jelenet).
+    readonly property string activeWallpaper: {
+        if (!wallpaperController) return ""
+        if (wallpaperController.liveScene !== "") return "live:" + wallpaperController.liveScene
+        return wallpaperController.currentWallpaper
+    }
+    readonly property string backdropTarget: !themeMode && wallpaperPicker.currentEntry
+        ? wallpaperPicker.currentEntry.path
+        : activeWallpaper
 
     // A LazyPopup ezt nezi: amig igaz, nem bontja le a feluletet, tehat az
     // alkalmazas callbackje meg letezo controllert talal.
@@ -115,10 +135,82 @@ PanelWindow {
             searchVisible = false
             searchField.text = ""
             focusTimer.restart()
+            unfoldAnimation.restart()
         }
     }
 
-    onModeChanged: if (opened) focusTimer.restart()
+    onModeChanged: {
+        if (!opened) return
+        focusTimer.restart()
+        unfoldAnimation.restart()
+    }
+
+    // A fajlnev `Alkoto - Cim` alakjabol cim es alkoto. A backend neve mar
+    // kotojel nelkuli, ezert az utvonalbol dolgozunk.
+    function wallpaperLabel(entry) {
+        if (!entry) return { title: "", subtitle: "" }
+        if (entry.kind === "live") return { title: entry.name, subtitle: qsTr("Live · reacts to music") }
+        var file = String(entry.path || "").split("/").pop().replace(/\.[^.]+$/, "")
+        var parts = file.split(" - ")
+        if (parts.length >= 2) {
+            var title = parts.slice(1).join(" - ").trim()
+            var artist = parts[0].trim()
+            if (title !== "" && artist !== "") return { title: title, subtitle: artist }
+        }
+        return { title: entry.name, subtitle: "" }
+    }
+
+    function activeWallpaperEntry() {
+        var path = activeWallpaper
+        if (path === "") return null
+        if (path.indexOf("live:") === 0 && wallpaperController) {
+            var id = path.slice(5)
+            var scenes = wallpaperController.liveScenes || []
+            for (var i = 0; i < scenes.length; i++) {
+                if (scenes[i].id === id) return { kind: "live", id: id, name: scenes[i].name, path: path }
+            }
+            return null
+        }
+        var items = wallpaperPicker.items
+        for (var j = 0; j < items.length; j++) {
+            if (items[j].path === path) return items[j]
+        }
+        return { kind: "image", path: path, name: humanize(path) }
+    }
+
+    // A backend `humanize` fuggvenyenek tukre, arra az esetre, ha a lista meg
+    // nem toltott be.
+    function humanize(path) {
+        var stem = String(path).split("/").pop().replace(/\.[^.]+$/, "").replace(/^vellum-/, "")
+        return stem.replace(/[-_]/g, " ").split(/\s+/).filter(word => word !== "")
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(" ")
+    }
+
+    readonly property var focusLabel: {
+        var entry = picker.currentEntry
+        if (!entry) return { title: "", subtitle: "" }
+        if (!themeMode) return wallpaperLabel(entry)
+
+        var wall = wallpaperLabel(activeWallpaperEntry())
+        var on = wall.subtitle !== "" && wallpaperController && wallpaperController.liveScene === ""
+            ? wall.title + "  ·  " + wall.subtitle
+            : wall.title
+        if (entry.kind === "dynamic")
+            return { title: entry.name, subtitle: on !== "" ? qsTr("Derived from %1").arg(wall.title) : qsTr("Derived from the wallpaper") }
+        return { title: entry.name, subtitle: on }
+    }
+
+    readonly property string counterText: {
+        var count = picker.visibleItems.length
+        if (count === 0) return ""
+        var digits = Math.max(2, String(count).length)
+        function pad(n) {
+            var text = String(n)
+            while (text.length < digits) text = "0" + text
+            return text
+        }
+        return pad(picker.currentIndex + 1) + " / " + pad(count)
+    }
 
     WallpaperPickerController {
         id: wallpaperPicker
@@ -140,6 +232,21 @@ PanelWindow {
 
     Timer { id: focusTimer; interval: 60; onTriggered: keyScope.forceActiveFocus() }
 
+    FontLoader {
+        id: serifFont
+        source: Qt.resolvedUrl("../../assets/fonts/CormorantGaramond-Italic.ttf")
+    }
+
+    NumberAnimation {
+        id: unfoldAnimation
+        target: fan
+        property: "unfold"
+        from: 0.2
+        to: 1
+        duration: 560
+        easing.type: Easing.OutCubic
+    }
+
     Item {
         id: stage
 
@@ -147,41 +254,39 @@ PanelWindow {
         opacity: studio.opened ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-        // A tema hattere, nem fekete: a temavalaszto alatt ez is elo szinez.
+        StudioBackdrop {
+            anchors.fill: parent
+            target: studio.backdropTarget
+            fallback: studio.bg
+            textureSize: studio.width > 0 && studio.height > 0 ? Qt.size(studio.width, studio.height) : Qt.size(0, 0)
+            liveComponent: studio.wallpaperController ? studio.wallpaperController.liveComponent : null
+            imageSource: function (path) {
+                return studio.wallpaperController ? studio.wallpaperController.source(path) : path
+            }
+        }
+
+        // A kep tompitasa a tema hatterszinevel: a cim balra, a billentyuk
+        // lent olvashatok maradnak, a legyezo pedig kiemelkedik.
         Rectangle {
             anchors.fill: parent
-            color: Qt.rgba(studio.bg.r, studio.bg.g, studio.bg.b, 0.9)
+            color: Qt.rgba(studio.bg.r, studio.bg.g, studio.bg.b, 0.34)
             Behavior on color { ColorAnimation { duration: 190; easing.type: Easing.OutCubic } }
         }
 
-        // Temanezetben a kijelolt kartya mogott a tema akcentusa dereng, es
-        // lapozaskor atuszik a kovetkezo szinbe: a hatter is a valasztast koveti.
-        Shape {
-            id: glow
-
-            readonly property var shown: themePicker.displayEntry(themePicker.currentEntry)
-            property color tint: shown ? shown.accent : studio.accent
-
+        Rectangle {
             anchors.fill: parent
-            opacity: studio.themeMode && studio.hasItems ? 1 : 0
-            visible: opacity > 0
-            preferredRendererType: Shape.CurveRenderer
-            Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-            Behavior on tint { ColorAnimation { duration: 320; easing.type: Easing.OutCubic } }
+            gradient: Gradient {
+                orientation: Gradient.Horizontal
+                GradientStop { position: 0; color: Qt.rgba(studio.bg.r, studio.bg.g, studio.bg.b, 0.55) }
+                GradientStop { position: 0.45; color: Qt.rgba(studio.bg.r, studio.bg.g, studio.bg.b, 0) }
+            }
+        }
 
-            ShapePath {
-                strokeWidth: -1
-                fillGradient: RadialGradient {
-                    centerX: glow.width / 2
-                    centerY: glow.height / 2 - 24
-                    centerRadius: Math.max(glow.width, glow.height) * 0.42
-                    focalX: centerX
-                    focalY: centerY
-                    GradientStop { position: 0; color: Qt.rgba(glow.tint.r, glow.tint.g, glow.tint.b, 0.2) }
-                    GradientStop { position: 0.55; color: Qt.rgba(glow.tint.r, glow.tint.g, glow.tint.b, 0.06) }
-                    GradientStop { position: 1; color: Qt.rgba(glow.tint.r, glow.tint.g, glow.tint.b, 0) }
-                }
-                PathRectangle { x: 0; y: 0; width: glow.width; height: glow.height }
+        Rectangle {
+            anchors.fill: parent
+            gradient: Gradient {
+                GradientStop { position: 0.55; color: Qt.rgba(studio.bg.r, studio.bg.g, studio.bg.b, 0) }
+                GradientStop { position: 1; color: Qt.rgba(studio.bg.r, studio.bg.g, studio.bg.b, 0.6) }
             }
         }
 
@@ -199,13 +304,135 @@ PanelWindow {
             focus: true
             Keys.onPressed: (event) => studio.handleKey(event)
 
+            FanDeck {
+                id: fan
+
+                anchors.fill: parent
+                visible: studio.hasItems
+                theme: studio.theme
+                serifFamily: studio.serifFamily
+                radius: studio.fanRadius
+                pivotY: studio.fanPivotY
+                // Amig a compositor meg nem adta meg az ablak meretet, a lapok
+                // meretenek sincs ertelme: addig nincs mit betolteni.
+                model: studio.width > 0 && studio.height > 0 ? studio.picker.visibleItems : []
+                currentIndex: studio.picker.currentIndex
+                confirmingIndex: studio.picker.confirmingIndex
+                blade: studio.themeMode ? themeBlade : wallpaperBlade
+
+                onCurrentRequested: (index) => studio.picker.select(index)
+                onActivated: studio.picker.pick()
+                onStepRequested: (delta) => studio.picker.step(delta)
+            }
+
+            Component {
+                id: wallpaperBlade
+                WallpaperBlade {
+                    liveComponent: studio.wallpaperController ? studio.wallpaperController.liveComponent : null
+                    imageSource: function (path) {
+                        return studio.wallpaperController ? studio.wallpaperController.source(path) : path
+                    }
+                }
+            }
+
+            Component {
+                id: themeBlade
+                ThemeBlade {
+                    dynamicSummary: themePicker.dynamicSummary
+                }
+            }
+
+            // Balra fent: sorszam, a kijelolt elem neve display-betuvel, alatta
+            // egy metaadat-sor (alkoto, illetve a tema alatti hatterkep).
+            Column {
+                id: caption
+
+                property real slide: 0
+
+                x: 72 + slide
+                y: Math.round(studio.height * 0.16)
+                width: Math.max(240, Math.min(560, studio.width / 2 - 72 - studio.fanRadius * 0.3))
+                spacing: 12
+                visible: studio.hasItems
+
+                Connections {
+                    target: studio
+                    function onFocusLabelChanged() { captionReveal.restart() }
+                }
+
+                ParallelAnimation {
+                    id: captionReveal
+                    NumberAnimation { target: caption; property: "opacity"; from: 0.35; to: 1; duration: 240; easing.type: Easing.OutCubic }
+                    NumberAnimation { target: caption; property: "slide"; from: 10; to: 0; duration: 280; easing.type: Easing.OutCubic }
+                }
+
+                Row {
+                    spacing: 10
+
+                    Item {
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 12
+                        height: 8
+
+                        Rectangle {
+                            anchors.fill: parent
+                            color: studio.accent
+                            antialiasing: true
+                            transform: Matrix4x4 {
+                                matrix: Qt.matrix4x4(1, -0.35, 0, 1.4, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1)
+                            }
+                        }
+                    }
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: studio.counterText
+                        color: studio.fg
+                        opacity: 0.85
+                        font.family: "OpenMono Kinky"
+                        font.pixelSize: 12
+                        font.letterSpacing: 1.5
+                    }
+                }
+
+                Text {
+                    width: parent.width
+                    text: studio.focusLabel.title
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    maximumLineCount: 2
+                    elide: Text.ElideRight
+                    lineHeight: 0.92
+                    color: studio.fg
+                    font.family: studio.serifFamily
+                    font.italic: true
+                    font.weight: Font.Medium
+                    font.pixelSize: studio.titleSize
+                    Behavior on color { ColorAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                }
+
+                Text {
+                    width: parent.width
+                    visible: text !== ""
+                    text: studio.focusLabel.subtitle
+                    textFormat: Text.PlainText
+                    elide: Text.ElideRight
+                    color: studio.fg
+                    opacity: 0.88
+                    font.family: "OpenMono Kinky"
+                    font.pixelSize: 13
+                }
+            }
+
+            // Nezetvalto fent kozepen; a kijelolt alatt ecsetvonas, ami
+            // valtaskor balrol jobbra "felhuzodik".
             Row {
                 id: tabs
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
-                anchors.topMargin: 40
-                spacing: 8
+                anchors.topMargin: 36
+                spacing: 40
 
                 Repeater {
                     model: [
@@ -218,29 +445,38 @@ PanelWindow {
 
                         required property var modelData
                         readonly property bool selected: studio.mode === modelData.mode
+                        readonly property real strokeWidth: tabLabel.implicitWidth + 24
 
-                        width: tabLabel.implicitWidth + 32
-                        height: 32
+                        width: tabLabel.implicitWidth + 16
+                        height: 42
 
                         Text {
                             id: tabLabel
-                            font.family: "OpenMono Kinky"
-                            anchors.centerIn: parent
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            y: 6
                             text: tab.modelData.label
-                            color: tab.selected ? studio.fg : studio.mutedFg
-                            font.pixelSize: 13
+                            color: studio.fg
+                            opacity: tab.selected ? 1 : 0.7
+                            font.family: "OpenMono Kinky"
+                            font.pixelSize: 14
                             font.weight: tab.selected ? Font.DemiBold : Font.Medium
-                            Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                            font.letterSpacing: 1
+                            Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                         }
 
-                        Rectangle {
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            width: tab.selected ? tabLabel.implicitWidth : 0
-                            height: 2
-                            radius: 1
-                            color: studio.accent
-                            Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                        Item {
+                            x: (tab.width - tab.strokeWidth) / 2
+                            y: tabLabel.y + tabLabel.height + 2
+                            width: tab.selected ? tab.strokeWidth : 0
+                            height: 12
+                            clip: true
+                            Behavior on width { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
+
+                            BrushStroke {
+                                width: tab.strokeWidth
+                                height: 12
+                                color: studio.accent
+                            }
                         }
 
                         SharedUi.Pressable {
@@ -271,86 +507,6 @@ PanelWindow {
                 onKeyPressed: (event) => studio.handleKey(event)
             }
 
-            SkewCarousel {
-                id: carousel
-
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: -24
-                height: studio.cardHeight * 1.6
-                visible: studio.hasItems
-
-                theme: studio.theme
-                // Amig a compositor meg nem adta meg az ablak meretet, a kartyak
-                // meretenek sincs ertelme: addig nincs mit betolteni.
-                model: studio.width > 0 && studio.height > 0 ? studio.picker.visibleItems : []
-                currentIndex: studio.picker.currentIndex
-                confirmingIndex: studio.picker.confirmingIndex
-                cardWidth: studio.cardWidth
-                cardHeight: studio.cardHeight
-                card: studio.themeMode ? themeCard : wallpaperCard
-
-                onCurrentRequested: (index) => studio.picker.select(index)
-                onActivated: studio.picker.pick()
-                onStepRequested: (delta) => studio.picker.step(delta)
-            }
-
-            Component {
-                id: wallpaperCard
-                WallpaperCard {
-                    liveComponent: studio.wallpaperController ? studio.wallpaperController.liveComponent : null
-                    imageSource: function (path) {
-                        return studio.wallpaperController ? studio.wallpaperController.source(path) : path
-                    }
-                }
-            }
-
-            Component {
-                id: themeCard
-                ThemeCard {
-                    dynamicSummary: themePicker.dynamicSummary
-                    wallpaperSource: studio.wallpaperController
-                        ? studio.wallpaperController.source(studio.wallpaperController.currentWallpaper)
-                        : ""
-                }
-            }
-
-            // Egy cim es egy metaadat-sor: a kijelolt elem neve, alatta hanyadik
-            // es hogy ez-e az aktiv.
-            Column {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: carousel.bottom
-                anchors.topMargin: 8
-                width: Math.min(640, parent.width - 48)
-                spacing: 4
-                visible: studio.hasItems
-
-                Text {
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: studio.picker.currentEntry ? studio.picker.currentEntry.name : ""
-                    textFormat: Text.PlainText
-                    elide: Text.ElideMiddle
-                    color: studio.fg
-                    font.family: "OpenMono Kinky"
-                    font.pixelSize: 24
-                    font.weight: Font.Medium
-                    Behavior on color { ColorAnimation { duration: 190; easing.type: Easing.OutCubic } }
-                }
-
-                Text {
-                    font.family: "OpenMono Kinky"
-                    width: parent.width
-                    horizontalAlignment: Text.AlignHCenter
-                    text: studio.metadataLine()
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    color: studio.mutedFg
-                    font.pixelSize: 11
-                }
-            }
-
             Text {
                 font.family: "OpenMono Kinky"
                 anchors.centerIn: parent
@@ -364,20 +520,28 @@ PanelWindow {
                         ? qsTr("No wallpaper matches “%1”.").arg(wallpaperPicker.query)
                         : qsTr("Add images to ~/Pictures/wallpapers to choose a wallpaper."))
                 textFormat: Text.PlainText
-                color: studio.mutedFg
+                color: studio.fg
                 font.pixelSize: 13
             }
 
+            // Billentyuk jobbra lent, billentyusapkakent.
             Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: 32
-                spacing: 24
+                anchors.right: parent.right
+                anchors.rightMargin: 64
+                anchors.verticalCenter: parent.top
+                anchors.verticalCenterOffset: studio.fanPivotY
+                spacing: 20
 
                 Repeater {
-                    model: studio.themeMode
-                        ? [["← →", qsTr("browse")], ["Enter", qsTr("apply")], ["Tab", qsTr("wallpapers")], ["Esc", qsTr("cancel")]]
-                        : [["← →", qsTr("browse")], ["Enter", qsTr("apply")], ["Ctrl F", qsTr("search")], ["Tab", qsTr("themes")], ["Esc", qsTr("close")]]
+                    model: {
+                        var enter = studio.picker.isCurrent(studio.picker.currentEntry) ? qsTr("In use") : qsTr("Apply")
+                        var groups = [{ keys: ["Enter"], label: enter }]
+                        if (!studio.themeMode) groups.push({ keys: ["/"], label: qsTr("Search") })
+                        groups.push({ keys: ["←", "→"], label: "" })
+                        groups.push({ keys: ["Tab"], label: "" })
+                        groups.push({ keys: ["Esc"], label: "" })
+                        return groups
+                    }
 
                     delegate: Row {
                         id: hint
@@ -386,34 +550,45 @@ PanelWindow {
 
                         spacing: 8
 
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: hint.modelData[0]
-                            color: studio.fg
-                            font.family: "OpenMono Kinky"
-                            font.pixelSize: 10
+                        Repeater {
+                            model: hint.modelData.keys
+
+                            delegate: Rectangle {
+                                id: cap
+
+                                required property string modelData
+
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: Math.max(34, capLabel.implicitWidth + 14)
+                                height: 22
+                                radius: 3
+                                color: Qt.rgba(studio.bg.r, studio.bg.g, studio.bg.b, 0.4)
+                                border.width: 1
+                                border.color: Qt.rgba(studio.fg.r, studio.fg.g, studio.fg.b, 0.45)
+
+                                Text {
+                                    id: capLabel
+                                    anchors.centerIn: parent
+                                    text: cap.modelData
+                                    color: studio.fg
+                                    font.family: "OpenMono Kinky"
+                                    font.pixelSize: 11
+                                }
+                            }
                         }
 
                         Text {
-                            font.family: "OpenMono Kinky"
                             anchors.verticalCenter: parent.verticalCenter
-                            text: hint.modelData[1]
-                            color: studio.mutedFg
-                            font.pixelSize: 10
+                            visible: text !== ""
+                            text: hint.modelData.label
+                            color: studio.fg
+                            opacity: 0.85
+                            font.family: "OpenMono Kinky"
+                            font.pixelSize: 11
                         }
                     }
                 }
             }
         }
-    }
-
-    function metadataLine() {
-        var entry = picker.currentEntry
-        if (!entry) return ""
-        var parts = [qsTr("%1 of %2").arg(picker.currentIndex + 1).arg(picker.visibleItems.length)]
-        if (themeMode && entry.kind === "dynamic") parts.push(qsTr("derived from the wallpaper"))
-        if (!themeMode && entry.kind === "live") parts.push(qsTr("live, reacts to music"))
-        if (picker.isCurrent(entry)) parts.push(qsTr("active"))
-        return parts.join("  ·  ")
     }
 }
