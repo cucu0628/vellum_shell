@@ -124,7 +124,7 @@ Item {
 
     // Az atmenet hossza (ms). A ThemeStore szinatmenete ennel kicsit rovidebb,
     // igy dinamikus temanal a felulet a kep terulese alatt er at.
-    property int transitionDuration: 1300
+    property int transitionDuration: 1100
 
     Instantiator {
         id: windows

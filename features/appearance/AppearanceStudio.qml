@@ -270,7 +270,7 @@ PanelWindow {
     // hatterkep, ugyanazzal a legyezo-shaderrel, amit a hatterkep-ablak hasznal.
     // A vegen a studio pixelre ugyanazt mutatja, mint alatta a hatterkep-ablak
     // (ami ezen a kijelzon atmenet nelkul cserel), igy a bezaras nem ugrik.
-    readonly property int revealDuration: 1000
+    readonly property int revealDuration: 800
     property real revealProgress: 0
     readonly property bool revealing: revealProgress > 0
     readonly property bool revealUsable: !!wallpaperController && wallpaperController.shadersEnabled

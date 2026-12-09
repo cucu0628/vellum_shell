@@ -39,11 +39,11 @@ layout(binding = 2) uniform sampler2D toTexture;
 
 // Paratlan: a kozepso lap all fuggolegesen. A lapszelesseg (2 * SPAN / BLADES)
 // nagyjabol a valaszto lapjaival egyezik.
-const int BLADES = 17;
-const int CENTER = 8;
-// A legyezo fel-nyilasszoge: a vizszintesnel kicsit tobb, hogy a csap alatti
-// also sav is a lapok ala keruljon.
-const float SPAN = 1.92;
+const int BLADES = 27;
+const int CENTER = 13;
+// A legyezo fel-nyilasszoge: egeszen lefele, hogy a csap alatti also savot is
+// lapok fedjek, ne csak az utolso kepkocka.
+const float SPAN = 3.14159265;
 const float SEAM_SHADOW = 0.018;
 const float FAN_SHADOW = 0.06;
 const float END_SHADOW = 0.025;
@@ -80,7 +80,10 @@ void main() {
 
     // Nyilas: a lapok tengelye a kozeprol a vegleges helyere. Noves: a hossz
     // a kezdo hosszrol a legtavolabbi sarokig, ket harmadnal mar teljes.
-    float open = progress;
+    // A nyilas valamivel a vege elott kesz, igy a csap alatti sav is a lapok
+    // alatt jelenik meg; utana mar csak a varratok simulnak el.
+    float openT = clamp(progress / 0.88, 0.0, 1.0);
+    float open = 1.0 - (1.0 - openT) * (1.0 - openT);
     float growT = clamp(progress * 1.5, 0.0, 1.0);
     float grow = 1.0 - pow(1.0 - growT, 3.0);
     float bladeLength = mix(startLength, maxR * 1.02, grow);
