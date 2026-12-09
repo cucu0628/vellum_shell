@@ -9,15 +9,15 @@
     <meta property="og:image" content="https://vellum.asked.hu/media/themes/japanese-ink.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
-    <link rel="stylesheet" href="/style.css?v=3c7abc2f91">
+    <!-- The shell's fonts, self-hosted (OFL): OpenMono Kinky and Cormorant Garamond italic. -->
+    <link rel="preload" href="/fonts/openmono-kinky-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css?v=b12b7e66e0">
     <!-- A paletta meg festes elott: nincs villanas az alapertelmezett temaval. -->
-    <script src="/themes.js?v=196fb536bf"></script>
+    <script src="/themes.js?v=9ba5936175"></script>
     <script src="/theme.js?v=f6c12a406e"></script>
     <script src="/splash.js?v=e5a5a3b6f5" defer></script>
-    <script src="/site.js?v=8bc8913037" defer></script>
+    <script src="/site.js?v=a3dd0da43d" defer></script>
     <title>IPC and keybindings · Vellum Shell guide</title>
     <meta name="description" content="Every shell surface you can open or control from a keybinding or a script, and the backend&#x27;s command-line client.">
     <link rel="canonical" href="https://vellum.asked.hu/guide/ipc.html">
@@ -129,12 +129,16 @@
 <td><code>toggle</code>, <code>open</code>, <code>close</code></td>
 </tr>
 <tr>
+<td><code>welcome</code></td>
+<td><code>toggle</code>, <code>open</code>, <code>close</code>, <code>recheck</code> (runs <code>scripts/doctor</code> again). See <a href="/guide/installation.html#the-welcome-window">the Welcome window</a></td>
+</tr>
+<tr>
 <td><code>menu</code>, <code>power</code></td>
 <td><code>toggle</code>, <code>open</code>, <code>close</code>; aliases of <code>settings</code>, kept for compatibility</td>
 </tr>
 <tr>
 <td><code>style</code></td>
-<td><code>theme</code>, <code>wallpaper</code>, <code>close</code>: the <a href="/guide/appearance.html">Appearance Studio</a></td>
+<td><code>theme</code>, <code>wallpaper</code>, <code>close</code>: the <a href="/guide/appearance.html">wallpaper and theme picker</a></td>
 </tr>
 <tr>
 <td><code>notifications</code></td>
@@ -184,25 +188,34 @@
 <td><code>about</code></td>
 <td><code>toggle</code>, <code>open</code>, <code>close</code>: a floating kitty window running Fastfetch</td>
 </tr>
+<tr>
+<td><code>gameMode</code></td>
+<td><code>toggle</code>, <code>on</code>, <code>off</code>, <code>auto</code> (drop the manual choice), <code>status</code>. See <a href="/guide/using.html#game-mode">Game mode</a></td>
+</tr>
 </tbody>
 </table></div>
 <p>Every overlay opens on the focused monitor and closes the others, because they all go through one popup coordinator. <code>about</code> is the one exception: it is a real window, so opening it closes only the overlays that would cover it.</p>
 <h2 id="keybindings">Keybindings<a class="anchor" href="#keybindings" title="Link to this section">#</a></h2>
-<p>The setup installs <code>~/.config/hypr/bindings.lua</code> with the native Hyprland Lua API:</p>
+<p>The installer puts <code>~/.config/hypr/bindings.lua</code> in place, written with the native Hyprland Lua API. It loads after Hyprland's example config, so the window management keys stay as they are there; every shell key is a plain IPC call. The full list is under <a href="/guide/using.html#default-keys">Default keys</a>.</p>
 <pre><code class="language-lua">local shell = [[quickshell ipc --path &quot;$HOME/.config/quickshell/vellum_shell/shell.qml&quot; call]]
 
-hl.bind(&quot;SUPER + SPACE&quot;, hl.dsp.exec_cmd(shell .. &quot; launcher toggle&quot;), { description = &quot;Vellum launcher&quot; })
-hl.bind(&quot;SUPER + V&quot;, hl.dsp.exec_cmd(shell .. &quot; clipboard toggle&quot;), { description = &quot;Vellum clipboard&quot; })
-hl.bind(&quot;SUPER + N&quot;, hl.dsp.exec_cmd(shell .. &quot; notifications toggle&quot;), { description = &quot;Vellum notifications&quot; })
-hl.bind(&quot;SUPER + P&quot;, hl.dsp.exec_cmd(shell .. &quot; settings toggle&quot;), { description = &quot;Vellum settings&quot; })
-hl.bind(&quot;SUPER + SHIFT + L&quot;, hl.dsp.exec_cmd(shell .. &quot; lock lock&quot;), { description = &quot;Vellum lock screen&quot; })
-hl.bind(&quot;PRINT&quot;, hl.dsp.exec_cmd(shell .. &quot; screenshot capture&quot;), { description = &quot;Vellum screenshot&quot; })
-hl.bind(&quot;SHIFT + PRINT&quot;, hl.dsp.exec_cmd(shell .. &quot; screenshot region&quot;), { description = &quot;Vellum region screenshot&quot; })
+hl.bind(&quot;SUPER + space&quot;, hl.dsp.exec_cmd(shell .. &quot; launcher toggle&quot;), { description = &quot;Vellum launcher&quot; })
+hl.bind(&quot;SUPER + D&quot;, hl.dsp.exec_cmd(shell .. &quot; media toggle&quot;), { description = &quot;Vellum dashboard&quot; })
+hl.bind(&quot;SUPER + comma&quot;, hl.dsp.exec_cmd(shell .. &quot; settings toggle&quot;), { description = &quot;Vellum settings&quot; })
+hl.bind(&quot;SUPER + Y&quot;, hl.dsp.exec_cmd(shell .. &quot; style wallpaper&quot;), { description = &quot;Vellum wallpaper&quot; })
+hl.bind(&quot;SUPER + ALT + L&quot;, hl.dsp.exec_cmd(shell .. &quot; lock lock&quot;), { description = &quot;Vellum lock screen&quot; })
+hl.bind(&quot;Print&quot;, hl.dsp.exec_cmd(shell .. &quot; screenshot region&quot;), { description = &quot;Region screenshot&quot; })
 </code></pre>
 <p>The same file binds the media, volume and brightness keys with <code>locked = true</code>, so they work on the lock screen too. Volume goes straight to <code>wpctl</code> (capped at 100%) and brightness through <code>vellum call brightness step</code>, so both keep working while the shell restarts. The shell shows the OSD from the change itself.</p>
+<p>Next to it the installer adds three more modules, loaded before the ones Settings generates, so Settings still overrides them:</p>
+<ul>
+<li><code>defaults.lua</code>: input (the keyboard layout follows <code>localectl</code>, numlock on, tap-to-click and natural scrolling on touchpads), 5 px gaps, 12 px rounding, blur, faster animations, no Hyprland logo, and <code>QT_QPA_PLATFORMTHEME=qt6ct</code> when the qt6ct plugin is installed.</li>
+<li><code>rules.lua</code>: window rules for common tools (calculators, Nautilus, Bluetooth and network settings, Picture-in-Picture), terminal and VS Code opacity, Steam and the Epic Games Launcher.</li>
+<li><code>alt-tab.lua</code>: <kbd>Alt</kbd> + <kbd>Tab</kbd> in most-recently-used order, limited to the current workspace.</li>
+</ul>
 <h3 id="adding-your-own">Adding your own<a class="anchor" href="#adding-your-own" title="Link to this section">#</a></h3>
-<p>Add bindings in the same style, for example the theme picker and the weather card:</p>
-<pre><code class="language-lua">hl.bind(&quot;SUPER + T&quot;, hl.dsp.exec_cmd(shell .. &quot; style theme&quot;), { description = &quot;Vellum themes&quot; })
+<p>Add bindings in the same style, for example the welcome window and the weather card:</p>
+<pre><code class="language-lua">hl.bind(&quot;SUPER + F1&quot;, hl.dsp.exec_cmd(shell .. &quot; welcome toggle&quot;), { description = &quot;Vellum welcome&quot; })
 hl.bind(&quot;SUPER + W&quot;, hl.dsp.exec_cmd(shell .. &quot; media weather&quot;), { description = &quot;Vellum weather&quot; })
 </code></pre>
 <p>The <code>description</code> shows up on the <strong>Keybindings</strong> page of Settings.</p>
@@ -230,7 +243,7 @@ vellum call brightness step '{&quot;delta&quot;:5}'       # what the brightness 
                 <svg class="logo" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.1C3.1 2.7 4.5 3.2 5.2 4.9L8.1 11.2 6.8 14.3C6.4 14.1 6.1 13.7 5.8 13L2.4 5.2C2.1 4.4 1.8 3.7 1.5 3.1ZM7.7 14.3C8.1 11.3 9.2 7.5 10.8 4.7 11.8 3 13.1 2.1 14.6 1.7 13.6 3.4 12.9 5.2 12.1 7.2L9.8 12.7C9.4 13.7 8.7 14.2 7.7 14.3Z"/></svg>
                 <div>
                     <p class="footer-title">Vellum Shell</p>
-                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/9a1defc67007cc826f438c75d4c874c232f56849"><code>9a1defc</code></a> on main.</p>
+                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/d65ee20743c51d26622c2f18296118fdd6d14731"><code>d65ee20</code></a> on main.</p>
                 </div>
             </div>
             <nav class="footer-links" aria-label="Footer">
@@ -239,7 +252,7 @@ vellum call brightness step '{&quot;delta&quot;:5}'       # what the brightness 
                 <a href="https://github.com/cucu0628/vellum_shell">Source</a>
                 <a href="https://github.com/cucu0628/vellum_shell/issues">Issues</a>
             </nav>
-            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up.</p>
+            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt, Fitz Henry Lane and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up. Set in <a href="https://github.com/anomalyco/openmono">OpenMono</a> and Cormorant Garamond, both under the SIL Open Font License.</p>
         </div>
     </footer>
 </body>

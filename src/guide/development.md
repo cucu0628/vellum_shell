@@ -61,8 +61,9 @@ The repository's `AGENTS.md` is the full contributor guide. The parts that matte
 
 | Rule | Detail |
 | --- | --- |
-| Four type tiers | Display 18–26 px (serif); section headings 13–17 px; body and controls 11–13 px; metadata 9–10 px |
-| Fonts | Serif for display, sans-serif for labels and prose, monospace only for fixed-width values and key hints |
+| Four type tiers | Display 18–26 px; section headings 13–17 px at Medium or DemiBold; body and controls 11–13 px; metadata 9–10 px. Nothing visible below 9 px |
+| Fonts | `OpenMono Kinky` for all text, with hierarchy from size and weight, not a second family; `OpenMono Nerd` for icons, drawn through `ui/IconGlyph.qml`. Set `font.family` explicitly: plain `Text` falls back to the system font |
+| Settings rows | Explanations go in `description` (shown from an info icon); the visible `detail` holds only state or data |
 | Colour roles | `foreground` for content, `muted` for supporting text, `accent` for active, selected and actionable states; one dominant accent per panel |
 | Spacing | A 4 px rhythm: 4, 8, 12, 16, 24 |
 | Targets | Compact controls at least 28 px high; settings and list rows at least 44 px |
@@ -72,4 +73,4 @@ When a pattern appears in two features, refine the shared component in `ui/` ins
 
 ## This website
 
-The site lives on the `gh-pages` branch, separate from the shell's history. Its build reads the palettes and the screensaver previews from `main`, so a new theme appears in the switcher after the next build. The screenshots and videos were recorded from a real shell in a sandboxed, headless compositor. Edit any guide page through the link at its bottom.
+The site lives on the `gh-pages` branch, separate from the shell's history. Its build reads the palettes and the screensaver previews from `main`, so a new theme appears in the gallery after the next build. The screenshots and videos were recorded from a real shell in a sandboxed, headless compositor. Edit any guide page through the link at its bottom.

@@ -10,6 +10,7 @@ src/
 ├── guide.template.html  Layout of every guide page (nav, contents, pager)
 ├── guide/*.md           The guide, one Markdown file per page, with front matter
 ├── media/               Screenshots and videos recorded from a real shell
+├── fonts/               OpenMono Kinky and Cormorant Garamond italic, subset WOFF2 (OFL)
 ├── partials/            <head>, top bar and footer shared by every page
 ├── style.css            Layout and components; colours are CSS variables
 ├── theme.js             Palette as variables, remembered choice, no flash on load
@@ -36,7 +37,7 @@ screenshot for the gallery has to be recorded and added to `src/media/themes/`.
 
 The front page is drawn the way the shell draws a desktop. The hero is the lock
 screen over the current theme's painting (`src/media/wallpapers/`), with the
-clone command in its field and a palette card beside it. A new theme spreads
+one-line installer in its field and a palette card beside it. A new theme spreads
 over the old painting like a drop of ink, a WebGL port of the shell's
 `core/shaders/wallpaper-ink.frag` with its timing (1100 ms, from the click), and
 the colours ease over 700 ms like `ThemeStore` does. On a first visit the card
@@ -46,12 +47,16 @@ backdrop. The top bar follows the shell's bar (sections as workspaces, the
 clock in the middle).
 
 Below the lock screen the page reads as a website rather than a desktop: open
-sections with large serif headings under the lock screen's italic accent line,
+sections with large Cormorant headings under the lock screen's italic accent line,
 features as text beside the shell's own recordings framed as screens, and
 sections that rise into view as they scroll in. The guide's chapters at the
-end are cards that `build.py` writes from their front matter. The page uses
-Noto Serif and Noto Sans, the system fonts the shell draws with; the guide
-keeps its own book typography.
+end are cards that `build.py` writes from their front matter. The type is the shell's own: OpenMono Kinky for all text (it is `--sans` and
+`--mono` in `style.css`) and Cormorant Garamond italic, the face the wallpaper
+picker names its paintings in, for headings (`--serif`). Both are self-hosted
+in `src/fonts/` as WOFF2 subsets (Latin with Latin-1 and Extended-A, arrows, box drawing and
+typographic punctuation the pages use, and the triangles of the guide's diagram), made with `fontTools.subset` from the
+OpenMono v1.001 release and the Cormorant Garamond variable italic. Add a glyph
+to the subset before using a new symbol in the text.
 
 ## Guide pages
 
@@ -72,22 +77,47 @@ Markdown supports tables, fenced code, `!!! note "Title"` admonitions and raw
 HTML (for `<figure>` and `<video>`).
 
 The page is laid out like a book: numbered chapters (from `order`), the text at
-a serif measure, and a right margin for annotations. On wide screens a note
+a reading measure, and a right margin for annotations. On wide screens a note
 becomes a gloss in that margin, so place it right after the paragraph it
 belongs to, not at the end of a section. An image alone in its paragraph becomes
 a figure whose alt text is the caption; figures take the margin's width too.
 
 ## Media
 
-Everything in `src/media/` shows the real shell. It was recorded in a sandbox:
-a headless KWin (`kwin_wayland --virtual`) running a nested Hyprland with its
-own runtime directory, session bus and no system bus, a copy of the repository,
-and a backend started with `VELLUM_SHELL_DIR`, `VELLUM_GREETER_DIR` and
-`VELLUM_NO_SIDE_EFFECTS`. Frames were taken with `grim` and encoded to VP9 WebM
-and H.264 MP4. The wallpapers are public-domain paintings; `media/wallpapers/`
-holds them bare, 2000 px wide, one per theme, for the front page. The player is a stand-in that
+Everything in `src/media/` shows the real shell. It was recorded in a sandbox,
+never on the live desktop:
+
+- a headless KWin (`kwin_wayland --virtual`, 1600x900) running a nested
+  Hyprland with its own runtime directory, session bus and no system bus;
+- a `git archive` copy of the repository, and a backend started with
+  `VELLUM_SHELL_DIR`, `VELLUM_GREETER_DIR` and `VELLUM_NO_SIDE_EFFECTS`;
+- `USER=vellum`, so the lock screen shows no real account name;
+- a private PipeWire with null sinks only (WirePlumber's ALSA and Bluetooth
+  monitors off), so the audio popup and the music-reactive wallpapers have a
+  stream without a sound card;
+- input from a small Wayland client on the virtual-keyboard and
+  virtual-pointer protocols;
+- stand-ins where the sandbox lacks a tool: a `qalc` for the calculator, and a
+  `scripts/doctor` that reports a finished install (only the optional screen
+  freeze missing) for the Welcome window and the installer video, which is
+  `./install.sh --demo` in kitty.
+
+Frames were taken with `grim` at 30 fps and encoded to VP9 WebM and H.264 MP4.
+Fedora ships no libx264, so the MP4s use `libopenh264` at a fixed bitrate. The
+wallpapers are public-domain paintings, renamed `Artist - Title.jpg` so the
+picker names them; `media/wallpapers/` holds them bare, 2000 px wide (Vice
+Sunset's 1920 px), one per theme, for the front page. The player is a stand-in that
 announces itself over MPRIS exactly like [Hibiki](https://github.com/cucu0628/Hibiki),
 with a track and cover from its library; the notifications are made up.
+
+| Media | Shows |
+| --- | --- |
+| `themes/<slug>.jpg`, `-sm.jpg` | Each theme on a full desktop, for the gallery |
+| `shots/` | Launcher, dashboard, notifications, clipboard, audio, Welcome, the Settings pages, terminals |
+| `video/hero-themes` | The theme gallery's slider |
+| `video/launcher`, `lock`, `live-wallpapers` | The feature sections |
+| `video/studio-themes`, `studio-wallpapers` | The wallpaper and theme picker |
+| `video/install` | `./install.sh --demo` |
 
 ## Loader
 
@@ -104,17 +134,19 @@ motion); any click, key or scroll skips it. `?splash` forces it, and
 
 ```bash
 python3 -m pip install --user markdown   # the only dependency
-./build.py                               # fetch origin/main, rewrite docs/
+python3 build.py                         # fetch origin/main, rewrite docs/
 python3 -m http.server -d docs           # preview on http://localhost:8000
 ```
 
-`./build.py --no-fetch` uses the local `origin/main`; `--ref <branch>` builds
-from another branch.
+`--no-fetch` uses the local `origin/main`; `--ref <branch>` builds from another
+branch. While the content describes commits that are not pushed yet, build
+from the local branch with `--ref main --no-fetch`, and push `main` before the
+site, or the footer's revision link points at a commit GitHub does not have.
 
 After a change, rebuild and commit:
 
 ```bash
-./build.py && git add -A && git commit -m "Rebuild the site" && git push
+python3 build.py && git add -A && git commit -m "Rebuild the site" && git push
 ```
 
 ## Pages settings

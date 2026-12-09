@@ -9,20 +9,20 @@
     <meta property="og:image" content="https://vellum.asked.hu/media/themes/japanese-ink.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
-    <link rel="stylesheet" href="/style.css?v=3c7abc2f91">
+    <!-- The shell's fonts, self-hosted (OFL): OpenMono Kinky and Cormorant Garamond italic. -->
+    <link rel="preload" href="/fonts/openmono-kinky-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css?v=b12b7e66e0">
     <!-- A paletta meg festes elott: nincs villanas az alapertelmezett temaval. -->
-    <script src="/themes.js?v=196fb536bf"></script>
+    <script src="/themes.js?v=9ba5936175"></script>
     <script src="/theme.js?v=f6c12a406e"></script>
     <script src="/splash.js?v=e5a5a3b6f5" defer></script>
-    <script src="/site.js?v=8bc8913037" defer></script>
+    <script src="/site.js?v=a3dd0da43d" defer></script>
     <title>Themes and wallpapers · Vellum Shell guide</title>
-    <meta name="description" content="The Appearance Studio, how a theme is defined, the dynamic palette, and every file a theme switch writes.">
+    <meta name="description" content="The wallpaper and theme picker, live wallpapers, how a theme is defined, the dynamic palette, and every file a theme switch writes.">
     <link rel="canonical" href="https://vellum.asked.hu/guide/appearance.html">
     <meta property="og:title" content="Themes and wallpapers · Vellum Shell">
-    <meta property="og:description" content="The Appearance Studio, how a theme is defined, the dynamic palette, and every file a theme switch writes.">
+    <meta property="og:description" content="The wallpaper and theme picker, live wallpapers, how a theme is defined, the dynamic palette, and every file a theme switch writes.">
     <meta property="og:url" content="https://vellum.asked.hu/guide/appearance.html">
 </head>
 <body class="page-guide">
@@ -91,7 +91,7 @@
             </button>
             <nav class="guide-nav-body" id="guide-contents">
                 <p class="guide-nav-title"><a href="/guide/">The Vellum guide</a></p>
-                <p class="guide-nav-group">Get started</p><ol><li><a href="/guide/"><span class="num">1</span><span class="label">Introduction</span></a></li><li><a href="/guide/installation.html"><span class="num">2</span><span class="label">Installation</span></a></li></ol><p class="guide-nav-group">Using Vellum</p><ol><li><a href="/guide/using.html"><span class="num">3</span><span class="label">Using the shell</span></a></li><li class="on"><a href="/guide/appearance.html" aria-current="page"><span class="num">4<svg class="enso" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="15.2" pathLength="360" stroke-dasharray="318 360" stroke-width="1.5" transform="rotate(-70)"/><circle r="16.6" pathLength="360" stroke-dasharray="290 360" stroke-width="0.6" transform="rotate(-64)"/></svg></span><span class="label">Themes and wallpapers</span></a><ol class="guide-sections"><li><a href="#the-appearance-studio">The Appearance Studio</a></li><li><a href="#included-themes">Included themes</a></li><li><a href="#writing-your-own-theme">Writing your own theme</a></li><li><a href="#what-a-theme-switch-writes">What a theme switch writes</a></li><li><a href="#neovim-and-lazyvim">Neovim and LazyVim</a></li></ol></li><li><a href="/guide/settings.html"><span class="num">5</span><span class="label">Settings</span></a></li><li><a href="/guide/lock-screen.html"><span class="num">6</span><span class="label">Lock and login screen</span></a></li><li><a href="/guide/screensaver.html"><span class="num">7</span><span class="label">Screensaver</span></a></li></ol><p class="guide-nav-group">Reference</p><ol><li><a href="/guide/ipc.html"><span class="num">8</span><span class="label">IPC and keybindings</span></a></li><li><a href="/guide/architecture.html"><span class="num">9</span><span class="label">How it works</span></a></li><li><a href="/guide/development.html"><span class="num">10</span><span class="label">Development</span></a></li></ol>
+                <p class="guide-nav-group">Get started</p><ol><li><a href="/guide/"><span class="num">1</span><span class="label">Introduction</span></a></li><li><a href="/guide/installation.html"><span class="num">2</span><span class="label">Installation</span></a></li></ol><p class="guide-nav-group">Using Vellum</p><ol><li><a href="/guide/using.html"><span class="num">3</span><span class="label">Using the shell</span></a></li><li class="on"><a href="/guide/appearance.html" aria-current="page"><span class="num">4<svg class="enso" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="15.2" pathLength="360" stroke-dasharray="318 360" stroke-width="1.5" transform="rotate(-70)"/><circle r="16.6" pathLength="360" stroke-dasharray="290 360" stroke-width="0.6" transform="rotate(-64)"/></svg></span><span class="label">Themes and wallpapers</span></a><ol class="guide-sections"><li><a href="#the-picker">The picker</a></li><li><a href="#live-wallpapers">Live wallpapers</a></li><li><a href="#included-themes">Included themes</a></li><li><a href="#writing-your-own-theme">Writing your own theme</a></li><li><a href="#what-a-theme-switch-writes">What a theme switch writes</a></li><li><a href="#neovim-and-lazyvim">Neovim and LazyVim</a></li></ol></li><li><a href="/guide/settings.html"><span class="num">5</span><span class="label">Settings</span></a></li><li><a href="/guide/lock-screen.html"><span class="num">6</span><span class="label">Lock and login screen</span></a></li><li><a href="/guide/screensaver.html"><span class="num">7</span><span class="label">Screensaver</span></a></li></ol><p class="guide-nav-group">Reference</p><ol><li><a href="/guide/ipc.html"><span class="num">8</span><span class="label">IPC and keybindings</span></a></li><li><a href="/guide/architecture.html"><span class="num">9</span><span class="label">How it works</span></a></li><li><a href="/guide/development.html"><span class="num">10</span><span class="label">Development</span></a></li></ol>
             </nav>
         </aside>
 
@@ -99,24 +99,26 @@
             <header class="guide-head">
                 <p class="guide-chapter" aria-label="Chapter 4 of 10">4</p>
                 <h1>Themes and wallpapers</h1>
-                <p class="guide-description">The Appearance Studio, how a theme is defined, the dynamic palette, and every file a theme switch writes.</p>
+                <p class="guide-description">The wallpaper and theme picker, live wallpapers, how a theme is defined, the dynamic palette, and every file a theme switch writes.</p>
             </header>
             <article class="prose">
-                <h2 id="the-appearance-studio">The Appearance Studio<a class="anchor" href="#the-appearance-studio" title="Link to this section">#</a></h2>
+                <h2 id="the-picker">The picker<a class="anchor" href="#the-picker" title="Link to this section">#</a></h2>
 <figure>
-<video autoplay muted loop playsinline preload="metadata" poster="/media/video/studio-themes.jpg?v=5ac8152d5c">
-<source src="/media/video/studio-themes.webm?v=fbcdb85810" type="video/webm">
-<source src="/media/video/studio-themes.mp4?v=39d76773e8" type="video/mp4">
+<video autoplay muted loop playsinline preload="metadata" poster="/media/video/studio-themes.jpg?v=cfcf951e4d">
+<source src="/media/video/studio-themes.webm?v=8d981de272" type="video/webm">
+<source src="/media/video/studio-themes.mp4?v=da09e77567" type="video/mp4">
 </video>
-<figcaption>Browsing themes: each step recolours the running shell, and Esc puts the old palette back.</figcaption>
+<figcaption>Browsing themes on the fan: each blade is a paint swatch, and each step recolours the running shell.</figcaption>
 </figure>
 
-<p>The Appearance Studio is a full-screen overlay below the bar with two pickers that share one skewed carousel. <strong>Wallpaper</strong> reads images from <code>~/Pictures/wallpapers</code>, <strong>Theme</strong> reads palettes from <code>themes/</code>.</p>
+<p>Wallpapers and themes are chosen on one full-screen picker below the bar, laid out as a paint-swatch fan. <strong>Wallpaper</strong> reads images from <code>~/Pictures/wallpapers</code>, <strong>Theme</strong> reads palettes from <code>themes/</code>.</p>
 <p>Open it with:</p>
 <ul>
-<li><code>style theme</code> or <code>style wallpaper</code> over <a href="/guide/ipc.html">IPC</a>, or the <em>appearance</em> and <em>palette</em> launcher actions;</li>
+<li><kbd>Super</kbd> + <kbd>Y</kbd> for wallpapers, <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Y</kbd> for themes;</li>
+<li><code>style wallpaper</code> or <code>style theme</code> over <a href="/guide/ipc.html">IPC</a>, or the <em>appearance</em> and <em>palette</em> launcher actions;</li>
 <li>a double click on the desktop wallpaper, which opens the wallpaper picker on that monitor.</li>
 </ul>
+<p>The blades fan out from a pivot at the bottom of the screen. The focused one stands upright, pulled out of the deck; the following ones lean to the right, and the ones you have passed fold away to the left. Its number, title and artist sit on the left in a display serif. They come from the file name, written as <code>Artist - Title.jpg</code>.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -127,11 +129,11 @@
 <tbody>
 <tr>
 <td><kbd>←</kbd> <kbd>→</kbd>, <kbd>H</kbd> <kbd>L</kbd>, mouse wheel</td>
-<td>Move through the carousel; wraps at the ends</td>
+<td>Move through the fan; wraps at the ends</td>
 </tr>
 <tr>
 <td><kbd>Home</kbd> / <kbd>End</kbd></td>
-<td>First / last card</td>
+<td>First / last blade</td>
 </tr>
 <tr>
 <td><kbd>Tab</kbd></td>
@@ -142,7 +144,11 @@
 <td>Filter wallpapers by name</td>
 </tr>
 <tr>
-<td><kbd>Enter</kbd> or a click on the centred card</td>
+<td>A click on a blade</td>
+<td>Bring it upright</td>
+</tr>
+<tr>
+<td><kbd>Enter</kbd>, or a click on the upright blade or the pivot</td>
 <td>Apply</td>
 </tr>
 <tr>
@@ -151,6 +157,14 @@
 </tr>
 </tbody>
 </table></div>
+<figure>
+<video autoplay muted loop playsinline preload="metadata" poster="/media/video/studio-wallpapers.jpg?v=b0f93fdba7">
+<source src="/media/video/studio-wallpapers.webm?v=d3e1304f2c" type="video/webm">
+<source src="/media/video/studio-wallpapers.mp4?v=cd7fc99ac4" type="video/mp4">
+</video>
+<figcaption>The wallpaper fan. A picked painting opens over the old one from the blade you chose.</figcaption>
+</figure>
+
 <h3 id="preview-first-write-once">Preview first, write once<a class="anchor" href="#preview-first-write-once" title="Link to this section">#</a></h3>
 <p><strong>Browsing wallpapers changes nothing.</strong> <strong>Browsing themes recolours only the running shell</strong>, in process, so the bar above the overlay shows the candidate palette.</p>
 <p><kbd>Enter</kbd> writes the choice out:</p>
@@ -160,20 +174,53 @@
 </ul>
 <p>Closing the theme picker any other way restores the palette you started with.</p>
 <p>The two pickers commit independently: picking a wallpaper does not change the theme, and picking a theme does not change the wallpaper. The one exception is the dynamic theme: while it is active, a new wallpaper also re-derives the palette.</p>
-<h3 id="the-theme-cards">The theme cards<a class="anchor" href="#the-theme-cards" title="Link to this section">#</a></h3>
-<p>Each theme card is a small desktop drawn in that theme: a bar, a terminal whose sample code uses the theme's terminal colours, a type specimen with an accent button and switch, and the surface colours as paint bands. The centred card types its code in, and the dynamic theme's card shows your current wallpaper. Behind the carousel, the focused theme's accent glows.</p>
+<h3 id="theme-swatches">Theme swatches<a class="anchor" href="#theme-swatches" title="Link to this section">#</a></h3>
+<p>Each theme blade is a paint swatch: the theme's background with an "Aa" specimen in its foreground colour, then bands of its accent and terminal colours toward the pivot, so neighbouring blades form concentric arcs. Your current wallpaper stays behind the fan, and the line under the theme's name says which one it is.</p>
+<h3 id="transitions">Transitions<a class="anchor" href="#transitions" title="Link to this section">#</a></h3>
+<p>Neither change cuts over in one frame. The shell palette eases to the new colours over 700 ms. A new wallpaper opens over the old one like the picker's fan: from a pivot at the bottom of each monitor, a single upright blade splits into twenty-seven that swing open to both sides, each carrying a slice of the new image that only lines up once it reaches its place.</p>
+<p>When you confirm in the picker, the fan opens inside the picker from the blade you chose, so the whole animation stays visible. With the dynamic theme both run together, and the bar recolours while the fan is still opening.</p>
+<p>The wallpaper effect is a shader. If it cannot load, the wallpaper falls back to a plain crossfade; <strong>Settings → System → Shader effects</strong> chooses the crossfade too, for slower GPUs.</p>
+<h2 id="live-wallpapers">Live wallpapers<a class="anchor" href="#live-wallpapers" title="Link to this section">#</a></h2>
 <figure>
-<video autoplay muted loop playsinline preload="metadata" poster="/media/video/studio-wallpapers.jpg?v=5a6a1ccfee">
-<source src="/media/video/studio-wallpapers.webm?v=9006ffa977" type="video/webm">
-<source src="/media/video/studio-wallpapers.mp4?v=c51d709f94" type="video/mp4">
+<video autoplay muted loop playsinline preload="metadata" poster="/media/video/live-wallpapers.jpg?v=0817a31d1c">
+<source src="/media/video/live-wallpapers.webm?v=5195f31b23" type="video/webm">
+<source src="/media/video/live-wallpapers.mp4?v=c870f2dc98" type="video/mp4">
 </video>
-<figcaption>The wallpaper picker uses the same carousel.</figcaption>
+<figcaption>Silk, Horizon and Ensō, drawn in the theme's colours. Horizon and Ensō move with the music.</figcaption>
 </figure>
 
+<p>The wallpaper picker starts with three live wallpapers that the shell draws itself, in the current theme's colours, instead of showing an image. They are experimental.</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Scene</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Silk</strong></td>
+<td>Still ribbons that ripple once when picked. With no wallpaper image at all, it is the default background</td>
+</tr>
+<tr>
+<td><strong>Horizon</strong></td>
+<td>A horizon line that reacts to music</td>
+</tr>
+<tr>
+<td><strong>Ensō</strong></td>
+<td>A brush-stroke circle that reacts to music</td>
+</tr>
+</tbody>
+</table></div>
+<p>Horizon and Ensō read the shared <a href="https://github.com/karlstav/cava">cava</a> spectrum. The audio analysis runs only while a music-reactive scene is visible or the picker is open, and pauses in <a href="/guide/using.html#game-mode">game mode</a>.</p>
+<p>Picking one only stores <code>wallpaper.live</code> in <code>settings.json</code>. The backend keeps the last image, so the dynamic theme and the lock screen still use that. Picking an image turns the live wallpaper off again.</p>
 <h2 id="included-themes">Included themes<a class="anchor" href="#included-themes" title="Link to this section">#</a></h2>
-<p>Catppuccin Mocha, Dynamic Matugen, Gruvbox Material, Japanese Ink, Kanagawa Wave, Monochrome, Rose Pine, Sakura Blossom, Tokyo Night and Varnished Horizon. The <a href="/#themes">theme gallery</a> on the front page shows each of them on a real desktop.</p>
+<p>Catppuccin Mocha, Dynamic Matugen, Gruvbox Material, Japanese Ink, Kanagawa Wave, Monochrome, Rose Pine, Sakura Blossom, Tokyo Night, Varnished Horizon and Vice Sunset. The <a href="/#themes">theme gallery</a> on the front page shows each of them on a real desktop.</p>
 <h3 id="the-dynamic-theme">The dynamic theme<a class="anchor" href="#the-dynamic-theme" title="Link to this section">#</a></h3>
 <p><strong>Dynamic / Matugen</strong> is not a fixed palette: the backend derives a Material You palette from the current wallpaper, natively, with no external tool. A wallpaper with no usable hue keeps a neutral palette instead of being given an invented colour.</p>
+<h3 id="folder-icons">Folder icons<a class="anchor" href="#folder-icons" title="Link to this section">#</a></h3>
+<p>Every theme also recolours the folders. The backend draws folder icons from the accent into <code>~/.local/share/icons/vellum-a</code> (or <code>vellum-b</code>) and sets that as the GTK, KDE and qt6ct icon theme. It is a thin layer over the Yaru variant picked for the accent (or the theme's <code>ICON_THEME</code>), so every other icon still comes from Yaru, and application icons are left alone.</p>
+<p>The name alternates between the two directories on every colour change, because running GTK and KDE apps only reload icons when the theme name changes. <code>FOLDER_ICONS=off</code> in a <code>theme.conf</code> keeps the plain Yaru variant.</p>
 <h2 id="writing-your-own-theme">Writing your own theme<a class="anchor" href="#writing-your-own-theme" title="Link to this section">#</a></h2>
 <p>A theme is a directory under <code>themes/</code> with one <code>theme.conf</code>. The directory name is the slug used everywhere else (<code>vellum theme apply my-theme</code>).</p>
 <pre><code class="language-ini">NAME=Japanese Ink
@@ -240,10 +287,14 @@ ICON_THEME=Yaru-red-dark
 <td><code>ICON_THEME</code></td>
 <td>The icon theme set alongside the palette, or <code>auto</code></td>
 </tr>
+<tr>
+<td><code>FOLDER_ICONS</code></td>
+<td><code>off</code> keeps the plain icon theme instead of accent-coloured folders</td>
+</tr>
 </tbody>
 </table></div>
 <p>The keys are a compatibility contract: the generators' output is checked by golden tests against fixed reference output, so existing themes keep producing the same files.</p>
-<p>The new theme appears in the Appearance Studio straight away. Apply it from the command line with <code>vellum theme apply my-theme</code>; that works with or without the daemon running.</p>
+<p>The new theme appears in the theme picker straight away. Apply it from the command line with <code>vellum theme apply my-theme</code>; that works with or without the daemon running.</p>
 <h2 id="what-a-theme-switch-writes">What a theme switch writes<a class="anchor" href="#what-a-theme-switch-writes" title="Link to this section">#</a></h2>
 <p>The backend renders every output from templates in <code>backend/templates/</code>, and writes all of them or none, so a failed switch never leaves applications half-recoloured.</p>
 <div class="table-wrap"><table>
@@ -271,6 +322,14 @@ ICON_THEME=Yaru-red-dark
 <td>Hyprland borders and groups</td>
 </tr>
 <tr>
+<td><code>~/.config/hypr/hyprtoolkit.conf</code></td>
+<td>hyprtoolkit apps: the screen-sharing picker and <code>hyprland-dialog</code></td>
+</tr>
+<tr>
+<td><code>~/.local/share/icons/vellum-a</code> or <code>vellum-b</code></td>
+<td>Accent-coloured folder icons over Yaru</td>
+</tr>
+<tr>
 <td><code>vellum-theme.css</code> in the active Zen Browser profile</td>
 <td>Zen Browser, imported by <code>userChrome.css</code></td>
 </tr>
@@ -283,6 +342,10 @@ ICON_THEME=Yaru-red-dark
 <td>A full Neovim colorscheme</td>
 </tr>
 <tr>
+<td><code>~/.t3/userdata/themes/vellum.json</code></td>
+<td>T3 Code, when it is installed</td>
+</tr>
+<tr>
 <td>The Vellum logo and a Fastfetch configuration</td>
 <td>Fastfetch and the <code>about</code> window</td>
 </tr>
@@ -292,12 +355,12 @@ ICON_THEME=Yaru-red-dark
 </tr>
 </tbody>
 </table></div>
-<p>These files are generated, not automatically imported by every application. The setup adds the include and import lines for kitty, GTK and btop; add the relevant line yourself for anything else.</p>
+<p>These files are generated, not automatically imported by every application. The installer adds the include and import lines for kitty, GTK and btop; add the relevant line yourself for anything else.</p>
 <p>The templates can be edited without rebuilding. A missing template falls back to the version compiled into the binary, so theming cannot break by editing one.</p>
 <p>A local <code>~/.config/fastfetch/config.template.jsonc</code> overrides the bundled Fastfetch layout.</p>
 <h2 id="neovim-and-lazyvim">Neovim and LazyVim<a class="anchor" href="#neovim-and-lazyvim" title="Link to this section">#</a></h2>
 <p>The colorscheme is generated into <code>~/.local/share/nvim/site/colors/vellum.lua</code>. That directory is on Neovim's runtime path, so <code>:colorscheme vellum</code> works from any configuration, and nothing generated ends up inside your own nvim config repository. The generator only runs when Neovim is installed.</p>
-<p><code>nvim/vellum.lua</code> is the LazyVim side. The setup copies it to <code>~/.config/nvim/lua/plugins/vellum.lua</code> when a LazyVim layout exists, leaving an existing file of that name alone. The spec sets <code>colorscheme = "vellum"</code> and watches the generated file, so a theme switch recolours running Neovim instances without a restart.</p>
+<p><code>nvim/vellum.lua</code> is the LazyVim side. The installer copies it to <code>~/.config/nvim/lua/plugins/vellum.lua</code> when a LazyVim layout exists, leaving an existing file of that name alone. The spec sets <code>colorscheme = "vellum"</code> and watches the generated file, so a theme switch recolours running Neovim instances without a restart.</p>
 <h3 id="key-hints">Key hints<a class="anchor" href="#key-hints" title="Link to this section">#</a></h3>
 <p><code>nvim/vellum-keys/</code> is a small local plugin that keeps the base keymaps of the current mode visible in a corner of the editor: file manager, new tab, delete, save, buffer and window motions, LSP actions. Unlike which-key, it needs no leading key press; normal, insert, visual and terminal mode each show their own list.</p>
 <ul>
@@ -320,7 +383,7 @@ ICON_THEME=Yaru-red-dark
                 <svg class="logo" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.1C3.1 2.7 4.5 3.2 5.2 4.9L8.1 11.2 6.8 14.3C6.4 14.1 6.1 13.7 5.8 13L2.4 5.2C2.1 4.4 1.8 3.7 1.5 3.1ZM7.7 14.3C8.1 11.3 9.2 7.5 10.8 4.7 11.8 3 13.1 2.1 14.6 1.7 13.6 3.4 12.9 5.2 12.1 7.2L9.8 12.7C9.4 13.7 8.7 14.2 7.7 14.3Z"/></svg>
                 <div>
                     <p class="footer-title">Vellum Shell</p>
-                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/9a1defc67007cc826f438c75d4c874c232f56849"><code>9a1defc</code></a> on main.</p>
+                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/d65ee20743c51d26622c2f18296118fdd6d14731"><code>d65ee20</code></a> on main.</p>
                 </div>
             </div>
             <nav class="footer-links" aria-label="Footer">
@@ -329,7 +392,7 @@ ICON_THEME=Yaru-red-dark
                 <a href="https://github.com/cucu0628/vellum_shell">Source</a>
                 <a href="https://github.com/cucu0628/vellum_shell/issues">Issues</a>
             </nav>
-            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up.</p>
+            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt, Fitz Henry Lane and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up. Set in <a href="https://github.com/anomalyco/openmono">OpenMono</a> and Cormorant Garamond, both under the SIL Open Font License.</p>
         </div>
     </footer>
 </body>

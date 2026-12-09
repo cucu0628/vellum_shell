@@ -9,15 +9,15 @@
     <meta property="og:image" content="https://vellum.asked.hu/media/themes/japanese-ink.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
-    <link rel="stylesheet" href="/style.css?v=3c7abc2f91">
+    <!-- The shell's fonts, self-hosted (OFL): OpenMono Kinky and Cormorant Garamond italic. -->
+    <link rel="preload" href="/fonts/openmono-kinky-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css?v=b12b7e66e0">
     <!-- A paletta meg festes elott: nincs villanas az alapertelmezett temaval. -->
-    <script src="/themes.js?v=196fb536bf"></script>
+    <script src="/themes.js?v=9ba5936175"></script>
     <script src="/theme.js?v=f6c12a406e"></script>
     <script src="/splash.js?v=e5a5a3b6f5" defer></script>
-    <script src="/site.js?v=8bc8913037" defer></script>
+    <script src="/site.js?v=a3dd0da43d" defer></script>
     <title>Using the shell · Vellum Shell guide</title>
     <meta name="description" content="The bar, the launcher, the media dashboard, notifications, clipboard, screenshots and the system popups, and the keys that open them.">
     <link rel="canonical" href="https://vellum.asked.hu/guide/using.html">
@@ -91,7 +91,7 @@
             </button>
             <nav class="guide-nav-body" id="guide-contents">
                 <p class="guide-nav-title"><a href="/guide/">The Vellum guide</a></p>
-                <p class="guide-nav-group">Get started</p><ol><li><a href="/guide/"><span class="num">1</span><span class="label">Introduction</span></a></li><li><a href="/guide/installation.html"><span class="num">2</span><span class="label">Installation</span></a></li></ol><p class="guide-nav-group">Using Vellum</p><ol><li class="on"><a href="/guide/using.html" aria-current="page"><span class="num">3<svg class="enso" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="15.2" pathLength="360" stroke-dasharray="318 360" stroke-width="1.5" transform="rotate(-70)"/><circle r="16.6" pathLength="360" stroke-dasharray="290 360" stroke-width="0.6" transform="rotate(-64)"/></svg></span><span class="label">Using the shell</span></a><ol class="guide-sections"><li><a href="#default-keys">Default keys</a></li><li><a href="#the-bar">The bar</a></li><li><a href="#launcher">Launcher</a></li><li><a href="#media-dashboard">Media dashboard</a></li><li><a href="#notifications">Notifications</a></li><li><a href="#clipboard">Clipboard</a></li><li><a href="#screenshots">Screenshots</a></li><li><a href="#system-popups">System popups</a></li></ol></li><li><a href="/guide/appearance.html"><span class="num">4</span><span class="label">Themes and wallpapers</span></a></li><li><a href="/guide/settings.html"><span class="num">5</span><span class="label">Settings</span></a></li><li><a href="/guide/lock-screen.html"><span class="num">6</span><span class="label">Lock and login screen</span></a></li><li><a href="/guide/screensaver.html"><span class="num">7</span><span class="label">Screensaver</span></a></li></ol><p class="guide-nav-group">Reference</p><ol><li><a href="/guide/ipc.html"><span class="num">8</span><span class="label">IPC and keybindings</span></a></li><li><a href="/guide/architecture.html"><span class="num">9</span><span class="label">How it works</span></a></li><li><a href="/guide/development.html"><span class="num">10</span><span class="label">Development</span></a></li></ol>
+                <p class="guide-nav-group">Get started</p><ol><li><a href="/guide/"><span class="num">1</span><span class="label">Introduction</span></a></li><li><a href="/guide/installation.html"><span class="num">2</span><span class="label">Installation</span></a></li></ol><p class="guide-nav-group">Using Vellum</p><ol><li class="on"><a href="/guide/using.html" aria-current="page"><span class="num">3<svg class="enso" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="15.2" pathLength="360" stroke-dasharray="318 360" stroke-width="1.5" transform="rotate(-70)"/><circle r="16.6" pathLength="360" stroke-dasharray="290 360" stroke-width="0.6" transform="rotate(-64)"/></svg></span><span class="label">Using the shell</span></a><ol class="guide-sections"><li><a href="#default-keys">Default keys</a></li><li><a href="#the-bar">The bar</a></li><li><a href="#launcher">Launcher</a></li><li><a href="#media-dashboard">Media dashboard</a></li><li><a href="#notifications">Notifications</a></li><li><a href="#clipboard">Clipboard</a></li><li><a href="#screenshots">Screenshots</a></li><li><a href="#audio">Audio</a></li><li><a href="#system-popups">System popups</a></li><li><a href="#game-mode">Game mode</a></li></ol></li><li><a href="/guide/appearance.html"><span class="num">4</span><span class="label">Themes and wallpapers</span></a></li><li><a href="/guide/settings.html"><span class="num">5</span><span class="label">Settings</span></a></li><li><a href="/guide/lock-screen.html"><span class="num">6</span><span class="label">Lock and login screen</span></a></li><li><a href="/guide/screensaver.html"><span class="num">7</span><span class="label">Screensaver</span></a></li></ol><p class="guide-nav-group">Reference</p><ol><li><a href="/guide/ipc.html"><span class="num">8</span><span class="label">IPC and keybindings</span></a></li><li><a href="/guide/architecture.html"><span class="num">9</span><span class="label">How it works</span></a></li><li><a href="/guide/development.html"><span class="num">10</span><span class="label">Development</span></a></li></ol>
             </nav>
         </aside>
 
@@ -103,7 +103,7 @@
             </header>
             <article class="prose">
                 <h2 id="default-keys">Default keys<a class="anchor" href="#default-keys" title="Link to this section">#</a></h2>
-<p>The setup installs these bindings in <code>~/.config/hypr/bindings.lua</code>. They call the shell over IPC, so you can rebind any of them. See <a href="/guide/ipc.html">IPC and keybindings</a>.</p>
+<p>The installer puts these bindings in <code>~/.config/hypr/bindings.lua</code>. It loads after Hyprland's example config, so the window management keys stay as they are there. They call the shell over IPC, so you can rebind any of them. See <a href="/guide/ipc.html">IPC and keybindings</a>, and the <strong>Keybindings</strong> page of <a href="/guide/settings.html#keybindings">Settings</a> for everything bound.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -113,7 +113,7 @@
 </thead>
 <tbody>
 <tr>
-<td><kbd>Super</kbd> + <kbd>Space</kbd></td>
+<td><kbd>Super</kbd> + <kbd>Space</kbd>, <kbd>Alt</kbd> + <kbd>Space</kbd></td>
 <td>Launcher</td>
 </tr>
 <tr>
@@ -121,28 +121,44 @@
 <td>Clipboard history</td>
 </tr>
 <tr>
-<td><kbd>Super</kbd> + <kbd>N</kbd></td>
-<td>Notification centre</td>
+<td><kbd>Super</kbd> + <kbd>D</kbd></td>
+<td>Media dashboard</td>
 </tr>
 <tr>
-<td><kbd>Super</kbd> + <kbd>P</kbd></td>
+<td><kbd>Super</kbd> + <kbd>A</kbd></td>
+<td>Audio</td>
+</tr>
+<tr>
+<td><kbd>Super</kbd> + <kbd>N</kbd> / <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd></td>
+<td>Notification centre / Do Not Disturb</td>
+</tr>
+<tr>
+<td><kbd>Super</kbd> + <kbd>,</kbd>, <kbd>Super</kbd> + <kbd>X</kbd></td>
 <td>Settings</td>
 </tr>
 <tr>
-<td><kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd></td>
+<td><kbd>Super</kbd> + <kbd>Y</kbd> / <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Y</kbd></td>
+<td><a href="/guide/appearance.html">Wallpaper / theme picker</a></td>
+</tr>
+<tr>
+<td><kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd></td>
 <td>Lock screen</td>
 </tr>
 <tr>
-<td><kbd>Print</kbd></td>
-<td>Screenshot (smart selection)</td>
+<td><kbd>Print</kbd> / <kbd>Ctrl</kbd> + <kbd>Print</kbd> / <kbd>Alt</kbd> + <kbd>Print</kbd></td>
+<td>Region / screen / window screenshot</td>
 </tr>
 <tr>
-<td><kbd>Shift</kbd> + <kbd>Print</kbd></td>
-<td>Region screenshot</td>
+<td><kbd>Super</kbd> + <kbd>M</kbd>, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Del</kbd></td>
+<td>System monitor (btop in a floating terminal)</td>
+</tr>
+<tr>
+<td><kbd>Alt</kbd> + <kbd>Tab</kbd> / <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd></td>
+<td>Next / previous window on the current workspace, most recently used first</td>
 </tr>
 <tr>
 <td>Volume keys</td>
-<td>Output volume in 5% steps, capped at 100%</td>
+<td>Output volume in 3% steps, capped at 100%</td>
 </tr>
 <tr>
 <td><kbd>Ctrl</kbd> + volume keys</td>
@@ -159,8 +175,9 @@
 </tbody>
 </table></div>
 <p>The volume keys call <code>wpctl</code> directly and the brightness keys call <code>vellum call brightness step</code>, so both keep working while the shell restarts. Media, volume and brightness keys also work on the lock screen. <code>playerctl</code> and <code>brightnessctl</code> are not needed.</p>
+<p><kbd>Super</kbd> + <kbd>V</kbd> replaces the example config's float toggle, and <kbd>Super</kbd> + <kbd>M</kbd> its exit bind; leave the session from the launcher's power actions instead.</p>
 <h2 id="the-bar">The bar<a class="anchor" href="#the-bar" title="Link to this section">#</a></h2>
-<p>Every monitor gets its own bar and wallpaper layer. Clicking a bar item opens its surface on that monitor.</p>
+<p>Every monitor gets its own bar and wallpaper layer. Clicking a bar item opens its surface on that monitor. All shell text is set in OpenMono Kinky, the icons in OpenMono Nerd.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -199,7 +216,7 @@
 </tr>
 <tr>
 <td>Audio</td>
-<td>Volume; opens the mixer</td>
+<td>Volume; opens the <a href="#audio">audio popup</a></td>
 </tr>
 <tr>
 <td>Notifications</td>
@@ -222,7 +239,7 @@
 <p>Rearrange, move or hide modules on the <strong>Top bar</strong> page of <a href="/guide/settings.html#top-bar">Settings</a>.</p>
 <p>Every overlay opens on the focused monitor and closes the others, so two surfaces never stay open on top of each other.</p>
 <h2 id="launcher">Launcher<a class="anchor" href="#launcher" title="Link to this section">#</a></h2>
-<figure><img loading="lazy" decoding="async" alt="The launcher searching for &quot;fire&quot;: an emoji, Firefox and the firewall settings" src="/media/shots/launcher.jpg?v=c91a59ed96" /><figcaption>The launcher searching for &quot;fire&quot;: an emoji, Firefox and the firewall settings</figcaption></figure>
+<figure><img loading="lazy" decoding="async" alt="The launcher searching for &quot;fire&quot;: an emoji, Firefox and the firewall settings" src="/media/shots/launcher.jpg?v=5d84a848bc" /><figcaption>The launcher searching for &quot;fire&quot;: an emoji, Firefox and the firewall settings</figcaption></figure>
 <p>One prefix-free field searches applications, shell actions and emoji at once, and calculates anything that looks like a maths expression (with <code>qalc</code> installed).</p>
 <ul>
 <li><strong>Applications</strong> come from desktop entries and are ranked by frecency: how often and how recently you opened them.</li>
@@ -233,7 +250,7 @@
 </ul>
 <p>Desktop entries with <code>Terminal=true</code>, such as Neovim or btop, open in your default terminal instead of being started without a TTY. Choose the terminal on the <strong>Default apps</strong> page of Settings. It is stored as the first line of <code>~/.config/xdg-terminals.list</code>, the list <code>xdg-terminal-exec</code> reads; without one, Kitty is used.</p>
 <h2 id="media-dashboard">Media dashboard<a class="anchor" href="#media-dashboard" title="Link to this section">#</a></h2>
-<figure><img loading="lazy" decoding="async" alt="The media dashboard: player, calendar, weather and system statistics" src="/media/shots/dashboard.jpg?v=f36b9bfe43" /><figcaption>The media dashboard: player, calendar, weather and system statistics</figcaption></figure>
+<figure><img loading="lazy" decoding="async" alt="The media dashboard: player, calendar, weather and system statistics" src="/media/shots/dashboard.jpg?v=efbbdaa4ee" /><figcaption>The media dashboard: player, calendar, weather and system statistics</figcaption></figure>
 <div role="note" class="admonition tip">
 <p class="admonition-title">Hibiki</p>
 <p>The player in the screenshots is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>, a Qt 6 music player built to sit next to Vellum. It downloads YouTube videos and playlists as Opus audio, keeps a local library with cover art and playlists, speaks MPRIS so the dashboard, the bar and the media keys control it, and reads the active Vellum palette, so it changes colour with the shell.</p>
@@ -247,7 +264,7 @@
 </ul>
 <p><code>media calendar</code> and <code>media weather</code> open the dashboard with that card already expanded.</p>
 <h2 id="notifications">Notifications<a class="anchor" href="#notifications" title="Link to this section">#</a></h2>
-<figure><img loading="lazy" decoding="async" alt="The notification centre grouped by application" src="/media/shots/notifications.jpg?v=f4293e9dbd" /><figcaption>The notification centre grouped by application</figcaption></figure>
+<figure><img loading="lazy" decoding="async" alt="The notification centre grouped by application" src="/media/shots/notifications.jpg?v=67a45e2263" /><figcaption>The notification centre grouped by application</figcaption></figure>
 <p>Vellum is the notification server, so no other daemon such as mako or dunst is needed.</p>
 <ul>
 <li><strong>Toasts</strong> appear in the top-right corner with their actions.</li>
@@ -257,7 +274,7 @@
 </ul>
 <p>User-provided text is always rendered as plain text, never as markup.</p>
 <h2 id="clipboard">Clipboard<a class="anchor" href="#clipboard" title="Link to this section">#</a></h2>
-<figure><img loading="lazy" decoding="async" alt="Clipboard history with text and an image entry" src="/media/shots/clipboard.jpg?v=cabb488893" /><figcaption>Clipboard history with text and an image entry</figcaption></figure>
+<figure><img loading="lazy" decoding="async" alt="Clipboard history with text and an image entry" src="/media/shots/clipboard.jpg?v=c6cd9fc092" /><figcaption>Clipboard history with text and an image entry</figcaption></figure>
 <p>The backend records the clipboard over Wayland's data-control protocol, even while no panel is open. Open the history with <kbd>Super</kbd> + <kbd>V</kbd>.</p>
 <ul>
 <li>Text and images, with image previews.</li>
@@ -294,16 +311,35 @@
 </tbody>
 </table></div>
 <p>The selection freezes the screen with <code>wayfreeze</code> or, failing that, <code>hyprpicker</code>, and still works without either. Results are saved to <code>~/Pictures/Screenshots</code> (the <code>xdg-user-dir</code> pictures directory) and copied to the clipboard. With <code>snip</code> installed, clicking the notification opens the shot in the editor.</p>
+<h2 id="audio">Audio<a class="anchor" href="#audio" title="Link to this section">#</a></h2>
+<figure><img loading="lazy" decoding="async" alt="The audio popup: output volume on a fader filled with the live spectrum, devices and applications" src="/media/shots/audio.jpg?v=f658655817" /><figcaption>The audio popup: output volume on a fader filled with the live spectrum, devices and applications</figcaption></figure>
+<p><kbd>Super</kbd> + <kbd>A</kbd> or the bar's volume item opens the audio popup.</p>
+<ul>
+<li><strong>The fader</strong> sets the output volume. With <code>cava</code> installed it is filled with the live spectrum of what is playing.</li>
+<li><strong>The output device</strong> is picked from the list above the fader.</li>
+<li><strong>Applications</strong> that are playing, each with its own volume and the track or tab it is playing.</li>
+</ul>
+<p><strong>Advanced</strong> opens the full mixer, the <a href="/guide/settings.html#sound">Sound</a> page of Settings, with the input device, moving applications between outputs and sound card profiles. A volume OSD appears for every change, including the volume keys.</p>
 <h2 id="system-popups">System popups<a class="anchor" href="#system-popups" title="Link to this section">#</a></h2>
 <ul>
-<li><strong>Audio</strong>: default output and input, per-application volume, and switching devices. The full mixer, with moving applications between outputs and sound card profiles, is the <strong>Sound</strong> page of Settings.</li>
-<li><strong>Network</strong>: the active connection, Wi-Fi networks and VPN. When NetworkManager needs a Wi-Fi, WEP, 802.1X or PPPoE password, the shell asks in its own dialog. Passwords saved for this user only go to the keyring under the same attributes <code>nm-applet</code> uses, so existing ones keep working.</li>
-<li><strong>Bluetooth</strong>: paired devices first, then devices discovered nearby, with pairing and connecting in place. Bluetooth settings open <code>blueman-manager</code>, Blueberry or KDE System Settings.</li>
+<li><strong>Network</strong>: the active connection, Wi-Fi networks and saved profiles. When NetworkManager needs a Wi-Fi, WEP, 802.1X or PPPoE password, the shell asks in its own dialog. Passwords saved for this user only go to the keyring under the same attributes <code>nm-applet</code> uses, so existing ones keep working.</li>
+<li><strong>VPN</strong>: your VPN connections with connect and disconnect, and a shortcut to the VPN app.</li>
+<li><strong>Bluetooth</strong>: paired devices first, then devices discovered nearby, with pairing and connecting in place. <code>bluetoothctl</code> acts as the pairing agent; the adapter and paired devices are on the <strong>Bluetooth</strong> page of Settings.</li>
 <li><strong>Removable drives</strong>: mount, unmount, open in the file manager and power off safely.</li>
 <li><strong>Polkit</strong>: authentication prompts for system actions appear in the shell.</li>
 <li><strong>Volume and brightness OSD</strong>: shown for every change, including the media keys.</li>
 <li><strong>About</strong>: a floating kitty window running Fastfetch with the theme's logo, rather than a QML panel that would re-render the same facts.</li>
 </ul>
+<h2 id="game-mode">Game mode<a class="anchor" href="#game-mode" title="Link to this section">#</a></h2>
+<p>Game mode switches on by itself while a fullscreen window is visible on any monitor, or while a known game window is visible even when it is windowed (<code>steam_app_*</code>, gamescope, Minecraft, Wine <code>.exe</code> windows). It switches on at once and off only after 4 seconds without a game on screen, so a quick trip to another workspace does not flip it. The launcher's <em>game mode</em> action and <code>gameMode toggle</code> switch it by hand.</p>
+<p>While it is on:</p>
+<ul>
+<li>Hyprland animations, blur and shadows are turned off live, and restored afterwards. Your config files are not touched.</li>
+<li>Notifications wait in the notification centre; critical ones still appear. The bar's bell becomes a gamepad.</li>
+<li>cava, the system statistics and the <a href="/guide/appearance.html#live-wallpapers">live wallpaper</a>'s audio analysis pause, unless the panel that shows them is open.</li>
+<li>The screensaver stays off, because a controller is not keyboard or mouse input.</li>
+</ul>
+<p><strong>Settings → System → Game mode</strong> turns automatic detection, the Hyprland part and the notification hold on or off.</p>
             </article>
             <nav class="pager" aria-label="Previous and next chapter">
                 <a class="pager-prev" href="/guide/installation.html" rel="prev"><small>Previous chapter</small><span><b>2</b>Installation</span></a><a class="pager-next" href="/guide/appearance.html" rel="next"><small>Next chapter</small><span><b>4</b>Themes and wallpapers</span></a>
@@ -318,7 +354,7 @@
                 <svg class="logo" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.1C3.1 2.7 4.5 3.2 5.2 4.9L8.1 11.2 6.8 14.3C6.4 14.1 6.1 13.7 5.8 13L2.4 5.2C2.1 4.4 1.8 3.7 1.5 3.1ZM7.7 14.3C8.1 11.3 9.2 7.5 10.8 4.7 11.8 3 13.1 2.1 14.6 1.7 13.6 3.4 12.9 5.2 12.1 7.2L9.8 12.7C9.4 13.7 8.7 14.2 7.7 14.3Z"/></svg>
                 <div>
                     <p class="footer-title">Vellum Shell</p>
-                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/9a1defc67007cc826f438c75d4c874c232f56849"><code>9a1defc</code></a> on main.</p>
+                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/d65ee20743c51d26622c2f18296118fdd6d14731"><code>d65ee20</code></a> on main.</p>
                 </div>
             </div>
             <nav class="footer-links" aria-label="Footer">
@@ -327,7 +363,7 @@
                 <a href="https://github.com/cucu0628/vellum_shell">Source</a>
                 <a href="https://github.com/cucu0628/vellum_shell/issues">Issues</a>
             </nav>
-            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up.</p>
+            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt, Fitz Henry Lane and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up. Set in <a href="https://github.com/anomalyco/openmono">OpenMono</a> and Cormorant Garamond, both under the SIL Open Font License.</p>
         </div>
     </footer>
 </body>

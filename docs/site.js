@@ -35,6 +35,7 @@
         'monochrome': 'Caspar David Friedrich, The Abbey in the Oakwood (1810)',
         'sakura-blossom': 'Albert Bierstadt, Among the Sierra Nevada, California (1868)',
         'varnished-horizon': 'Thomas Cole, The Course of Empire: The Savage State (1834)',
+        'vice-sunset': 'Fitz Henry Lane, Lighthouse at Camden, Maine (1851)',
         'dynamic-matugen': 'John Atkinson Grimshaw, Shipping on the Clyde'
     };
 
@@ -122,11 +123,12 @@
         var video = $('.stage-video');
         if (!video) return;
 
-        // The recording switched theme every 2.2 seconds, starting at 1.5 s.
+        // The recording applied a theme every 2.4 seconds from 1.5 s; its painting
+        // opens like the picker's fan about 0.4 s after each switch.
         var timeline = [
-            [0, 'japanese-ink'], [1.5, 'tokyo-night'], [3.7, 'rose-pine'], [5.9, 'kanagawa-wave'],
-            [8.1, 'catppuccin-mocha'], [10.3, 'gruvbox-material'], [12.5, 'sakura-blossom'],
-            [14.7, 'monochrome'], [16.9, 'varnished-horizon'], [19.1, 'japanese-ink']
+            [0, 'japanese-ink'], [1.9, 'tokyo-night'], [4.3, 'rose-pine'], [6.7, 'kanagawa-wave'],
+            [9.1, 'catppuccin-mocha'], [11.5, 'gruvbox-material'], [13.9, 'sakura-blossom'],
+            [16.3, 'monochrome'], [18.7, 'varnished-horizon'], [21.1, 'vice-sunset'], [23.5, 'japanese-ink']
         ];
         var nameNode = $('.stage-theme');
         var paintingNode = $('.stage-painting');
@@ -239,7 +241,7 @@
         var name = $('.gallery-name');
         var painting = $('.gallery-painting');
 
-        // The Appearance Studio's cards: each one drawn in its own palette.
+        // The site's theme cards: each one drawn in its own palette.
         V.themes.forEach(function (theme) {
             var c = theme.colors;
             var item = el('button', 'studio-card');

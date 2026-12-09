@@ -23,8 +23,9 @@ For example, `… call launcher toggle` or `… call notifications dnd`.
 | `launcher` | `toggle`, `open`, `close` |
 | `clipboard` | `toggle`, `open`, `close` |
 | `settings` | `toggle`, `open`, `close` |
+| `welcome` | `toggle`, `open`, `close`, `recheck` (runs `scripts/doctor` again). See [the Welcome window](/guide/installation.html#the-welcome-window) |
 | `menu`, `power` | `toggle`, `open`, `close`; aliases of `settings`, kept for compatibility |
-| `style` | `theme`, `wallpaper`, `close`: the [Appearance Studio](/guide/appearance.html) |
+| `style` | `theme`, `wallpaper`, `close`: the [wallpaper and theme picker](/guide/appearance.html) |
 | `notifications` | `toggle`, `dnd`, `close`, `clear`, `grouping`, `expand`, `collapse` |
 | `audio` | `toggle`, `open`, `close`, `volumeUp`, `volumeDown` (5% steps), `mute`, `micMute` |
 | `brightness` | `up`, `down`: 5% steps on the built-in display; nothing without a backlight |
@@ -37,33 +38,39 @@ For example, `… call launcher toggle` or `… call notifications dnd`.
 | `screenshot` | `capture`, `window`, `workspace`, `region` |
 | `screensaver` | `start`, `stop`, `toggle` |
 | `about` | `toggle`, `open`, `close`: a floating kitty window running Fastfetch |
+| `gameMode` | `toggle`, `on`, `off`, `auto` (drop the manual choice), `status`. See [Game mode](/guide/using.html#game-mode) |
 
 Every overlay opens on the focused monitor and closes the others, because they all go through one popup coordinator. `about` is the one exception: it is a real window, so opening it closes only the overlays that would cover it.
 
 ## Keybindings
 
-The setup installs `~/.config/hypr/bindings.lua` with the native Hyprland Lua API:
+The installer puts `~/.config/hypr/bindings.lua` in place, written with the native Hyprland Lua API. It loads after Hyprland's example config, so the window management keys stay as they are there; every shell key is a plain IPC call. The full list is under [Default keys](/guide/using.html#default-keys).
 
 ```lua
 local shell = [[quickshell ipc --path "$HOME/.config/quickshell/vellum_shell/shell.qml" call]]
 
-hl.bind("SUPER + SPACE", hl.dsp.exec_cmd(shell .. " launcher toggle"), { description = "Vellum launcher" })
-hl.bind("SUPER + V", hl.dsp.exec_cmd(shell .. " clipboard toggle"), { description = "Vellum clipboard" })
-hl.bind("SUPER + N", hl.dsp.exec_cmd(shell .. " notifications toggle"), { description = "Vellum notifications" })
-hl.bind("SUPER + P", hl.dsp.exec_cmd(shell .. " settings toggle"), { description = "Vellum settings" })
-hl.bind("SUPER + SHIFT + L", hl.dsp.exec_cmd(shell .. " lock lock"), { description = "Vellum lock screen" })
-hl.bind("PRINT", hl.dsp.exec_cmd(shell .. " screenshot capture"), { description = "Vellum screenshot" })
-hl.bind("SHIFT + PRINT", hl.dsp.exec_cmd(shell .. " screenshot region"), { description = "Vellum region screenshot" })
+hl.bind("SUPER + space", hl.dsp.exec_cmd(shell .. " launcher toggle"), { description = "Vellum launcher" })
+hl.bind("SUPER + D", hl.dsp.exec_cmd(shell .. " media toggle"), { description = "Vellum dashboard" })
+hl.bind("SUPER + comma", hl.dsp.exec_cmd(shell .. " settings toggle"), { description = "Vellum settings" })
+hl.bind("SUPER + Y", hl.dsp.exec_cmd(shell .. " style wallpaper"), { description = "Vellum wallpaper" })
+hl.bind("SUPER + ALT + L", hl.dsp.exec_cmd(shell .. " lock lock"), { description = "Vellum lock screen" })
+hl.bind("Print", hl.dsp.exec_cmd(shell .. " screenshot region"), { description = "Region screenshot" })
 ```
 
 The same file binds the media, volume and brightness keys with `locked = true`, so they work on the lock screen too. Volume goes straight to `wpctl` (capped at 100%) and brightness through `vellum call brightness step`, so both keep working while the shell restarts. The shell shows the OSD from the change itself.
 
+Next to it the installer adds three more modules, loaded before the ones Settings generates, so Settings still overrides them:
+
+- `defaults.lua`: input (the keyboard layout follows `localectl`, numlock on, tap-to-click and natural scrolling on touchpads), 5 px gaps, 12 px rounding, blur, faster animations, no Hyprland logo, and `QT_QPA_PLATFORMTHEME=qt6ct` when the qt6ct plugin is installed.
+- `rules.lua`: window rules for common tools (calculators, Nautilus, Bluetooth and network settings, Picture-in-Picture), terminal and VS Code opacity, Steam and the Epic Games Launcher.
+- `alt-tab.lua`: <kbd>Alt</kbd> + <kbd>Tab</kbd> in most-recently-used order, limited to the current workspace.
+
 ### Adding your own
 
-Add bindings in the same style, for example the theme picker and the weather card:
+Add bindings in the same style, for example the welcome window and the weather card:
 
 ```lua
-hl.bind("SUPER + T", hl.dsp.exec_cmd(shell .. " style theme"), { description = "Vellum themes" })
+hl.bind("SUPER + F1", hl.dsp.exec_cmd(shell .. " welcome toggle"), { description = "Vellum welcome" })
 hl.bind("SUPER + W", hl.dsp.exec_cmd(shell .. " media weather"), { description = "Vellum weather" })
 ```
 

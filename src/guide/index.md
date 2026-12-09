@@ -17,11 +17,13 @@ Installing Vellum gives a Hyprland session everything a desktop environment woul
 - **A top bar on every monitor**: workspaces, clock, media, network, VPN, Bluetooth, audio, notifications, system tray, system monitor and optional battery. Every module can be reordered, moved between zones or hidden.
 - **A launcher** that searches applications, shell actions and emoji in one field and evaluates maths. See [Using the shell](/guide/using.html#launcher).
 - **A media dashboard** with an album-art player, calendar with Google Calendar events, weather and system statistics.
-- **Notifications, clipboard history, a volume OSD, a Polkit agent** and NetworkManager password prompts, all inside the shell.
-- **The Appearance Studio**, where themes preview live on the running desktop and are written out to GTK, Qt, kitty, btop, Neovim, Hyprland, Zen Browser, Fastfetch and the login screen at once. See [Themes and wallpapers](/guide/appearance.html).
-- **A real settings application** for displays, windows, input, sound, the bar layout, default apps and services. See [Settings](/guide/settings.html).
+- **Notifications, clipboard history, an audio popup with a live spectrum, a Polkit agent** and NetworkManager password prompts, all inside the shell.
+- **A wallpaper and theme picker** laid out as a paint-swatch fan. Themes preview live on the running desktop and are written out to GTK, Qt, kitty, btop, Neovim, Hyprland, Zen Browser, Fastfetch, the folder icons and the login screen at once. See [Themes and wallpapers](/guide/appearance.html).
+- **Live wallpapers** drawn by the shell in the theme's colours, two of them moving with the music. See [Live wallpapers](/guide/appearance.html#live-wallpapers).
+- **A real settings application** for displays, windows, input, sound, Wi-Fi and Bluetooth, the bar layout, key bindings, Google Calendar, default apps and autostart. See [Settings](/guide/settings.html).
 - **A Wayland lock screen** on every monitor, and the same QML as a **greetd login screen**. See [Lock and login screen](/guide/lock-screen.html).
 - **An ASCII screensaver** rendered by fragment shaders, with seasonal scenes. See [Screensaver](/guide/screensaver.html).
+- **An interactive installer** that asks which parts you want, shows its plan first and ends with a setup check, and a **Welcome window** that keeps that check in the shell. See [Installation](/guide/installation.html).
 
 ## How it fits together
 
@@ -55,6 +57,6 @@ Hyprland ──── runs ────▶ Quickshell (shell.qml)
 
 ## Where to go next
 
-- New here? Start with [Installation](/guide/installation.html).
+- New here? Start with [Installation](/guide/installation.html), or run `./install.sh --demo` to click through the installer without changing anything.
 - Already running it? [Using the shell](/guide/using.html) lists what every part does, and [IPC and keybindings](/guide/ipc.html) everything you can bind.
 - Want to make it yours? Read [Themes and wallpapers](/guide/appearance.html) and [Settings](/guide/settings.html).

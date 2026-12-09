@@ -3,13 +3,11 @@
 <head>
     <!-- @head -->
     <title>Vellum Shell</title>
-    <meta name="description" content="An ink-inspired desktop shell for Hyprland, built on Quickshell and a small Rust daemon: bar, launcher, notifications, dashboard, lock screen, settings, and one palette across every application.">
+    <meta name="description" content="An ink-inspired desktop shell for Hyprland, built on Quickshell and a small Rust daemon: bar, launcher, notifications, dashboard, live wallpapers, lock screen, settings, one palette across every application, and a one-command installer.">
     <link rel="canonical" href="https://{{DOMAIN}}/">
     <meta property="og:title" content="Vellum Shell">
     <meta property="og:description" content="Your desktop, written in ink. A complete Hyprland shell with one palette across every app.">
     <meta property="og:url" content="https://{{DOMAIN}}/">
-    <!-- The shell draws with the system serif and sans, Noto on Arch and Fedora. -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;500;600&family=Noto+Serif:ital,wght@0,400;0,500;1,400&display=swap">
 </head>
 <body class="page-home">
     <!-- @splash -->
@@ -29,16 +27,16 @@
             <div class="lock-main">
                 <p class="lock-day">Vellum Shell</p>
                 <h1 class="lock-clock">Your desktop,<br>written in ink.</h1>
-                <p class="lock-date">A complete shell for Hyprland: bar, launcher, notifications, media dashboard, lock screen and a real settings app. One palette reaches every application you open.</p>
+                <p class="lock-date">A complete shell for Hyprland: bar, launcher, notifications, media dashboard, live wallpapers, lock screen and a real settings app. One palette reaches every application you open, and one command installs it.</p>
                 <p class="lock-user"><b>vellum</b> Hyprland 0.55 or newer on Arch Linux, CachyOS and Fedora</p>
                 <div class="lock-field">
                     <span class="lock-prompt" aria-hidden="true">$</span>
-                    <code class="lock-command">git clone https://github.com/cucu0628/vellum_shell.git ~/.config/quickshell/vellum_shell</code>
-                    <button class="lock-go" type="button" aria-label="Copy the clone command">
+                    <code class="lock-command">curl -fsSL https://raw.githubusercontent.com/cucu0628/vellum_shell/main/install.sh | bash</code>
+                    <button class="lock-go" type="button" aria-label="Copy the install command">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
                     </button>
                 </div>
-                <p class="lock-hint"><span class="lock-hint-text">↵ copies</span><a href="/guide/installation.html">Installation guide</a><a href="/guide/">Read the guide</a></p>
+                <p class="lock-hint"><span class="lock-hint-text">↵ copies</span><a href="/guide/installation.html">What the installer does</a><a href="/guide/">Read the guide</a></p>
             </div>
             <aside class="lock-palette" aria-labelledby="lock-palette-label">
                 <div class="panel-head"><span id="lock-palette-label">Palette</span><span class="lock-palette-name">Japanese Ink</span></div>
@@ -54,11 +52,11 @@
             <header class="chapter-head reveal">
                 <p class="kicker">The shell</p>
                 <h2>Everything a desktop environment gives you, drawn in one hand.</h2>
-                <p class="lede">Bar, launcher, notifications, media dashboard, lock screen and a real settings app, made for Hyprland and built on Quickshell with a small Rust daemon behind it.</p>
+                <p class="lede">Bar, launcher, notifications, media dashboard, lock screen and a real settings app, made for Hyprland and built on Quickshell with a small Rust daemon behind it. Every line of it is set in OpenMono.</p>
             </header>
             <figure class="showcase reveal">
                 <div class="screen screen-tilt">
-                    <video class="stage-video" autoplay muted loop playsinline preload="auto" poster="/media/video/hero-themes.jpg" aria-label="The Vellum media dashboard while the theme switches through ten palettes">
+                    <video class="stage-video" autoplay muted loop playsinline preload="auto" poster="/media/video/hero-themes.jpg" aria-label="The Vellum media dashboard while the theme changes ten times, each new painting opening like a fan">
                         <source src="/media/video/hero-themes.webm" type="video/webm">
                         <source src="/media/video/hero-themes.mp4" type="video/mp4">
                     </video>
@@ -102,13 +100,14 @@
 
             <article class="feature reveal">
                 <div class="feature-text">
-                    <p class="feature-num">03 <span>Appearance Studio</span></p>
-                    <h3>Browse a theme and the whole desktop tries it on.</h3>
-                    <p>Each card is a small desktop drawn in its palette. Moving through the carousel recolours the running shell in place; one switch writes GTK, Qt, kitty, btop, Neovim, Hyprland, Zen Browser, Fastfetch and the login screen.</p>
+                    <p class="feature-num">03 <span>Wallpaper and theme picker</span></p>
+                    <h3>A fan of paint swatches. The desktop tries each one on.</h3>
+                    <p>Blades open from a pivot at the bottom of the screen: a wedge of every painting, or a swatch of every palette with its accent and terminal colours. The whole shell recolours as you move; <kbd>Enter</kbd> writes GTK, Qt, kitty, btop, Neovim, Hyprland, Zen Browser, Fastfetch and the login screen, and the new painting opens like the fan.</p>
+                    <p class="keys"><kbd>Super</kbd><kbd>Shift</kbd><kbd>Y</kbd></p>
                     <a class="more" href="/guide/appearance.html">Themes and wallpapers</a>
                 </div>
                 <div class="screen">
-                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/studio-themes.jpg" aria-label="The Appearance Studio: theme cards in a skewed carousel, each one previewed live on the whole shell">
+                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/studio-themes.jpg" aria-label="The theme picker: palette blades fanning out from a pivot, each one previewed live on the shell, then applied">
                         <source data-src="/media/video/studio-themes.webm" type="video/webm">
                         <source data-src="/media/video/studio-themes.mp4" type="video/mp4">
                     </video>
@@ -117,14 +116,29 @@
 
             <article class="feature feature-flip reveal">
                 <div class="feature-text">
-                    <p class="feature-num">04 <span>Lock screen</span></p>
+                    <p class="feature-num">04 <span>Live wallpapers</span></p>
+                    <h3>Wallpapers that listen to the music.</h3>
+                    <p>Three scenes the shell draws itself, in your theme's colours. Silk ripples once when you pick it and then lies still; Horizon and Ensō move with the spectrum of whatever is playing. The analysis runs only while one of them is on screen.</p>
+                    <a class="more" href="/guide/appearance.html#live-wallpapers">Live wallpapers</a>
+                </div>
+                <div class="screen">
+                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/live-wallpapers.jpg" aria-label="Live wallpapers: Horizon's ridge line and Ensō's brush ring moving with the music, then Silk rippling once">
+                        <source data-src="/media/video/live-wallpapers.webm" type="video/webm">
+                        <source data-src="/media/video/live-wallpapers.mp4" type="video/mp4">
+                    </video>
+                </div>
+            </article>
+
+            <article class="feature reveal">
+                <div class="feature-text">
+                    <p class="feature-num">05 <span>Lock screen</span></p>
                     <h3>The same ink, even when you step away.</h3>
-                    <p>The wallpaper blurs behind a serif clock on every monitor. It survives a shell crash, and the same screen greets you at login through greetd.</p>
-                    <p class="keys"><kbd>Super</kbd><kbd>Shift</kbd><kbd>L</kbd></p>
+                    <p>The wallpaper blurs behind a large clock on every monitor. It survives a shell crash, and the same screen greets you at login through greetd.</p>
+                    <p class="keys"><kbd>Super</kbd><kbd>Alt</kbd><kbd>L</kbd></p>
                     <a class="more" href="/guide/lock-screen.html">Lock and login screen</a>
                 </div>
                 <div class="screen">
-                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/lock.jpg" aria-label="Locking the screen: the desktop blurs into a large serif clock with a password field">
+                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/lock.jpg" aria-label="Locking the screen: the desktop blurs into a large clock with a password field">
                         <source data-src="/media/video/lock.webm" type="video/webm">
                         <source data-src="/media/video/lock.mp4" type="video/mp4">
                     </video>
@@ -141,6 +155,19 @@
                     <div class="screen"><img src="/media/shots/clipboard.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="Clipboard history with text entries and an image preview"></div>
                     <h3>A clipboard that forgets secrets.</h3>
                     <p>Images and text are recorded over Wayland; anything a password manager marks as secret never touches the disk. <a href="/guide/using.html#clipboard">More</a></p>
+                </article>
+            </div>
+
+            <div class="pair">
+                <article class="mini reveal">
+                    <div class="screen"><img src="/media/shots/audio.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="The audio popup: an output fader filled with the live spectrum, the output device, and Firefox and Hibiki with their own volume"></div>
+                    <h3>Sound, with the music inside the fader.</h3>
+                    <p>The output fader fills with the live spectrum; every device and every app's stream is one click away. <a href="/guide/using.html#audio">More</a></p>
+                </article>
+                <article class="mini reveal">
+                    <div class="screen"><img src="/media/shots/welcome.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="The Welcome window: first steps on the left, and the one optional item the setup doctor found on the right"></div>
+                    <h3>A first login that knows what is missing.</h3>
+                    <p>The Welcome window runs the setup doctor, offers the first steps and fixes what is left in a terminal. <a href="/guide/installation.html#after-the-install">More</a></p>
                 </article>
             </div>
         </section>
@@ -164,14 +191,15 @@
 
             <div class="settings reveal">
                 <div class="settings-text">
-                    <p class="feature-num">05 <span>Settings</span></p>
+                    <p class="feature-num">06 <span>Settings</span></p>
                     <h3>A real settings app, in a real window.</h3>
-                    <p>Monitors, windows, input, the bar, default apps and the system, without editing a config file. It never touches your own Hyprland files: its overrides live in generated modules of their own.</p>
+                    <p>Monitors, windows, input, sound, the bar, every key binding, default apps and the system, without editing a config file. It never touches your own Hyprland files: its overrides live in generated modules of their own.</p>
                     <div class="tabs" role="tablist" aria-label="Settings pages">
                         <button role="tab" aria-selected="true" data-shot="display">Display</button>
                         <button role="tab" aria-selected="false" data-shot="windows">Windows</button>
-                        <button role="tab" aria-selected="false" data-shot="input">Input</button>
+                        <button role="tab" aria-selected="false" data-shot="sound">Sound</button>
                         <button role="tab" aria-selected="false" data-shot="topbar">Top bar</button>
+                        <button role="tab" aria-selected="false" data-shot="keybindings">Keybindings</button>
                         <button role="tab" aria-selected="false" data-shot="defaultapps">Default apps</button>
                         <button role="tab" aria-selected="false" data-shot="system">System</button>
                     </div>
@@ -186,7 +214,7 @@
         <!-- Themes --------------------------------------------------------------------- -->
         <section id="themes" class="chapter">
             <header class="chapter-head chapter-head-center reveal">
-                <p class="kicker">Ten palettes</p>
+                <p class="kicker">Eleven palettes</p>
                 <h2>Pick one. This page wears it too.</h2>
                 <p class="lede">Every palette is a short <code>theme.conf</code> paired with a painting. Choose one below and the site, its wallpaper and the screenshot change with it.</p>
             </header>
@@ -219,8 +247,8 @@
         <section id="install" class="chapter install">
             <div class="install-text reveal">
                 <p class="kicker">Install</p>
-                <h2>From clone to desktop in one script.</h2>
-                <p class="lede">The setup checks every prerequisite and stops before touching the system if anything is missing. <code>--dry-run</code> shows the plan first, and <code>scripts/uninstall</code> takes it all out again.</p>
+                <h2>One command, from nothing to a desktop.</h2>
+                <p class="lede">The installer clones the shell, asks which parts you want and checks every prerequisite. It shows its plan before it changes anything, works quietly behind a spinner with the logs kept aside, and ends with the setup doctor's report. Run it again at any time: whatever is already in place is skipped.</p>
                 <dl class="facts">
                     <div><dt>7 MB</dt><dd>daemon memory at idle</dd></div>
                     <div><dt>0%</dt><dd>CPU at rest, every change is an event</dd></div>
@@ -230,13 +258,25 @@
             </div>
             <div class="terminal reveal">
                 <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>kitty</span></div>
-<pre><code><span class="t-prompt">$</span> git clone https://github.com/cucu0628/vellum_shell.git \
-    ~/.config/quickshell/vellum_shell
-<span class="t-prompt">$</span> cd ~/.config/quickshell/vellum_shell
-<span class="t-prompt">$</span> ./setup.sh --dry-run    <span class="t-comment"># see the plan first</span>
-<span class="t-prompt">$</span> ./setup.sh              <span class="t-comment"># install it</span>
-<span class="t-prompt">$</span> ./setup.sh --with-greeter   <span class="t-comment"># optional login screen</span></code></pre>
+<pre><code><span class="t-prompt">$</span> curl -fsSL \
+    https://raw.githubusercontent.com/cucu0628/vellum_shell/main/install.sh | bash
+
+<span class="t-comment"># or, from a clone of the repository</span>
+<span class="t-prompt">$</span> ./install.sh --demo      <span class="t-comment"># try it, nothing changes</span>
+<span class="t-prompt">$</span> ./install.sh --plan      <span class="t-comment"># checks and plan only</span>
+<span class="t-prompt">$</span> ./install.sh --yes       <span class="t-comment"># no questions</span>
+<span class="t-prompt">$</span> scripts/doctor           <span class="t-comment"># what is still missing</span>
+<span class="t-prompt">$</span> scripts/uninstall        <span class="t-comment"># take it all out again</span></code></pre>
             </div>
+            <figure class="install-video reveal">
+                <div class="screen">
+                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/install.jpg" aria-label="install.sh --demo in kitty: the component picker, the keyboard layout, the plan, every step behind a spinner, and the setup doctor's report">
+                        <source data-src="/media/video/install.webm" type="video/webm">
+                        <source data-src="/media/video/install.mp4" type="video/mp4">
+                    </video>
+                </div>
+                <figcaption class="caption"><span><code>./install.sh --demo</code> walks through the real interface and changes nothing</span></figcaption>
+            </figure>
         </section>
 
         <!-- The guide -------------------------------------------------------------------- -->

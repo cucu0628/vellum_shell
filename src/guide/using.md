@@ -8,27 +8,33 @@ order: 3
 
 ## Default keys
 
-The setup installs these bindings in `~/.config/hypr/bindings.lua`. They call the shell over IPC, so you can rebind any of them. See [IPC and keybindings](/guide/ipc.html).
+The installer puts these bindings in `~/.config/hypr/bindings.lua`. It loads after Hyprland's example config, so the window management keys stay as they are there. They call the shell over IPC, so you can rebind any of them. See [IPC and keybindings](/guide/ipc.html), and the **Keybindings** page of [Settings](/guide/settings.html#keybindings) for everything bound.
 
 | Keys | Action |
 | --- | --- |
-| <kbd>Super</kbd> + <kbd>Space</kbd> | Launcher |
+| <kbd>Super</kbd> + <kbd>Space</kbd>, <kbd>Alt</kbd> + <kbd>Space</kbd> | Launcher |
 | <kbd>Super</kbd> + <kbd>V</kbd> | Clipboard history |
-| <kbd>Super</kbd> + <kbd>N</kbd> | Notification centre |
-| <kbd>Super</kbd> + <kbd>P</kbd> | Settings |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> | Lock screen |
-| <kbd>Print</kbd> | Screenshot (smart selection) |
-| <kbd>Shift</kbd> + <kbd>Print</kbd> | Region screenshot |
-| Volume keys | Output volume in 5% steps, capped at 100% |
+| <kbd>Super</kbd> + <kbd>D</kbd> | Media dashboard |
+| <kbd>Super</kbd> + <kbd>A</kbd> | Audio |
+| <kbd>Super</kbd> + <kbd>N</kbd> / <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>N</kbd> | Notification centre / Do Not Disturb |
+| <kbd>Super</kbd> + <kbd>,</kbd>, <kbd>Super</kbd> + <kbd>X</kbd> | Settings |
+| <kbd>Super</kbd> + <kbd>Y</kbd> / <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Y</kbd> | [Wallpaper / theme picker](/guide/appearance.html) |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd> | Lock screen |
+| <kbd>Print</kbd> / <kbd>Ctrl</kbd> + <kbd>Print</kbd> / <kbd>Alt</kbd> + <kbd>Print</kbd> | Region / screen / window screenshot |
+| <kbd>Super</kbd> + <kbd>M</kbd>, <kbd>Ctrl</kbd> + <kbd>Alt</kbd> + <kbd>Del</kbd> | System monitor (btop in a floating terminal) |
+| <kbd>Alt</kbd> + <kbd>Tab</kbd> / <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd> | Next / previous window on the current workspace, most recently used first |
+| Volume keys | Output volume in 3% steps, capped at 100% |
 | <kbd>Ctrl</kbd> + volume keys | The active player's own volume |
 | Media keys | Play/pause, next and previous on the active player |
 | Brightness keys | Built-in display brightness in 5% steps |
 
 The volume keys call `wpctl` directly and the brightness keys call `vellum call brightness step`, so both keep working while the shell restarts. Media, volume and brightness keys also work on the lock screen. `playerctl` and `brightnessctl` are not needed.
 
+<kbd>Super</kbd> + <kbd>V</kbd> replaces the example config's float toggle, and <kbd>Super</kbd> + <kbd>M</kbd> its exit bind; leave the session from the launcher's power actions instead.
+
 ## The bar
 
-Every monitor gets its own bar and wallpaper layer. Clicking a bar item opens its surface on that monitor.
+Every monitor gets its own bar and wallpaper layer. Clicking a bar item opens its surface on that monitor. All shell text is set in OpenMono Kinky, the icons in OpenMono Nerd.
 
 | Module | What it shows and opens |
 | --- | --- |
@@ -39,7 +45,7 @@ Every monitor gets its own bar and wallpaper layer. Clicking a bar item opens it
 | Network / VPN | Connection state; opens the network and VPN popups |
 | Bluetooth | Adapter state and devices |
 | Removable drives | Mount, unmount, open and safely power off |
-| Audio | Volume; opens the mixer |
+| Audio | Volume; opens the [audio popup](#audio) |
 | Notifications | Unread count and Do Not Disturb; opens the [notification centre](#notifications) |
 | AI usage | Codex/Claude subscription usage, if the CLIs are logged in |
 | System monitor | CPU, memory and disk |
@@ -116,12 +122,37 @@ History lives in `$XDG_STATE_HOME/vellum-shell/clipboard/`: `index.json` describ
 
 The selection freezes the screen with `wayfreeze` or, failing that, `hyprpicker`, and still works without either. Results are saved to `~/Pictures/Screenshots` (the `xdg-user-dir` pictures directory) and copied to the clipboard. With `snip` installed, clicking the notification opens the shot in the editor.
 
+## Audio
+
+![The audio popup: output volume on a fader filled with the live spectrum, devices and applications](/media/shots/audio.jpg)
+
+<kbd>Super</kbd> + <kbd>A</kbd> or the bar's volume item opens the audio popup.
+
+- **The fader** sets the output volume. With `cava` installed it is filled with the live spectrum of what is playing.
+- **The output device** is picked from the list above the fader.
+- **Applications** that are playing, each with its own volume and the track or tab it is playing.
+
+**Advanced** opens the full mixer, the [Sound](/guide/settings.html#sound) page of Settings, with the input device, moving applications between outputs and sound card profiles. A volume OSD appears for every change, including the volume keys.
+
 ## System popups
 
-- **Audio**: default output and input, per-application volume, and switching devices. The full mixer, with moving applications between outputs and sound card profiles, is the **Sound** page of Settings.
-- **Network**: the active connection, Wi-Fi networks and VPN. When NetworkManager needs a Wi-Fi, WEP, 802.1X or PPPoE password, the shell asks in its own dialog. Passwords saved for this user only go to the keyring under the same attributes `nm-applet` uses, so existing ones keep working.
-- **Bluetooth**: paired devices first, then devices discovered nearby, with pairing and connecting in place. Bluetooth settings open `blueman-manager`, Blueberry or KDE System Settings.
+- **Network**: the active connection, Wi-Fi networks and saved profiles. When NetworkManager needs a Wi-Fi, WEP, 802.1X or PPPoE password, the shell asks in its own dialog. Passwords saved for this user only go to the keyring under the same attributes `nm-applet` uses, so existing ones keep working.
+- **VPN**: your VPN connections with connect and disconnect, and a shortcut to the VPN app.
+- **Bluetooth**: paired devices first, then devices discovered nearby, with pairing and connecting in place. `bluetoothctl` acts as the pairing agent; the adapter and paired devices are on the **Bluetooth** page of Settings.
 - **Removable drives**: mount, unmount, open in the file manager and power off safely.
 - **Polkit**: authentication prompts for system actions appear in the shell.
 - **Volume and brightness OSD**: shown for every change, including the media keys.
 - **About**: a floating kitty window running Fastfetch with the theme's logo, rather than a QML panel that would re-render the same facts.
+
+## Game mode
+
+Game mode switches on by itself while a fullscreen window is visible on any monitor, or while a known game window is visible even when it is windowed (`steam_app_*`, gamescope, Minecraft, Wine `.exe` windows). It switches on at once and off only after 4 seconds without a game on screen, so a quick trip to another workspace does not flip it. The launcher's *game mode* action and `gameMode toggle` switch it by hand.
+
+While it is on:
+
+- Hyprland animations, blur and shadows are turned off live, and restored afterwards. Your config files are not touched.
+- Notifications wait in the notification centre; critical ones still appear. The bar's bell becomes a gamepad.
+- cava, the system statistics and the [live wallpaper](/guide/appearance.html#live-wallpapers)'s audio analysis pause, unless the panel that shows them is open.
+- The screensaver stays off, because a controller is not keyboard or mouse input.
+
+**Settings → System → Game mode** turns automatic detection, the Hyprland part and the notification hold on or off.

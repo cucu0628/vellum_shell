@@ -9,15 +9,15 @@
     <meta property="og:image" content="https://vellum.asked.hu/media/themes/japanese-ink.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
-    <link rel="stylesheet" href="/style.css?v=3c7abc2f91">
+    <!-- The shell's fonts, self-hosted (OFL): OpenMono Kinky and Cormorant Garamond italic. -->
+    <link rel="preload" href="/fonts/openmono-kinky-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css?v=b12b7e66e0">
     <!-- A paletta meg festes elott: nincs villanas az alapertelmezett temaval. -->
-    <script src="/themes.js?v=196fb536bf"></script>
+    <script src="/themes.js?v=9ba5936175"></script>
     <script src="/theme.js?v=f6c12a406e"></script>
     <script src="/splash.js?v=e5a5a3b6f5" defer></script>
-    <script src="/site.js?v=8bc8913037" defer></script>
+    <script src="/site.js?v=a3dd0da43d" defer></script>
     <title>How it works · Vellum Shell guide</title>
     <meta name="description" content="The QML layers, the Rust daemon and its lazy topics, how the shell survives without the daemon, and where everything lives in the repository.">
     <link rel="canonical" href="https://vellum.asked.hu/guide/architecture.html">
@@ -285,7 +285,7 @@
                 <svg class="logo" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.1C3.1 2.7 4.5 3.2 5.2 4.9L8.1 11.2 6.8 14.3C6.4 14.1 6.1 13.7 5.8 13L2.4 5.2C2.1 4.4 1.8 3.7 1.5 3.1ZM7.7 14.3C8.1 11.3 9.2 7.5 10.8 4.7 11.8 3 13.1 2.1 14.6 1.7 13.6 3.4 12.9 5.2 12.1 7.2L9.8 12.7C9.4 13.7 8.7 14.2 7.7 14.3Z"/></svg>
                 <div>
                     <p class="footer-title">Vellum Shell</p>
-                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/9a1defc67007cc826f438c75d4c874c232f56849"><code>9a1defc</code></a> on main.</p>
+                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/d65ee20743c51d26622c2f18296118fdd6d14731"><code>d65ee20</code></a> on main.</p>
                 </div>
             </div>
             <nav class="footer-links" aria-label="Footer">
@@ -294,7 +294,7 @@
                 <a href="https://github.com/cucu0628/vellum_shell">Source</a>
                 <a href="https://github.com/cucu0628/vellum_shell/issues">Issues</a>
             </nav>
-            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up.</p>
+            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt, Fitz Henry Lane and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up. Set in <a href="https://github.com/anomalyco/openmono">OpenMono</a> and Cormorant Garamond, both under the SIL Open Font License.</p>
         </div>
     </footer>
 </body>

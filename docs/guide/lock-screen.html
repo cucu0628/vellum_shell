@@ -9,20 +9,20 @@
     <meta property="og:image" content="https://vellum.asked.hu/media/themes/japanese-ink.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
-    <link rel="stylesheet" href="/style.css?v=3c7abc2f91">
+    <!-- The shell's fonts, self-hosted (OFL): OpenMono Kinky and Cormorant Garamond italic. -->
+    <link rel="preload" href="/fonts/openmono-kinky-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css?v=b12b7e66e0">
     <!-- A paletta meg festes elott: nincs villanas az alapertelmezett temaval. -->
-    <script src="/themes.js?v=196fb536bf"></script>
+    <script src="/themes.js?v=9ba5936175"></script>
     <script src="/theme.js?v=f6c12a406e"></script>
     <script src="/splash.js?v=e5a5a3b6f5" defer></script>
-    <script src="/site.js?v=8bc8913037" defer></script>
+    <script src="/site.js?v=a3dd0da43d" defer></script>
     <title>Lock and login screen · Vellum Shell guide</title>
-    <meta name="description" content="The multi-monitor Wayland lock screen, locking before sleep and after inactivity, crash recovery, and the greetd login screen.">
+    <meta name="description" content="The multi-monitor Wayland lock screen, locking before sleep and after inactivity, crash recovery, the greetd login screen and the startup splash.">
     <link rel="canonical" href="https://vellum.asked.hu/guide/lock-screen.html">
     <meta property="og:title" content="Lock and login screen · Vellum Shell">
-    <meta property="og:description" content="The multi-monitor Wayland lock screen, locking before sleep and after inactivity, crash recovery, and the greetd login screen.">
+    <meta property="og:description" content="The multi-monitor Wayland lock screen, locking before sleep and after inactivity, crash recovery, the greetd login screen and the startup splash.">
     <meta property="og:url" content="https://vellum.asked.hu/guide/lock-screen.html">
 </head>
 <body class="page-guide">
@@ -91,7 +91,7 @@
             </button>
             <nav class="guide-nav-body" id="guide-contents">
                 <p class="guide-nav-title"><a href="/guide/">The Vellum guide</a></p>
-                <p class="guide-nav-group">Get started</p><ol><li><a href="/guide/"><span class="num">1</span><span class="label">Introduction</span></a></li><li><a href="/guide/installation.html"><span class="num">2</span><span class="label">Installation</span></a></li></ol><p class="guide-nav-group">Using Vellum</p><ol><li><a href="/guide/using.html"><span class="num">3</span><span class="label">Using the shell</span></a></li><li><a href="/guide/appearance.html"><span class="num">4</span><span class="label">Themes and wallpapers</span></a></li><li><a href="/guide/settings.html"><span class="num">5</span><span class="label">Settings</span></a></li><li class="on"><a href="/guide/lock-screen.html" aria-current="page"><span class="num">6<svg class="enso" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="15.2" pathLength="360" stroke-dasharray="318 360" stroke-width="1.5" transform="rotate(-70)"/><circle r="16.6" pathLength="360" stroke-dasharray="290 360" stroke-width="0.6" transform="rotate(-64)"/></svg></span><span class="label">Lock and login screen</span></a><ol class="guide-sections"><li><a href="#the-lock-screen">The lock screen</a></li><li><a href="#locking-before-sleep">Locking before sleep</a></li><li><a href="#locking-when-idle">Locking when idle</a></li><li><a href="#if-the-shell-crashes-while-locked">If the shell crashes while locked</a></li><li><a href="#login-screen-greetd">Login screen (greetd)</a></li></ol></li><li><a href="/guide/screensaver.html"><span class="num">7</span><span class="label">Screensaver</span></a></li></ol><p class="guide-nav-group">Reference</p><ol><li><a href="/guide/ipc.html"><span class="num">8</span><span class="label">IPC and keybindings</span></a></li><li><a href="/guide/architecture.html"><span class="num">9</span><span class="label">How it works</span></a></li><li><a href="/guide/development.html"><span class="num">10</span><span class="label">Development</span></a></li></ol>
+                <p class="guide-nav-group">Get started</p><ol><li><a href="/guide/"><span class="num">1</span><span class="label">Introduction</span></a></li><li><a href="/guide/installation.html"><span class="num">2</span><span class="label">Installation</span></a></li></ol><p class="guide-nav-group">Using Vellum</p><ol><li><a href="/guide/using.html"><span class="num">3</span><span class="label">Using the shell</span></a></li><li><a href="/guide/appearance.html"><span class="num">4</span><span class="label">Themes and wallpapers</span></a></li><li><a href="/guide/settings.html"><span class="num">5</span><span class="label">Settings</span></a></li><li class="on"><a href="/guide/lock-screen.html" aria-current="page"><span class="num">6<svg class="enso" viewBox="-20 -20 40 40" aria-hidden="true"><circle r="15.2" pathLength="360" stroke-dasharray="318 360" stroke-width="1.5" transform="rotate(-70)"/><circle r="16.6" pathLength="360" stroke-dasharray="290 360" stroke-width="0.6" transform="rotate(-64)"/></svg></span><span class="label">Lock and login screen</span></a><ol class="guide-sections"><li><a href="#the-lock-screen">The lock screen</a></li><li><a href="#locking-before-sleep">Locking before sleep</a></li><li><a href="#locking-when-idle">Locking when idle</a></li><li><a href="#if-the-shell-crashes-while-locked">If the shell crashes while locked</a></li><li><a href="#login-screen-greetd">Login screen (greetd)</a></li><li><a href="#startup-splash">Startup splash</a></li></ol></li><li><a href="/guide/screensaver.html"><span class="num">7</span><span class="label">Screensaver</span></a></li></ol><p class="guide-nav-group">Reference</p><ol><li><a href="/guide/ipc.html"><span class="num">8</span><span class="label">IPC and keybindings</span></a></li><li><a href="/guide/architecture.html"><span class="num">9</span><span class="label">How it works</span></a></li><li><a href="/guide/development.html"><span class="num">10</span><span class="label">Development</span></a></li></ol>
             </nav>
         </aside>
 
@@ -99,29 +99,29 @@
             <header class="guide-head">
                 <p class="guide-chapter" aria-label="Chapter 6 of 10">6</p>
                 <h1>Lock and login screen</h1>
-                <p class="guide-description">The multi-monitor Wayland lock screen, locking before sleep and after inactivity, crash recovery, and the greetd login screen.</p>
+                <p class="guide-description">The multi-monitor Wayland lock screen, locking before sleep and after inactivity, crash recovery, the greetd login screen and the startup splash.</p>
             </header>
             <article class="prose">
                 <figure>
-<video autoplay muted loop playsinline preload="metadata" poster="/media/video/lock.jpg?v=2395934d9d">
-<source src="/media/video/lock.webm?v=e8b528cd18" type="video/webm">
-<source src="/media/video/lock.mp4?v=783c8f9315" type="video/mp4">
+<video autoplay muted loop playsinline preload="metadata" poster="/media/video/lock.jpg?v=0ffc3139a1">
+<source src="/media/video/lock.webm?v=151a91b228" type="video/webm">
+<source src="/media/video/lock.mp4?v=4601aff9ba" type="video/mp4">
 </video>
 <figcaption>Locking blurs the desktop into the clock instead of cutting to black.</figcaption>
 </figure>
 
 <h2 id="the-lock-screen">The lock screen<a class="anchor" href="#the-lock-screen" title="Link to this section">#</a></h2>
-<p>The lock screen is hosted by the main shell and activated over IPC, by <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd>, or by the <em>lock</em> launcher action:</p>
+<p>The lock screen is hosted by the main shell and activated over IPC, by <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>L</kbd>, or by the <em>lock</em> launcher action:</p>
 <pre><code class="language-bash">quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call lock lock
 </code></pre>
-<p>It creates a secure <code>WlSessionLock</code> surface on every monitor. Locking blurs the current wallpaper behind a themed scrim, so the transition stays continuous in both directions; without a wallpaper the shell palette and the logo watermark stand in. Every monitor sets a large serif clock in the lower-left corner. The input monitor adds the user name and password field beneath it; the others echo the typed characters and name the input monitor.</p>
+<p>It creates a secure <code>WlSessionLock</code> surface on every monitor. Locking blurs the current wallpaper behind a themed scrim, so the transition stays continuous in both directions; without a wallpaper the shell palette and the logo watermark stand in. Every monitor sets a large OpenMono Kinky clock in the lower-left corner over a palette-tinted gradient. The input monitor adds the user name and password field beneath it; the others echo the typed characters and name the input monitor.</p>
 <h3 id="choosing-the-input-monitor">Choosing the input monitor<a class="anchor" href="#choosing-the-input-monitor" title="Link to this section">#</a></h3>
 <p>Pick the monitor that takes the password on the <strong>System</strong> page of <a href="/guide/settings.html#system">Settings</a>, or directly:</p>
 <pre><code class="language-bash">~/.config/quickshell/vellum_shell/scripts/lockscreen-monitor list
 ~/.config/quickshell/vellum_shell/scripts/lockscreen-monitor set HDMI-A-1
 </code></pre>
 <h3 id="authentication">Authentication<a class="anchor" href="#authentication" title="Link to this section">#</a></h3>
-<p>Authentication uses the dedicated PAM service <code>vellum-shell</code>, which the setup installs as <code>/etc/pam.d/vellum-shell</code>. No external lock-screen package is used.</p>
+<p>Authentication uses the dedicated PAM service <code>vellum-shell</code>, which the installer's <em>Lock screen</em> component puts in <code>/etc/pam.d/vellum-shell</code>. No external lock-screen package is used.</p>
 <p>When that file is missing, for example after a manual install without <code>sudo</code>, the lock screen falls back to the system <code>login</code> service instead of refusing every password, so a locked session can always be unlocked.</p>
 <h2 id="locking-before-sleep">Locking before sleep<a class="anchor" href="#locking-before-sleep" title="Link to this section">#</a></h2>
 <p>The screen also locks when something else suspends the machine: closing the lid, <code>systemctl suspend</code>, or an idle daemon. While the shell runs, the backend holds a logind delay inhibitor, locks on <code>PrepareForSleep</code>, and lets the suspend continue once the compositor has confirmed the lock surface, or after 4.5 seconds if the shell does not answer. Without the daemon, only <code>lock suspend</code> locks first.</p>
@@ -147,8 +147,8 @@
 # Install and make greetd the display manager.
 ~/.config/quickshell/vellum_shell/scripts/greeter-install --enable
 </code></pre>
-<p>Run it as your user; it asks for <code>sudo</code> itself. It copies the QML to <code>/usr/share/vellum-greeter/</code>, plus the Symbols Nerd Font because the greeter user cannot read <code>~/.local/share/fonts</code>. It creates <code>/var/lib/vellum-greeter/</code> for state and <code>/var/cache/vellum-greeter/</code> for the greeter's own cache and the remembered user and session.</p>
-<p>With <code>--enable</code> it also writes <code>/etc/greetd/config.toml</code> (the previous file is kept as <code>config.toml.before-vellum-*</code>), disables other display managers and enables <code>greetd.service</code>. The switch takes effect at the next boot or logout. Re-run it after changing the greeter QML. <code>./setup.sh --with-greeter</code> does the same as part of the setup.</p>
+<p>Run it as your user; it asks for <code>sudo</code> itself. It copies the QML to <code>/usr/share/vellum-greeter/</code>, plus the OpenMono Kinky and OpenMono Nerd fonts it uses, because the greeter user cannot read <code>~/.local/share/fonts</code>. It creates <code>/var/lib/vellum-greeter/</code> for state and <code>/var/cache/vellum-greeter/</code> for the greeter's own cache and the remembered user and session.</p>
+<p>With <code>--enable</code> it also writes <code>/etc/greetd/config.toml</code> (the previous file is kept as <code>config.toml.before-vellum-*</code>), disables other display managers and enables <code>greetd.service</code>. The switch takes effect at the next boot or logout. Re-run it after changing the greeter QML. <code>./install.sh --with-greeter</code>, or the <em>Login screen</em> component in the installer, does the same as part of the install.</p>
 <h3 id="what-the-greeter-reads">What the greeter reads<a class="anchor" href="#what-the-greeter-reads" title="Link to this section">#</a></h3>
 <p>The greeter cannot read your home directory, so everything it needs lives in <code>/var/lib/vellum-greeter/</code>. The directory is owned by root and its files are owned by you, so the backend refreshes them without root:</p>
 <div class="table-wrap"><table>
@@ -175,10 +175,19 @@
 </table></div>
 <p><code>layout.conf</code> is data, not Lua: the root-owned <code>greeter/hyprland.lua</code> parses it line by line and drops anything that does not match the expected pattern, so a user-writable file cannot run code in the greeter. Outputs that are unplugged when the layout is captured keep their previous line.</p>
 <p>PAM uses greetd's own <code>/etc/pam.d/greetd</code>.</p>
+<p>After a successful sign-in the greeter fades to black instead of thawing, and the console between the two compositors stays black: <code>greeter/hyprland.lua</code> clears the VT and hides its cursor when the greeter starts and again just before it exits. The session command is wrapped the same way, and its output goes to the journal (<code>journalctl -t vellum-session</code>) instead of the TTY.</p>
 <div role="note" class="admonition warning">
 <p class="admonition-title">Test on a real boot</p>
 <p>Signing in, the power actions and the multi-monitor layout need a real greetd boot to test. The preview never authenticates or powers anything off.</p>
 </div>
+<h2 id="startup-splash">Startup splash<a class="anchor" href="#startup-splash" title="Link to this section">#</a></h2>
+<p>On the desktop side, <code>scripts/shell-start</code> opens a small separate Quickshell instance, <code>SplashShell.qml</code>, as soon as Hyprland's outputs have settled. Paper spreads over the black like a drop of ink, the logo is written in its two strokes inside a brush-stroke ensō, and the name and a greeting fade in below.</p>
+<p>The main shell dismisses it as soon as the wallpaper is up on every output, or after 6 seconds. The mark lifts and the paper tears open from the centre onto the finished desktop. The splash never takes input and quits on its own after 12 seconds.</p>
+<ul>
+<li><code>VELLUM_SPLASH=0</code> turns it off.</li>
+<li>With <strong>Shader effects</strong> off in <a href="/guide/settings.html#system">Settings</a>, the paper fades in and out without the ink shader.</li>
+<li>Every phase is timestamped in the instance's log (<code>quickshell log</code>, lines starting with <code>splash +</code>).</li>
+</ul>
             </article>
             <nav class="pager" aria-label="Previous and next chapter">
                 <a class="pager-prev" href="/guide/settings.html" rel="prev"><small>Previous chapter</small><span><b>5</b>Settings</span></a><a class="pager-next" href="/guide/screensaver.html" rel="next"><small>Next chapter</small><span><b>7</b>Screensaver</span></a>
@@ -193,7 +202,7 @@
                 <svg class="logo" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.1C3.1 2.7 4.5 3.2 5.2 4.9L8.1 11.2 6.8 14.3C6.4 14.1 6.1 13.7 5.8 13L2.4 5.2C2.1 4.4 1.8 3.7 1.5 3.1ZM7.7 14.3C8.1 11.3 9.2 7.5 10.8 4.7 11.8 3 13.1 2.1 14.6 1.7 13.6 3.4 12.9 5.2 12.1 7.2L9.8 12.7C9.4 13.7 8.7 14.2 7.7 14.3Z"/></svg>
                 <div>
                     <p class="footer-title">Vellum Shell</p>
-                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/9a1defc67007cc826f438c75d4c874c232f56849"><code>9a1defc</code></a> on main.</p>
+                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/d65ee20743c51d26622c2f18296118fdd6d14731"><code>d65ee20</code></a> on main.</p>
                 </div>
             </div>
             <nav class="footer-links" aria-label="Footer">
@@ -202,7 +211,7 @@
                 <a href="https://github.com/cucu0628/vellum_shell">Source</a>
                 <a href="https://github.com/cucu0628/vellum_shell/issues">Issues</a>
             </nav>
-            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up.</p>
+            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt, Fitz Henry Lane and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up. Set in <a href="https://github.com/anomalyco/openmono">OpenMono</a> and Cormorant Garamond, both under the SIL Open Font License.</p>
         </div>
     </footer>
 </body>

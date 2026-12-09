@@ -9,20 +9,20 @@
     <meta property="og:image" content="https://vellum.asked.hu/media/themes/japanese-ink.jpg">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap">
-    <link rel="stylesheet" href="/style.css?v=3c7abc2f91">
+    <!-- The shell's fonts, self-hosted (OFL): OpenMono Kinky and Cormorant Garamond italic. -->
+    <link rel="preload" href="/fonts/openmono-kinky-regular.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/style.css?v=b12b7e66e0">
     <!-- A paletta meg festes elott: nincs villanas az alapertelmezett temaval. -->
-    <script src="/themes.js?v=196fb536bf"></script>
+    <script src="/themes.js?v=9ba5936175"></script>
     <script src="/theme.js?v=f6c12a406e"></script>
     <script src="/splash.js?v=e5a5a3b6f5" defer></script>
-    <script src="/site.js?v=8bc8913037" defer></script>
+    <script src="/site.js?v=a3dd0da43d" defer></script>
     <title>Settings · Vellum Shell guide</title>
-    <meta name="description" content="The Settings application page by page, where Vellum keeps its state, and how to set up weather and Google Calendar.">
+    <meta name="description" content="The Settings application page by page, where Vellum keeps its state in settings.json, and how to set up weather and Google Calendar.">
     <link rel="canonical" href="https://vellum.asked.hu/guide/settings.html">
     <meta property="og:title" content="Settings · Vellum Shell">
-    <meta property="og:description" content="The Settings application page by page, where Vellum keeps its state, and how to set up weather and Google Calendar.">
+    <meta property="og:description" content="The Settings application page by page, where Vellum keeps its state in settings.json, and how to set up weather and Google Calendar.">
     <meta property="og:url" content="https://vellum.asked.hu/guide/settings.html">
 </head>
 <body class="page-guide">
@@ -99,11 +99,11 @@
             <header class="guide-head">
                 <p class="guide-chapter" aria-label="Chapter 5 of 10">5</p>
                 <h1>Settings</h1>
-                <p class="guide-description">The Settings application page by page, where Vellum keeps its state, and how to set up weather and Google Calendar.</p>
+                <p class="guide-description">The Settings application page by page, where Vellum keeps its state in settings.json, and how to set up weather and Google Calendar.</p>
             </header>
             <article class="prose">
                 <h2 id="the-settings-application">The Settings application<a class="anchor" href="#the-settings-application" title="Link to this section">#</a></h2>
-<p>Open it with <kbd>Super</kbd> + <kbd>P</kbd>, the <em>settings</em> launcher action, or <code>settings toggle</code> over IPC. It is a real, resizable window with a searchable sidebar.</p>
+<p>Open it with <kbd>Super</kbd> + <kbd>,</kbd> or <kbd>Super</kbd> + <kbd>X</kbd>, the <em>settings</em> launcher action, or <code>settings toggle</code> over IPC. It is a real, resizable window with a searchable sidebar.</p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
@@ -128,7 +128,7 @@
 </table></div>
 <h3 id="desktop">Desktop<a class="anchor" href="#desktop" title="Link to this section">#</a></h3>
 <h4 id="display">Display<a class="anchor" href="#display" title="Link to this section">#</a></h4>
-<figure><img loading="lazy" decoding="async" alt="Settings, Display page" src="/media/shots/settings-display.jpg?v=80e2c65266" /><figcaption>Settings, Display page</figcaption></figure>
+<figure><img loading="lazy" decoding="async" alt="Settings, Display page" src="/media/shots/settings-display.jpg?v=2a034762f5" /><figcaption>Settings, Display page</figcaption></figure>
 <p>Arrange your displays by dragging them, and set each one's mode, refresh rate, scale, rotation and variable refresh rate.</p>
 <p>Display changes are a transaction owned by the daemon, because a bad mode or position can leave a screen you can no longer click on:</p>
 <ol>
@@ -137,32 +137,42 @@
 </ol>
 <p>Nothing is saved until you confirm. The timer runs in the daemon, so closing the window or even losing the shell still restores the previous layout. A layout is rejected before it reaches the compositor if it names unknown outputs, uses an unsupported resolution, has an out-of-range scale, transform or VRR value, overlaps displays, or turns off the last active output.</p>
 <h4 id="windows">Windows<a class="anchor" href="#windows" title="Link to this section">#</a></h4>
-<figure><img loading="lazy" decoding="async" alt="Settings, Windows page" src="/media/shots/settings-windows.jpg?v=2758868a41" /><figcaption>Settings, Windows page</figcaption></figure>
+<figure><img loading="lazy" decoding="async" alt="Settings, Windows page" src="/media/shots/settings-windows.jpg?v=39d0266a19" /><figcaption>Settings, Windows page</figcaption></figure>
 <p><strong>Tiling and geometry</strong>: inner and outer gaps, border width, the dwindle or master layout, and resizing on borders. <strong>Visual treatment</strong>: corner rounding, active and inactive opacity, and shadows. <strong>Compositor effects</strong>: blur strength and passes, and animations.</p>
 <h4 id="input">Input<a class="anchor" href="#input" title="Link to this section">#</a></h4>
+<figure><img loading="lazy" decoding="async" alt="Settings, Input page" src="/media/shots/settings-input.jpg?v=cba5d6341a" /><figcaption>Settings, Input page</figcaption></figure>
 <p><strong>Keyboard</strong>: layout, variant, repeat rate and delay. <strong>Pointer</strong>: sensitivity and focus-follows-mouse behaviour. <strong>Touchpad</strong>: tap to click and natural scrolling.</p>
+<p>The layout the installer asked for is stored here as <code>input:kb_layout</code>, so it wins over the system layout and can be changed like any other value.</p>
 <h4 id="sound">Sound<a class="anchor" href="#sound" title="Link to this section">#</a></h4>
-<p>Default output and input with volume and mute, which application plays on which device, and sound card profiles: HDMI or analog, stereo or surround, Bluetooth codecs. Profiles need <code>pw-dump</code> and <code>wpctl</code>; moving applications needs <code>pactl</code>.</p>
+<figure><img loading="lazy" decoding="async" alt="Settings, Sound page" src="/media/shots/settings-sound.jpg?v=0b8beec9c3" /><figcaption>Settings, Sound page</figcaption></figure>
+<p>Default output and input with volume and mute, which application plays on which device, and sound card profiles: HDMI or analog, stereo or surround, Bluetooth codecs. Profiles need <code>pw-dump</code> and <code>wpctl</code>; moving applications needs <code>pactl</code>. The <a href="/guide/using.html#audio">audio popup</a> links here through <strong>Advanced</strong>.</p>
+<h3 id="connections">Connections<a class="anchor" href="#connections" title="Link to this section">#</a></h3>
+<h4 id="network">Network<a class="anchor" href="#network" title="Link to this section">#</a></h4>
+<p>Wi-Fi networks with sign-in, including WPA-Enterprise such as eduroam, and saved network profiles: autoconnect, a static IPv4 address and DNS. It needs NetworkManager (<code>nmcli</code>) and the Vellum daemon.</p>
+<h4 id="bluetooth">Bluetooth<a class="anchor" href="#bluetooth" title="Link to this section">#</a></h4>
+<p>The adapter, pairing and paired devices. <code>bluetoothctl</code> acts as the pairing agent, so no separate Bluetooth manager is needed.</p>
 <h3 id="shell">Shell<a class="anchor" href="#shell" title="Link to this section">#</a></h3>
 <h4 id="top-bar">Top bar<a class="anchor" href="#top-bar" title="Link to this section">#</a></h4>
-<figure><img loading="lazy" decoding="async" alt="Settings, Top bar page" src="/media/shots/settings-topbar.jpg?v=2b82a56ea9" /><figcaption>Settings, Top bar page</figcaption></figure>
-<p>Drag modules between the <strong>Left</strong>, <strong>Center</strong> and <strong>Right</strong> zones, reorder them, or drop them on <strong>Hidden</strong>. The layout is shared by every monitor and applied live. It is stored in <code>bar-layout.json</code> in the Vellum directory; deleting the file restores the built-in order on the next start.</p>
+<figure><img loading="lazy" decoding="async" alt="Settings, Top bar page" src="/media/shots/settings-topbar.jpg?v=e3ea9dc004" /><figcaption>Settings, Top bar page</figcaption></figure>
+<p>Drag modules between the <strong>Left</strong>, <strong>Center</strong> and <strong>Right</strong> zones, reorder them, or drop them on <strong>Hidden</strong>. The layout is shared by every monitor and applied live. It is stored under <code>bar</code> in <code>settings.json</code>; removing that key restores the built-in order.</p>
 <p><strong>Media players</strong> lists players to keep out of the bar and the dashboard.</p>
 <h4 id="calendar">Calendar<a class="anchor" href="#calendar" title="Link to this section">#</a></h4>
 <p>Connects Google Calendar. See <a href="#google-calendar">Google Calendar</a> below.</p>
 <h4 id="keybindings">Keybindings<a class="anchor" href="#keybindings" title="Link to this section">#</a></h4>
-<p>Every shortcut Hyprland currently has bound, searchable, with the descriptions from your configuration.</p>
+<figure><img loading="lazy" decoding="async" alt="Settings, Keybindings page" src="/media/shots/settings-keybindings.jpg?v=7f3ec9e012" /><figcaption>Settings, Keybindings page</figcaption></figure>
+<p>Every shortcut Hyprland currently has bound, searchable, with the descriptions from your configuration. <strong>Refresh</strong> reads them again after you edit a Lua module.</p>
 <h3 id="system">System<a class="anchor" href="#system" title="Link to this section">#</a></h3>
 <h4 id="default-apps">Default apps<a class="anchor" href="#default-apps" title="Link to this section">#</a></h4>
-<figure><img loading="lazy" decoding="async" alt="Settings, Default apps page" src="/media/shots/settings-defaultapps.jpg?v=a6464c465d" /><figcaption>Settings, Default apps page</figcaption></figure>
+<figure><img loading="lazy" decoding="async" alt="Settings, Default apps page" src="/media/shots/settings-defaultapps.jpg?v=5e5de02e7c" /><figcaption>Settings, Default apps page</figcaption></figure>
 <p>The application that opens each kind of file and link (web, mail, calendar, music, video, images and more) through <code>xdg-mime</code>, and the default terminal.</p>
 <p>The terminal is stored as the first line of <code>~/.config/xdg-terminals.list</code>, the list <code>xdg-terminal-exec</code> reads. GLib launchers such as <code>xdg-open</code> and file managers only honour it through <code>xdg-terminal-exec</code>; without it they fall back to their own order. Vellum's floating helpers (btop, installers, About) stay on Kitty.</p>
 <h4 id="autostart">Autostart<a class="anchor" href="#autostart" title="Link to this section">#</a></h4>
 <p>XDG autostart entries, each with an on/off switch, and your systemd user services.</p>
 <h4 id="system_1">System<a class="anchor" href="#system_1" title="Link to this section">#</a></h4>
-<figure><img loading="lazy" decoding="async" alt="Settings, System page" src="/media/shots/settings-system.jpg?v=a9953c694f" /><figcaption>Settings, System page</figcaption></figure>
+<figure><img loading="lazy" decoding="async" alt="Settings, System page" src="/media/shots/settings-system.jpg?v=dea8fc4665" /><figcaption>Settings, System page</figcaption></figure>
 <ul>
-<li><strong>Shell services</strong>: weather location, power profile, the <a href="/guide/lock-screen.html#choosing-the-input-monitor">lock screen's input display</a>, lock after inactivity, <a href="/guide/screensaver.html">screensaver</a> after inactivity, screensaver theme and a preview.</li>
+<li><strong>Shell services</strong>: weather location, power profile, <strong>Shader effects</strong>, the <a href="/guide/lock-screen.html#choosing-the-input-monitor">lock screen's input display</a>, lock after inactivity, <a href="/guide/screensaver.html">screensaver</a> after inactivity, screensaver theme and a preview. <strong>Shader effects</strong> off replaces the ink shaders of the wallpaper transition and the startup splash with a plain fade, for slower GPUs.</li>
+<li><strong><a href="/guide/using.html#game-mode">Game mode</a></strong>: automatic detection, the Hyprland part and the notification hold.</li>
 <li><strong>System diagnostics</strong>: a snapshot of the session and the Vellum backend, including failed user services and the state of every backend module, with a report you can copy.</li>
 <li><strong>External tools</strong>: open the NetworkManager connection editor or the Hyprland configuration folder.</li>
 <li><strong>Maintenance</strong>: <strong>Reset Hyprland settings</strong> drops every override the Settings app made.</li>
@@ -172,51 +182,71 @@
 <pre><code class="language-text">~/.config/hypr/vellum_display.lua   hl.monitor() per configured display
 ~/.config/hypr/vellum_tuning.lua    hl.config() for gaps, decoration, input
 </code></pre>
-<p>The setup appends both to the <code>require</code> list in <code>hyprland.lua</code>, after your own modules, so their values win. Deleting the JSON store, or <strong>Reset Hyprland settings</strong> on the System page, drops every override and falls back to your configuration.</p>
+<p>The installer appends both to the <code>require</code> list in <code>hyprland.lua</code>, after your own modules, so their values win. Deleting the JSON store, or <strong>Reset Hyprland settings</strong> on the System page, drops every override and falls back to your configuration.</p>
 <h2 id="state-files">State files<a class="anchor" href="#state-files" title="Link to this section">#</a></h2>
-<p>Small state files live in the Vellum directory, <code>~/.config/quickshell/vellum_shell/</code>:</p>
+<p>Shell preferences live in one <code>settings.json</code> in the Vellum directory, <code>~/.config/quickshell/vellum_shell/</code>. The Settings window writes it and the shell watches it, so a hand edit applies live. A missing key falls back to its default; deleting the file resets every preference.</p>
+<pre><code class="language-json">{
+  &quot;version&quot;: 1,
+  &quot;weather&quot;: { &quot;location&quot;: &quot;Budapest&quot; },
+  &quot;lockScreen&quot;: { &quot;monitor&quot;: &quot;HDMI-A-1&quot;, &quot;idleMinutes&quot;: 0 },
+  &quot;screensaver&quot;: { &quot;idleMinutes&quot;: 5, &quot;theme&quot;: &quot;shapes&quot; },
+  &quot;effects&quot;: { &quot;shaders&quot;: true },
+  &quot;wallpaper&quot;: { &quot;live&quot;: &quot;silk&quot; },
+  &quot;media&quot;: { &quot;ignoredPlayers&quot;: [&quot;Mozilla zen&quot;] },
+  &quot;bar&quot;: { &quot;left&quot;: [], &quot;center&quot;: [], &quot;right&quot;: [], &quot;hidden&quot;: [] }
+}
+</code></pre>
 <div class="table-wrap"><table>
 <thead>
 <tr>
-<th>File</th>
+<th>Key</th>
 <th>Purpose</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><code>current-theme</code></td>
-<td>Active theme slug</td>
-</tr>
-<tr>
-<td><code>current-wallpaper</code></td>
-<td>Absolute path to the active wallpaper</td>
-</tr>
-<tr>
-<td><code>current-weather-location</code></td>
+<td><code>weather.location</code></td>
 <td>Location passed to Open-Meteo geocoding</td>
 </tr>
 <tr>
-<td><code>lockscreen-monitor</code></td>
+<td><code>lockScreen.monitor</code></td>
 <td>Preferred monitor for the password field</td>
 </tr>
 <tr>
-<td><code>lock-idle-minutes</code></td>
+<td><code>lockScreen.idleMinutes</code></td>
 <td>Minutes of inactivity before the screen locks; <code>0</code> or missing means never</td>
 </tr>
 <tr>
-<td><code>screensaver-idle-minutes</code></td>
+<td><code>screensaver.idleMinutes</code></td>
 <td>Minutes of inactivity before the screensaver starts; <code>0</code> or missing means never</td>
 </tr>
 <tr>
-<td><code>screensaver-theme</code></td>
+<td><code>screensaver.theme</code></td>
 <td>Screensaver scene: <code>shapes</code> (default), <code>auto</code>, or a scene name</td>
 </tr>
 <tr>
-<td><code>bar-layout.json</code></td>
+<td><code>effects.shaders</code></td>
+<td><code>false</code> replaces the ink shaders of wallpaper changes and the splash with a plain fade</td>
+</tr>
+<tr>
+<td><code>wallpaper.live</code></td>
+<td>The <a href="/guide/appearance.html#live-wallpapers">live wallpaper</a>, if one is picked</td>
+</tr>
+<tr>
+<td><code>media.ignoredPlayers</code></td>
+<td>Media players hidden everywhere in the shell, matched by name or bus name</td>
+</tr>
+<tr>
+<td><code>gameMode</code></td>
+<td>Game mode switches; a <code>windowClasses</code> regular expression replaces the default game list</td>
+</tr>
+<tr>
+<td><code>bar</code></td>
 <td>Top bar module zones and order</td>
 </tr>
 </tbody>
 </table></div>
+<p>The theme and the wallpaper keep their own files, <code>current-theme</code> and <code>current-wallpaper</code>, because the daemon commits them as part of a theme transaction. Older versions kept each preference in its own file; the shell moves them into <code>settings.json</code> on start and removes them.</p>
 <p>Elsewhere:</p>
 <div class="table-wrap"><table>
 <thead>
@@ -239,6 +269,10 @@
 <td>Hyprland overrides made in Settings</td>
 </tr>
 <tr>
+<td><code>~/.cache/vellum-shell/</code></td>
+<td>Installer logs</td>
+</tr>
+<tr>
 <td><code>/var/lib/vellum-greeter/</code></td>
 <td>What the login screen needs, see <a href="/guide/lock-screen.html#login-screen-greetd">Lock and login screen</a></td>
 </tr>
@@ -248,7 +282,7 @@
 <p>The weather card uses Open-Meteo through the backend. The location is chosen in this order:</p>
 <ol>
 <li>the <code>WEATHER_LOCATION</code> environment variable;</li>
-<li><code>current-weather-location</code>, which the System page writes;</li>
+<li><code>weather.location</code> in <code>settings.json</code>, which the System page writes;</li>
 <li><code>Budapest</code>.</li>
 </ol>
 <p>Set <code>WEATHER_COORDS=latitude,longitude</code> to skip geocoding entirely.</p>
@@ -301,7 +335,7 @@
                 <svg class="logo" viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 3.1C3.1 2.7 4.5 3.2 5.2 4.9L8.1 11.2 6.8 14.3C6.4 14.1 6.1 13.7 5.8 13L2.4 5.2C2.1 4.4 1.8 3.7 1.5 3.1ZM7.7 14.3C8.1 11.3 9.2 7.5 10.8 4.7 11.8 3 13.1 2.1 14.6 1.7 13.6 3.4 12.9 5.2 12.1 7.2L9.8 12.7C9.4 13.7 8.7 14.2 7.7 14.3Z"/></svg>
                 <div>
                     <p class="footer-title">Vellum Shell</p>
-                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/9a1defc67007cc826f438c75d4c874c232f56849"><code>9a1defc</code></a> on main.</p>
+                    <p class="footer-meta">Palettes built from <a href="https://github.com/cucu0628/vellum_shell/commit/d65ee20743c51d26622c2f18296118fdd6d14731"><code>d65ee20</code></a> on main.</p>
                 </div>
             </div>
             <nav class="footer-links" aria-label="Footer">
@@ -310,7 +344,7 @@
                 <a href="https://github.com/cucu0628/vellum_shell">Source</a>
                 <a href="https://github.com/cucu0628/vellum_shell/issues">Issues</a>
             </nav>
-            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up.</p>
+            <p class="footer-credits">Every screenshot and video shows the real shell. Wallpapers are public-domain paintings by Frederic Edwin Church, Johan Christian Dahl, Ivan Aivazovsky, Arnold Böcklin, Thomas Cole, Caspar David Friedrich, Albert Bierstadt, Fitz Henry Lane and John Atkinson Grimshaw. The music player is <a href="https://github.com/cucu0628/Hibiki">Hibiki</a>; the notifications are made up. Set in <a href="https://github.com/anomalyco/openmono">OpenMono</a> and Cormorant Garamond, both under the SIL Open Font License.</p>
         </div>
     </footer>
 </body>
