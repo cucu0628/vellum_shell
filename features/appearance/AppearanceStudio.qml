@@ -129,7 +129,7 @@ PanelWindow {
         event.accepted = true
     }
 
-    visible: opened || stage.opacity > 0
+    visible: opened || stage.opacity > 0 || revealEffect.opacity > 0
     color: "transparent"
     anchors { top: true; bottom: true; left: true; right: true }
     margins.top: barHeight
@@ -239,7 +239,8 @@ PanelWindow {
         // Visszavaltaskor a fuggo kep marad kijelolve, nem az aktualis.
         preferredPath: studio.pendingWallpaper ? studio.pendingWallpaper.path : ""
         instantScreen: studio.revealUsable ? studio.screen : null
-        confirmDelay: studio.revealUsable ? studio.revealDuration : 320
+        // Kicsit a legyezo utan: a bezaras mar a kesz kepkockat talalja.
+        confirmDelay: studio.revealUsable ? studio.revealDuration + 60 : 320
         onConfirmingIndexChanged: if (confirmingIndex >= 0) studio.startReveal()
         onCloseRequested: studio.close()
     }
@@ -252,7 +253,8 @@ PanelWindow {
         active: studio.opened && studio.themeMode
         pendingWallpaper: studio.pendingWallpaper
         instantScreen: studio.revealUsable ? studio.screen : null
-        confirmDelay: studio.revealUsable ? studio.revealDuration : 320
+        // Kicsit a legyezo utan: a bezaras mar a kesz kepkockat talalja.
+        confirmDelay: studio.revealUsable ? studio.revealDuration + 60 : 320
         onConfirmingIndexChanged: if (confirmingIndex >= 0) studio.startReveal()
         onCloseRequested: studio.close()
     }
@@ -304,7 +306,12 @@ PanelWindow {
 
         anchors.fill: parent
         opacity: studio.opened ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        // A legyezo utan nem halvanyul: a felette allo kesz kep takarja, es ha
+        // egyutt halvanyulnanak, a valaszto egy pillanatra atlatszana rajta.
+        Behavior on opacity {
+            enabled: !studio.revealing
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
 
         // A bar moge is kinyulik, hogy a vagas pontosan a hatterkep-ablake
         // legyen (az a teljes kijelzot fedi); a felso savot az ablak levagja.
@@ -693,7 +700,12 @@ PanelWindow {
         y: -studio.barHeight
         width: studio.width
         height: studio.height + studio.barHeight
-        opacity: stage.opacity
+        // Egyedul halvanyul el: a vegso kepkocka pixelre a hatterkep-ablake,
+        // igy alatta csak az asztal ablakai usznak be.
+        opacity: studio.opened ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        // Elhalvanyulva vege: a kovetkezo nyitas ismet a szokasos atusztatassal jon.
+        onOpacityChanged: if (opacity === 0 && !studio.opened) studio.revealProgress = 0
         visible: studio.revealing
         fragmentShader: studio.wallpaperController && studio.wallpaperController.shadersEnabled
             ? Qt.resolvedUrl("../../core/shaders/wallpaper-fan.frag.qsb") : ""
