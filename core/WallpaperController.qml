@@ -107,7 +107,7 @@ Item {
 
     // Az atmenet hossza (ms). A ThemeStore szinatmenete ennel kicsit rovidebb,
     // igy dinamikus temanal a felulet a kep terulese alatt er at.
-    property int transitionDuration: 1100
+    property int transitionDuration: 1300
 
     Instantiator {
         id: windows
@@ -123,7 +123,7 @@ Item {
             // Ket kepreteg, szerepcserevel: az "elol" levo latszik, a masikba
             // toltodik a kovetkezo kep. Amig az uj nem all, a regi marad, igy a
             // valtas sosem fekete villanason at tortenik. Amikor all, a
-            // tus-shader atuszik ra, utana a szerepek megcserelodnek --
+            // legyezo-shader kinyitja rajta, utana a szerepek megcserelodnek --
             // forras-masolas nelkul, ami ujratoltest (es villanast) okozna.
             property bool frontIsA: true
             readonly property Image frontImage: frontIsA ? layerA : layerB
@@ -171,7 +171,7 @@ Item {
                 seed = Math.random() * 100
                 progress = 0
                 transitioning = true
-                inkAnimation.restart()
+                fanAnimation.restart()
             }
 
             function finish() {
@@ -214,12 +214,12 @@ Item {
             // shader nem toltheto vagy ki van kapcsolva), ott sima keresztusztatassal.
             function layerOpacity(layer, front) {
                 if (layer.status !== Image.Ready) return 0
-                if (front || inkEffect.usable) return 1
+                if (front || fanEffect.usable) return 1
                 return progress
             }
 
             function imageAspect(layer) {
-                return layer.implicitHeight > 0 ? layer.implicitWidth / layer.implicitHeight : inkEffect.aspect
+                return layer.implicitHeight > 0 ? layer.implicitWidth / layer.implicitHeight : fanEffect.aspect
             }
 
             function layerStatusChanged(layer, front) {
@@ -267,8 +267,10 @@ Item {
                 onStatusChanged: wallpaperWindow.layerStatusChanged(layerB, front)
             }
 
+            // Az uj kep a valaszto legyezojekent nyilik ki, ugyanabbol a lenti
+            // csapbol: a valaszto bezarasa utan a valasztas igy folytatodik.
             ShaderEffect {
-                id: inkEffect
+                id: fanEffect
 
                 readonly property bool usable: controller.shadersEnabled && status !== ShaderEffect.Error
                 property var fromTexture: wallpaperWindow.frontImage
@@ -276,9 +278,10 @@ Item {
                 readonly property real progress: wallpaperWindow.progress
                 readonly property real aspect: width / Math.max(1, height)
                 readonly property real seed: wallpaperWindow.seed
-                // A folt a kepernyo kozepe kore, enyhen lefele tolva indul: igy
-                // a felso sav (a bar mogott) ter at utoljara.
-                readonly property point origin: Qt.point(0.5, 0.56)
+                // A csap a valaszto csapjanak helyen: lent kozepen, 56 px-re az
+                // aljatol (AppearanceStudio `fanPivotY`).
+                readonly property point origin: Qt.point(0.5, 1 - 56 / Math.max(1, height))
+                readonly property real texel: 1 / Math.max(1, height)
                 readonly property real fromAspect: wallpaperWindow.imageAspect(wallpaperWindow.frontImage)
                 readonly property real toAspect: wallpaperWindow.imageAspect(wallpaperWindow.backImage)
 
@@ -286,11 +289,11 @@ Item {
                 z: 2
                 visible: wallpaperWindow.transitioning && usable
                 // Kikapcsolva a shadert be sem toltjuk.
-                fragmentShader: controller.shadersEnabled ? Qt.resolvedUrl("shaders/wallpaper-ink.frag.qsb") : ""
+                fragmentShader: controller.shadersEnabled ? Qt.resolvedUrl("shaders/wallpaper-fan.frag.qsb") : ""
             }
 
             NumberAnimation {
-                id: inkAnimation
+                id: fanAnimation
                 target: wallpaperWindow
                 property: "progress"
                 from: 0

@@ -642,12 +642,12 @@ any other way restores the palette you started with.
 
 Neither change cuts over in one frame. The shell palette eases to the new
 colours over 700 ms (`ThemeStore.transitionDuration`), and a new wallpaper
-spreads over the old one like an ink drop on paper: an irregular, fibrous edge
-grows from just below the centre of each monitor, leaves a briefly darker wet
-rim, and the incoming image settles from a slight zoom over 1.1 s
-(`WallpaperController.transitionDuration`). With the dynamic theme both run
-together, so the bar recolours while the picture is still spreading. The
-wallpaper effect is `core/shaders/wallpaper-ink.frag`, built by
+opens over the old one like the picker's fan: from the same pivot at the bottom
+centre of each monitor, twelve blades swing open from the left and grow
+outward, each carrying a rotated slice of the new image that only lines up once
+it reaches its place, over 1.3 s (`WallpaperController.transitionDuration`).
+With the dynamic theme both run together, so the bar recolours while the fan is
+still opening. The wallpaper effect is `core/shaders/wallpaper-fan.frag`, built by
 `scripts/build-shaders` like the screensaver scenes; if it cannot load, the
 wallpaper falls back to a plain crossfade, which `effects.shaders: false` in
 `settings.json` also selects. External applications (GTK, kitty, Zen) still

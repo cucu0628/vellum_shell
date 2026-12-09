@@ -125,7 +125,7 @@ vellum_shell/
 │   ├── ThemeStore.qml                # Paletta betöltése, frissítése és színátmenete
 │   ├── VpnController.qml             # ProtonVPN állapot a backend `vpn` topicjából
 │   ├── WallpaperController.qml       # Háttérkép állapot, monitorablakok és tus-átmenet
-│   ├── shaders/                      # wallpaper-ink.frag és a lefordított .qsb
+│   ├── shaders/                      # wallpaper-fan.frag (legyező-átmenet) és a .qsb
 │   ├── WeatherController.qml         # Időjárásállapot a backend `weather` topicjából
 │   └── WorkspaceController.qml       # Hyprland workspace állapot
 ├── features/                         # Önálló shell funkciók
