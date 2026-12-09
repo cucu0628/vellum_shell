@@ -26,6 +26,8 @@ Item {
     property bool applying: false
     property bool loaded: false
     property int loadGeneration: 0
+    // Ha meg van adva, betolteskor ez lesz kijelolve az aktualis helyett.
+    property string preferredPath: ""
 
     readonly property var visibleItems: filterItems(items, query)
     readonly property var currentEntry: visibleItems.length > 0
@@ -80,9 +82,12 @@ Item {
         var list = liveItems().concat(images)
         var current = wallpaperController ? wallpaperController.currentWallpaper : ""
         var index = 0
+        var preferred = -1
         for (var i = 0; i < list.length; i++) {
             if (isCurrent(list[i]) || (current === "" && list[i].current)) index = i
+            if (preferredPath !== "" && list[i].path === preferredPath) preferred = i
         }
+        if (preferred >= 0) index = preferred
         items = list
         currentIndex = index
     }

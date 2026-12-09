@@ -32,7 +32,16 @@ Item {
     // Melyik kepre fut eppen szamolas: ugyanarra nem inditunk masodikat.
     property string dynamicPending: ""
     property int dynamicGeneration: 0
-    readonly property string currentWallpaper: wallpaperController ? wallpaperController.currentWallpaper : ""
+    // A hatterkep-nezetben kijelolt, de meg nem alkalmazott kep (vagy elo
+    // jelenet). Enterre a temaval egyutt all be; a dinamikus tema elonezete
+    // mar ebbol szamol.
+    property var pendingWallpaper: null
+    readonly property string pendingImage: pendingWallpaper && pendingWallpaper.kind !== "live"
+        ? pendingWallpaper.path : ""
+    // Amibol a dinamikus paletta szamol: a fuggo kep, kulonben az aktualis.
+    readonly property string currentWallpaper: pendingImage !== ""
+        ? pendingImage
+        : (wallpaperController ? wallpaperController.currentWallpaper : "")
     readonly property bool dynamicFresh: !!dynamicColors && dynamicWallpaper === currentWallpaper
     // A dinamikus bejegyzes a friss szinekkel, a lista bejegyzeseivel azonos alakban.
     readonly property var dynamicSummary: dynamicFresh ? summaryFromColors(dynamicColors) : null
@@ -192,27 +201,58 @@ Item {
 
     // A tema rakerul mindenre (GTK, kitty, btop, ikonok, Zen, greeter...). Az
     // elonezet a helyen marad, amig a backend ki nem tolja az igazi palettat,
-    // igy a shell nem villan.
+    // igy a shell nem villan. Ha a hatterkep-nezetbol fuggo kep jott at, az
+    // ugyanabban a hivasban all be (`theme apply` + `wallpaper`).
     function pick() {
         var entry = currentEntry
         if (!entry || confirmingIndex >= 0) return
-        if (isCurrent(entry)) {
+        var pending = pendingWallpaper
+        var image = pendingImage
+        var themeChanges = !isCurrent(entry)
+        if (!themeChanges && !pending) {
             closeRequested()
             return
         }
 
         committed = true
-        applying = true
         confirmingIndex = currentIndex
 
-        backend.call("theme", "apply", { slug: entry.slug }, (result, error) => {
-            controller.applying = false
-            if (!error) return
-            // Bezarva mar nincs hova kiirni a hibat, ezert legalabb ne hagyjuk
-            // az asztalt hazug allapotban: vissza az eredetire.
-            console.warn("Appearance: a tema nem alkalmazhato:", error.message)
-            controller.restoreOriginal()
-        })
+        var previous = wallpaperController ? wallpaperController.currentWallpaper : ""
+        var previousLive = wallpaperController ? wallpaperController.liveScene : ""
+        if (pending && wallpaperController) {
+            wallpaperController.setLiveScene(pending.kind === "live" ? pending.id : "")
+            if (image !== "") wallpaperController.setCurrentWallpaper(image)
+        }
+
+        var method = ""
+        var params = {}
+        if (themeChanges || (image !== "" && entry.kind === "dynamic")) {
+            method = "apply"
+            params = { slug: entry.slug }
+            if (image !== "") params.wallpaper = image
+        } else if (image !== "") {
+            method = "setWallpaper"
+            params = { path: image }
+        }
+        // A tema nem valtozik, es a paletta sem szamolodik ujra: az elonezet
+        // ugyanaz, mint az eredeti, nincs mire varni.
+        if (!themeChanges && (entry.kind !== "dynamic" || image === "")) restoreOriginal()
+
+        if (method !== "") {
+            applying = true
+            backend.call("theme", method, params, (result, error) => {
+                controller.applying = false
+                if (!error) return
+                // Bezarva mar nincs hova kiirni a hibat, ezert legalabb ne
+                // hagyjuk az asztalt hazug allapotban: vissza az eredetire.
+                console.warn("Appearance: a tema nem alkalmazhato:", error.message)
+                controller.restoreOriginal()
+                if (controller.wallpaperController && pending) {
+                    controller.wallpaperController.setLiveScene(previousLive)
+                    if (previous !== "") controller.wallpaperController.setCurrentWallpaper(previous)
+                }
+            })
+        }
 
         confirmTimer.restart()
     }

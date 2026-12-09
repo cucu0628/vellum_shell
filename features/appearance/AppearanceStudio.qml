@@ -55,9 +55,14 @@ PanelWindow {
         if (wallpaperController.liveScene !== "") return "live:" + wallpaperController.liveScene
         return wallpaperController.currentWallpaper
     }
+    // A hatterkep-nezetben kijelolt, de Enterrel meg nem alkalmazott kep,
+    // amikor a temanezetre valtottunk. Temavalasztaskor vele egyutt all be;
+    // barmilyen mas bezaras eldobja.
+    property var pendingWallpaper: null
+
     readonly property string backdropTarget: !themeMode && wallpaperPicker.currentEntry
         ? wallpaperPicker.currentEntry.path
-        : activeWallpaper
+        : (pendingWallpaper ? pendingWallpaper.path : activeWallpaper)
 
     // A LazyPopup ezt nezi: amig igaz, nem bontja le a feluletet, tehat az
     // alkalmazas callbackje meg letezo controllert talal.
@@ -77,6 +82,12 @@ PanelWindow {
     function switchMode() {
         if (picker.confirmingIndex >= 0) return
         searchVisible = false
+        // A hatterkep-nezetben kijelolt, de meg nem alkalmazott kep a
+        // temanezetben fuggoben marad: ott latszik, es a temaval egyutt all be.
+        if (!themeMode) {
+            var entry = wallpaperPicker.currentEntry
+            pendingWallpaper = entry && !wallpaperPicker.isCurrent(entry) ? entry : null
+        }
         modeRequested(themeMode ? "wallpaper" : "theme")
     }
 
@@ -132,6 +143,7 @@ PanelWindow {
 
     onOpenedChanged: {
         if (opened) {
+            pendingWallpaper = null
             searchVisible = false
             searchField.text = ""
             focusTimer.restart()
@@ -191,12 +203,16 @@ PanelWindow {
         if (!entry) return { title: "", subtitle: "" }
         if (!themeMode) return wallpaperLabel(entry)
 
-        var wall = wallpaperLabel(activeWallpaperEntry())
-        var on = wall.subtitle !== "" && wallpaperController && wallpaperController.liveScene === ""
-            ? wall.title + "  ·  " + wall.subtitle
-            : wall.title
+        var wallEntry = pendingWallpaper || activeWallpaperEntry()
+        var wall = wallpaperLabel(wallEntry)
+        var live = !!wallEntry && wallEntry.kind === "live"
+        var on = !live && wall.subtitle !== "" ? wall.title + "  ·  " + wall.subtitle : wall.title
+        if (entry.kind === "dynamic" && !live && wall.title !== "")
+            return { title: entry.name, subtitle: qsTr("Derived from %1").arg(wall.title) }
         if (entry.kind === "dynamic")
-            return { title: entry.name, subtitle: on !== "" ? qsTr("Derived from %1").arg(wall.title) : qsTr("Derived from the wallpaper") }
+            return { title: entry.name, subtitle: qsTr("Derived from the wallpaper") }
+        if (pendingWallpaper && on !== "")
+            return { title: entry.name, subtitle: qsTr("With %1").arg(on) }
         return { title: entry.name, subtitle: on }
     }
 
@@ -218,6 +234,8 @@ PanelWindow {
         theme: studio.theme
         wallpaperController: studio.wallpaperController
         active: studio.opened && !studio.themeMode
+        // Visszavaltaskor a fuggo kep marad kijelolve, nem az aktualis.
+        preferredPath: studio.pendingWallpaper ? studio.pendingWallpaper.path : ""
         onCloseRequested: studio.close()
     }
 
@@ -227,6 +245,7 @@ PanelWindow {
         theme: studio.theme
         wallpaperController: studio.wallpaperController
         active: studio.opened && studio.themeMode
+        pendingWallpaper: studio.pendingWallpaper
         onCloseRequested: studio.close()
     }
 
@@ -534,7 +553,9 @@ PanelWindow {
 
                 Repeater {
                     model: {
-                        var enter = studio.picker.isCurrent(studio.picker.currentEntry) ? qsTr("In use") : qsTr("Apply")
+                        var unchanged = studio.picker.isCurrent(studio.picker.currentEntry)
+                            && !(studio.themeMode && studio.pendingWallpaper)
+                        var enter = unchanged ? qsTr("In use") : qsTr("Apply")
                         var groups = [{ keys: ["Enter"], label: enter }]
                         if (!studio.themeMode) groups.push({ keys: ["/"], label: qsTr("Search") })
                         groups.push({ keys: ["←", "→"], label: "" })
@@ -558,7 +579,6 @@ PanelWindow {
 
                                 required property string modelData
 
-                                anchors.verticalCenter: parent.verticalCenter
                                 width: Math.max(34, capLabel.implicitWidth + 14)
                                 height: 22
                                 radius: 3
@@ -578,7 +598,10 @@ PanelWindow {
                         }
 
                         Text {
-                            anchors.verticalCenter: parent.verticalCenter
+                            // A sor ujraepulesekor a szulo meg null: anchor helyett
+                            // a sapka magassagaval igazit.
+                            height: 22
+                            verticalAlignment: Text.AlignVCenter
                             visible: text !== ""
                             text: hint.modelData.label
                             color: studio.fg
