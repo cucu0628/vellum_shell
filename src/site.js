@@ -639,30 +639,12 @@
         update();
     }
 
-    // -- The session around the page: bar clock, lock field ---------------------
+    // -- The lock field ---------------------------------------------------------
 
     function initSession() {
         if (!document.body.classList.contains('page-home')) return;
 
-        // The bar's clock: weekday and time, in the visitor's own locale.
-        var inner = $('.topbar-inner');
-        if (inner) {
-            var clock = el('span', 'bar-clock');
-            clock.setAttribute('aria-hidden', 'true');
-            clock.appendChild(el('i'));
-            var time = el('span');
-            clock.appendChild(time);
-            inner.insertBefore(clock, $('.topbar-actions', inner));
-            var tick = function () {
-                var now = new Date();
-                time.textContent = now.toLocaleDateString('en-GB', { weekday: 'long' }) + ' '
-                    + now.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-                setTimeout(tick, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()));
-            };
-            tick();
-        }
-
-        // The lock screen's field holds the clone command; the arrow copies it.
+        // The lock screen's field holds the install command; the arrow copies it.
         var go = $('.lock-go');
         var command = $('.lock-command');
         var hint = $('.lock-hint-text');
@@ -670,7 +652,7 @@
             go.addEventListener('click', function () {
                 if (!navigator.clipboard) return;
                 navigator.clipboard.writeText(command.textContent).then(function () {
-                    hint.textContent = 'Copied. Then run ./setup.sh';
+                    hint.textContent = 'Copied. Paste it in a terminal';
                     setTimeout(function () { hint.textContent = '↵ copies'; }, 2400);
                 }, function () {});
             });
