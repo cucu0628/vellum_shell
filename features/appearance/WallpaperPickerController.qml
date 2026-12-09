@@ -26,6 +26,11 @@ Item {
     property bool applying: false
     property bool loaded: false
     property int loadGeneration: 0
+    // A kijelzo, amelyen a studio maga jatssza le a valtast: ott a hatterkep
+    // atmenet nelkul cserel. Null, ha a studio nem animal (nincs shader).
+    property var instantScreen: null
+    // A megerosites es a bezaras kozti ido; a studio a sajat animaciojahoz igazitja.
+    property int confirmDelay: 320
     // Ha meg van adva, betolteskor ez lesz kijelolve az aktualis helyett.
     property string preferredPath: ""
 
@@ -154,7 +159,7 @@ Item {
         applying = true
 
         var previous = wallpaperController ? wallpaperController.currentWallpaper : ""
-        if (wallpaperController) wallpaperController.setCurrentWallpaper(entry.path)
+        if (wallpaperController) wallpaperController.setCurrentWallpaper(entry.path, instantScreen)
 
         var dynamic = !!theme && theme.slug === dynamicSlug
         var method = dynamic ? "apply" : "setWallpaper"
@@ -174,7 +179,7 @@ Item {
 
     Timer {
         id: confirmTimer
-        interval: 320
+        interval: controller.confirmDelay
         onTriggered: controller.closeRequested()
     }
 }

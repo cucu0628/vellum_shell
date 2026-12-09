@@ -78,8 +78,25 @@ Item {
 
     Component.onCompleted: if (backend) backend.subscribe("theme")
 
-    function setCurrentWallpaper(path) {
-        if (path && path !== "") currentWallpaper = path
+    // `instantOn`: ezen a kijelzon atmenet nelkul cserel. Az Appearance Studio
+    // a sajat legyezojevel mutatja meg a valtast; alatta a hatterkep csendben
+    // all at, hogy bezaraskor mar ugyanaz a kep legyen ott.
+    function setCurrentWallpaper(path, instantOn) {
+        if (!path || path === "") return
+        if (instantOn) {
+            instantScreen = instantOn
+            instantReset.restart()
+        }
+        currentWallpaper = path
+    }
+
+    property var instantScreen: null
+
+    // Ha a kep nem toltodik be, a kovetkezo, kulso valtas mar animaljon.
+    Timer {
+        id: instantReset
+        interval: 4000
+        onTriggered: controller.instantScreen = null
     }
 
     function source(path) {
@@ -136,7 +153,6 @@ Item {
             property string pendingSource: ""
             property bool transitioning: false
             property real progress: 0
-            property real seed: 0
 
             readonly property size textureSize: Qt.size(
                 width * wallpaperWindow.screen.devicePixelRatio,
@@ -168,7 +184,6 @@ Item {
             }
 
             function begin() {
-                seed = Math.random() * 100
                 progress = 0
                 transitioning = true
                 fanAnimation.restart()
@@ -224,8 +239,19 @@ Item {
 
             function layerStatusChanged(layer, front) {
                 if (front || transitioning) return
-                if (layer.status === Image.Ready) begin()
-                else if (layer.status === Image.Error) abandon()
+                if (layer.status === Image.Ready) {
+                    // Nev szerint: a studio es az ablak kepernyo-objektuma nem
+                    // feltetlenul ugyanaz a peldany.
+                    if (controller.instantScreen && wallpaperWindow.modelData
+                            && controller.instantScreen.name === wallpaperWindow.modelData.name) {
+                        controller.instantScreen = null
+                        finish()
+                    } else {
+                        begin()
+                    }
+                } else if (layer.status === Image.Error) {
+                    abandon()
+                }
             }
 
             Image {
@@ -277,11 +303,14 @@ Item {
                 property var toTexture: wallpaperWindow.backImage
                 readonly property real progress: wallpaperWindow.progress
                 readonly property real aspect: width / Math.max(1, height)
-                readonly property real seed: wallpaperWindow.seed
                 // A csap a valaszto csapjanak helyen: lent kozepen, 56 px-re az
                 // aljatol (AppearanceStudio `fanPivotY`).
                 readonly property point origin: Qt.point(0.5, 1 - 56 / Math.max(1, height))
                 readonly property real texel: 1 / Math.max(1, height)
+                // Kulso valtasnal a legyezo a semmibol no ki, es a kep nem sotetul
+                // (a sotetitest a fole tett reteg adja).
+                readonly property real startLength: 0
+                readonly property real toShade: 0
                 readonly property real fromAspect: wallpaperWindow.imageAspect(wallpaperWindow.frontImage)
                 readonly property real toAspect: wallpaperWindow.imageAspect(wallpaperWindow.backImage)
 

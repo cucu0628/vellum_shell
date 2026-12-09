@@ -143,6 +143,8 @@ PanelWindow {
 
     onOpenedChanged: {
         if (opened) {
+            revealAnimation.stop()
+            revealProgress = 0
             pendingWallpaper = null
             searchVisible = false
             searchField.text = ""
@@ -236,6 +238,9 @@ PanelWindow {
         active: studio.opened && !studio.themeMode
         // Visszavaltaskor a fuggo kep marad kijelolve, nem az aktualis.
         preferredPath: studio.pendingWallpaper ? studio.pendingWallpaper.path : ""
+        instantScreen: studio.revealUsable ? studio.screen : null
+        confirmDelay: studio.revealUsable ? studio.revealDuration : 320
+        onConfirmingIndexChanged: if (confirmingIndex >= 0) studio.startReveal()
         onCloseRequested: studio.close()
     }
 
@@ -246,6 +251,9 @@ PanelWindow {
         wallpaperController: studio.wallpaperController
         active: studio.opened && studio.themeMode
         pendingWallpaper: studio.pendingWallpaper
+        instantScreen: studio.revealUsable ? studio.screen : null
+        confirmDelay: studio.revealUsable ? studio.revealDuration : 320
+        onConfirmingIndexChanged: if (confirmingIndex >= 0) studio.startReveal()
         onCloseRequested: studio.close()
     }
 
@@ -254,6 +262,31 @@ PanelWindow {
     FontLoader {
         id: serifFont
         source: Qt.resolvedUrl("../../assets/fonts/CormorantGaramond-Italic.ttf")
+    }
+
+    // Megerositeskor a kijelolt, fuggolegesen allo lapbol nyilik ki az uj
+    // hatterkep, ugyanazzal a legyezo-shaderrel, amit a hatterkep-ablak hasznal.
+    // A vegen a studio pixelre ugyanazt mutatja, mint alatta a hatterkep-ablak
+    // (ami ezen a kijelzon atmenet nelkul cserel), igy a bezaras nem ugrik.
+    readonly property int revealDuration: 1000
+    property real revealProgress: 0
+    readonly property bool revealing: revealProgress > 0
+    readonly property bool revealUsable: !!wallpaperController && wallpaperController.shadersEnabled
+        && revealEffect.status !== ShaderEffect.Error
+
+    function startReveal() {
+        if (!revealUsable) return
+        revealAnimation.restart()
+    }
+
+    NumberAnimation {
+        id: revealAnimation
+        target: studio
+        property: "revealProgress"
+        from: 0.001
+        to: 1
+        duration: studio.revealDuration
+        easing.type: Easing.InOutSine
     }
 
     NumberAnimation {
@@ -273,11 +306,19 @@ PanelWindow {
         opacity: studio.opened ? 1 : 0
         Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
+        // A bar moge is kinyulik, hogy a vagas pontosan a hatterkep-ablake
+        // legyen (az a teljes kijelzot fedi); a felso savot az ablak levagja.
         StudioBackdrop {
-            anchors.fill: parent
+            id: backdrop
+
+            x: 0
+            y: -studio.barHeight
+            width: studio.width
+            height: studio.height + studio.barHeight
             target: studio.backdropTarget
             fallback: studio.bg
-            textureSize: studio.width > 0 && studio.height > 0 ? Qt.size(studio.width, studio.height) : Qt.size(0, 0)
+            textureSize: studio.width > 0 && studio.height > 0
+                ? Qt.size(studio.width, studio.height + studio.barHeight) : Qt.size(0, 0)
             liveComponent: studio.wallpaperController ? studio.wallpaperController.liveComponent : null
             imageSource: function (path) {
                 return studio.wallpaperController ? studio.wallpaperController.source(path) : path
@@ -613,5 +654,48 @@ PanelWindow {
                 }
             }
         }
+    }
+
+    ShaderEffectSource {
+        id: stageSnapshot
+        sourceItem: stage
+        sourceRect: Qt.rect(0, -studio.barHeight, studio.width, studio.height + studio.barHeight)
+        live: studio.revealing
+        hideSource: false
+        visible: false
+    }
+
+    ShaderEffectSource {
+        id: wallpaperSnapshot
+        sourceItem: backdrop
+        live: studio.revealing
+        hideSource: false
+        visible: false
+    }
+
+    ShaderEffect {
+        id: revealEffect
+
+        property var fromTexture: stageSnapshot
+        property var toTexture: wallpaperSnapshot
+        readonly property real progress: studio.revealProgress
+        readonly property real aspect: width / Math.max(1, height)
+        readonly property point origin: Qt.point(0.5, (studio.barHeight + studio.fanPivotY) / Math.max(1, height))
+        readonly property real fromAspect: aspect
+        readonly property real toAspect: aspect
+        readonly property real texel: 1 / Math.max(1, height)
+        // A kijelolt lap hossza a legyezoben (FanDeck: sugar + kihuzas).
+        readonly property real startLength: studio.fanRadius * 1.15 / Math.max(1, height)
+        // A hatterkep-ablak a kepre 10% feketet tesz (az elo jelenetre nem).
+        readonly property real toShade: studio.backdropTarget.indexOf("live:") === 0 ? 0 : 0.1
+
+        x: 0
+        y: -studio.barHeight
+        width: studio.width
+        height: studio.height + studio.barHeight
+        opacity: stage.opacity
+        visible: studio.revealing
+        fragmentShader: studio.wallpaperController && studio.wallpaperController.shadersEnabled
+            ? Qt.resolvedUrl("../../core/shaders/wallpaper-fan.frag.qsb") : ""
     }
 }

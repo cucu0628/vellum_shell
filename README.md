@@ -643,11 +643,14 @@ any other way restores the palette you started with.
 Neither change cuts over in one frame. The shell palette eases to the new
 colours over 700 ms (`ThemeStore.transitionDuration`), and a new wallpaper
 opens over the old one like the picker's fan: from the same pivot at the bottom
-centre of each monitor, twelve blades swing open from the left and grow
-outward, each carrying a rotated slice of the new image that only lines up once
-it reaches its place, over 1.3 s (`WallpaperController.transitionDuration`).
-With the dynamic theme both run together, so the bar recolours while the fan is
-still opening. The wallpaper effect is `core/shaders/wallpaper-fan.frag`, built by
+centre of each monitor, a single upright blade splits into seventeen that swing
+open to both sides and grow outward, each carrying a rotated slice of the new
+image that only lines up once it reaches its place, over 1.3 s
+(`WallpaperController.transitionDuration`). When you confirm in the picker, the
+fan opens inside the picker itself from the blade you chose (1 s), so the whole
+animation stays visible, and the wallpaper behind it on that monitor switches
+without a second transition. With the dynamic theme both run together, so the
+bar recolours while the fan is still opening. The wallpaper effect is `core/shaders/wallpaper-fan.frag`, built by
 `scripts/build-shaders` like the screensaver scenes; if it cannot load, the
 wallpaper falls back to a plain crossfade, which `effects.shaders: false` in
 `settings.json` also selects. External applications (GTK, kitty, Zen) still

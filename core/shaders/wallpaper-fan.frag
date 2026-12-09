@@ -2,11 +2,13 @@
 // Hatterkep-atmenet: az uj kep festekminta-legyezokent nyilik ki a regi folott,
 // ugyanabbol a csapbol, mint a valaszto legyezoje (lent kozepen).
 //
-// A lapok balrol, egymasra csukva indulnak, es egyutt nyilnak jobbra; kozben
-// a csaptol kifele is novekszenek. Minden lap a sajat, elforgatott szeletet
-// viszi az uj kepbol, igy nyitas kozben a szeletek nem illeszkednek -- csak a
-// helyukre erve allnak ossze egy keppe. A lapok kozti varratok es a legyezo
-// arnyeka a regi kepen a vegere eltunik, igy 1-nel pontosan az uj kep latszik.
+// Indulaskor egyetlen, fuggolegesen allo lap latszik -- a valasztoban ez a
+// kijelolt lap. Alatta a tobbi lap egymasra csukva fekszik, es a kozepsobol
+// ket iranyba, szimmetrikusan nyilnak szet, kozben a csaptol kifele novekszenek.
+// Minden lap a sajat szeletet viszi az uj kepbol, a vegleges helyehez kepest
+// elforgatva, igy a szeletek csak a helyukre erve allnak ossze egy keppe. A
+// varratok es a legyezo arnyeka a vegere eltunik: 1-nel pontosan az uj kep
+// latszik (`toShade`-del sotetitve).
 
 layout(location = 0) in vec2 qt_TexCoord0;
 layout(location = 0) out vec4 fragColor;
@@ -16,26 +18,35 @@ layout(std140, binding = 0) uniform buf {
     float qt_Opacity;
     float progress;
     float aspect;
-    float seed;
     // A csap helye uv-ben.
     vec2 origin;
     // A ket kep sajat aranya: az Image textura a teljes kep, a
-    // PreserveAspectCrop vagast itt kell elvegezni.
+    // PreserveAspectCrop vagast itt kell elvegezni. Mar kepernyo-aranyu
+    // texturanal (ShaderEffectSource) ez maga az `aspect`.
     float fromAspect;
     float toAspect;
     // Egy kepernyopixel a magassaghoz merten: az elek simitasahoz.
     float texel;
+    // A kozepso lap hossza indulaskor, a magassaghoz merten. A valaszto a
+    // kijelolt lap hosszat adja, hogy a ket legyezo egymasba erjen.
+    float startLength;
+    // Az uj kep vegso sotetitese (0 = valtozatlan).
+    float toShade;
 };
 
 layout(binding = 1) uniform sampler2D fromTexture;
 layout(binding = 2) uniform sampler2D toTexture;
 
-const int BLADES = 12;
+// Paratlan: a kozepso lap all fuggolegesen. A lapszelesseg (2 * SPAN / BLADES)
+// nagyjabol a valaszto lapjaival egyezik.
+const int BLADES = 17;
+const int CENTER = 8;
 // A legyezo fel-nyilasszoge: a vizszintesnel kicsit tobb, hogy a csap alatti
 // also sav is a lapok ala keruljon.
 const float SPAN = 1.92;
 const float SEAM_SHADOW = 0.018;
 const float FAN_SHADOW = 0.06;
+const float END_SHADOW = 0.025;
 
 // PreserveAspectCrop kozepre igazitva, plusz egy kozeppontos nagyitas.
 vec2 cover(vec2 uv, float imageAspect, float scale) {
@@ -55,9 +66,11 @@ void main() {
     vec2 scaleVec = vec2(aspect, 1.0);
     vec2 delta = (uv - origin) * scaleVec;
     float r = length(delta);
-    // 0 = felfele, pozitiv = jobbra.
+    // 0 = felfele, pozitiv = jobbra. A legyezo szimmetrikus, ezert a lapokat
+    // az elojel nelkuli szoggel keressuk.
     float theta = atan(delta.x, -delta.y);
-    float clamped = clamp(theta, -SPAN, SPAN);
+    float side = theta < 0.0 ? -1.0 : 1.0;
+    float at = min(abs(theta), SPAN);
 
     float maxR = 0.0;
     maxR = max(maxR, length((vec2(0.0, 0.0) - origin) * scaleVec));
@@ -65,41 +78,37 @@ void main() {
     maxR = max(maxR, length((vec2(0.0, 1.0) - origin) * scaleVec));
     maxR = max(maxR, length((vec2(1.0, 1.0) - origin) * scaleVec));
 
-    // Nyilas: a lapok bal elei az egymasra csukott allapotbol a vegleges
-    // helyukre. Noves: a lapok hossza a csaptol, ket harmadnal mar teljes.
+    // Nyilas: a lapok tengelye a kozeprol a vegleges helyere. Noves: a hossz
+    // a kezdo hosszrol a legtavolabbi sarokig, ket harmadnal mar teljes.
     float open = progress;
     float growT = clamp(progress * 1.5, 0.0, 1.0);
     float grow = 1.0 - pow(1.0 - growT, 3.0);
-    float bladeLength = grow * maxR * 1.02;
+    float bladeLength = mix(startLength, maxR * 1.02, grow);
     float width = 2.0 * SPAN / float(BLADES);
+    float halfWidth = width * 0.5;
     float step = width * open;
     float feather = texel * 1.5;
+    // A legyezo kulso ele ezen az oldalon.
+    float lead = float(CENTER) * step + halfWidth;
 
-    // A legfelso lap, amely a pixelt szogben fedi: a bal elek novekvoek, ezert
-    // ez a legnagyobb `i`, amelynek bal ele meg a pixel elott van.
-    int top = BLADES - 1;
-    if (step > 1e-5) top = min(BLADES - 1, int(floor((clamped + SPAN) / step)));
+    // A kozephez legkozelebbi (tehat legfelso) lap, amelynek kulso ele mar
+    // eleri a pixelt. A kozepso lap van felul, kifele egyre lejjebb.
+    int nearest = 0;
+    if (at > halfWidth) nearest = step > 1e-5 ? int(ceil((at - halfWidth) / step)) : CENTER + 1;
 
     int blade = -1;
     float coverage = 0.0;
-    float bladeLeft = 0.0;
-    for (int k = 0; k < 4; k++) {
-        int i = top - k;
-        if (i < 0) break;
-        float left = -SPAN + float(i) * step;
-        float right = left + width;
-        float axis = left + width * 0.5;
-        float along = r * cos(theta - axis);
-        // Csak a vezeto lap oldala szabad; a tobbiet a felettuk levo takarja,
-        // ott nem a regi kep fele kell simitani, csak kemenyen vagni.
-        if (i < BLADES - 1 && clamped > right) continue;
-        float sideRoom = i == BLADES - 1 ? r * (right - clamped) : 1.0;
-        float endRoom = bladeLength - along;
-        float alpha = smoothstep(-feather, feather, min(sideRoom, endRoom));
+    for (int k = 0; k < 3; k++) {
+        int m = nearest + k;
+        if (m > CENTER) break;
+        float axis = float(m) * step;
+        if (at < axis - halfWidth) break;
+        float along = r * cos(abs(theta) - axis);
+        float room = min(r * (lead - at), bladeLength - along);
+        float alpha = smoothstep(-feather, feather, room);
         if (alpha > 0.0) {
-            blade = i;
+            blade = m;
             coverage = alpha;
-            bladeLeft = left;
             break;
         }
     }
@@ -108,12 +117,16 @@ void main() {
     float settle = 1.0 - smoothstep(0.72, 1.0, progress);
     float appear = smoothstep(0.0, 0.06, progress);
 
-    // A legyezo arnyeka a regi kepen: a vezeto el es a lapvegek mogott.
-    float lead = -SPAN + float(BLADES - 1) * step + width;
-    float outside = clamped > lead
-        ? r * (clamped - lead)
-        : max(0.0, r * cos(theta - (-SPAN + float(top) * step + width * 0.5)) - bladeLength);
-    float fanShade = (1.0 - smoothstep(0.0, FAN_SHADOW, outside)) * 0.38 * settle * appear;
+    // A legyezo arnyeka a regi kepen: a kulso el es a lapvegek mogott.
+    int endBlade = min(nearest, CENTER);
+    // A lapvegek mogotti arnyek keskenyebb es halvanyabb, hogy a kepernyo
+    // szelen ne rajzoljon sotet savot.
+    float sideGap = r * (at - lead);
+    float endGap = r * cos(abs(theta) - float(endBlade) * step) - bladeLength;
+    float fanShade = at > lead
+        ? (1.0 - smoothstep(0.0, FAN_SHADOW, sideGap)) * 0.38
+        : (1.0 - smoothstep(0.0, END_SHADOW, max(0.0, endGap))) * 0.22;
+    fanShade *= settle * appear;
     fromColor.rgb *= 1.0 - fanShade - 0.08 * settle * appear * progress;
 
     if (blade < 0) {
@@ -121,22 +134,23 @@ void main() {
         return;
     }
 
-    // A lap a vegleges helyehez kepest meg ennyivel van balra: a szeletet is
-    // ennyivel forgatjuk, hogy a lappal egyutt forduljon a helyere.
-    float lag = float(blade) * width * (1.0 - open);
+    // A lap meg ennyivel van a kozep fele a vegleges helyehez kepest: a
+    // szeletet is ennyivel forgatjuk, hogy a lappal egyutt forduljon a helyere.
+    float lag = side * float(blade) * (width - step);
     float sourceAngle = theta + lag;
     vec2 source = origin + vec2(sin(sourceAngle), -cos(sourceAngle)) * r / scaleVec;
     vec4 toColor = texture(toTexture, mirror(cover(source, toAspect, 1.0)));
 
-    // Varrat: a felette levo lap arnyeka, es egy kis melyseg az also lapokon.
+    // Varrat: a felette (beljebb) fekvo lap arnyeka, es egy kis melyseg a
+    // kifele egyre lejjebb fekvo lapokon.
     float shade = 0.0;
-    if (blade < BLADES - 1) {
-        float nextLeft = bladeLeft + step;
-        float gap = r * (nextLeft - clamped);
+    if (blade > 0) {
+        float innerEdge = float(blade - 1) * step + halfWidth;
+        float gap = r * (at - innerEdge);
         shade += (1.0 - smoothstep(0.0, SEAM_SHADOW, gap)) * 0.42;
     }
-    shade += 0.16 * float(BLADES - 1 - blade) / float(BLADES - 1);
-    toColor.rgb *= 1.0 - shade * settle;
+    shade += 0.16 * float(blade) / float(CENTER);
+    toColor.rgb *= (1.0 - shade * settle) * (1.0 - toShade);
 
     fragColor = mix(fromColor, toColor, coverage) * qt_Opacity;
 }

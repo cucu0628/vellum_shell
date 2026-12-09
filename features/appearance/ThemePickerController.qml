@@ -36,6 +36,11 @@ Item {
     // jelenet). Enterre a temaval egyutt all be; a dinamikus tema elonezete
     // mar ebbol szamol.
     property var pendingWallpaper: null
+    // A kijelzo, amelyen a studio maga jatssza le a valtast: ott a hatterkep
+    // atmenet nelkul cserel. Null, ha a studio nem animal (nincs shader).
+    property var instantScreen: null
+    // A megerosites es a bezaras kozti ido; a studio a sajat animaciojahoz igazitja.
+    property int confirmDelay: 320
     readonly property string pendingImage: pendingWallpaper && pendingWallpaper.kind !== "live"
         ? pendingWallpaper.path : ""
     // Amibol a dinamikus paletta szamol: a fuggo kep, kulonben az aktualis.
@@ -221,7 +226,7 @@ Item {
         var previousLive = wallpaperController ? wallpaperController.liveScene : ""
         if (pending && wallpaperController) {
             wallpaperController.setLiveScene(pending.kind === "live" ? pending.id : "")
-            if (image !== "") wallpaperController.setCurrentWallpaper(image)
+            if (image !== "") wallpaperController.setCurrentWallpaper(image, instantScreen)
         }
 
         var method = ""
@@ -259,7 +264,7 @@ Item {
 
     Timer {
         id: confirmTimer
-        interval: 320
+        interval: controller.confirmDelay
         onTriggered: controller.closeRequested()
     }
 }
