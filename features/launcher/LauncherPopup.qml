@@ -20,7 +20,14 @@ PanelWindow {
     property string query: ""
     property int selectedIndex: 0
     property string calcResult: ""
-    property bool suppressHoverSelection: false
+    // Nyitaskor es geleskor a kijeloles az elso talalaton marad, akkor is, ha
+    // az egermutato epp a lista folott all: a mutato alatt elcsuszo sorok
+    // hover-t kapnak, de ez nem mozdulat. Csak a mutato valodi elmozdulasa
+    // adja vissza a hover-kijelolest (lasd `pointerMoved`).
+    property bool suppressHoverSelection: true
+    // A mutato utolso ismert jelenet-pozicioja; null, amig nyitas ota nem jott
+    // hover-esemeny. Az elso esemeny csak alapot ad, kijelolest nem.
+    property var hoverAnchor: null
     property var applications: []
     property var projects: []
     property var delayedActionCommand: []
@@ -82,7 +89,8 @@ PanelWindow {
     }
 
     function resetLauncher() {
-        suppressHoverSelection = false;
+        suppressHoverSelection = true;
+        hoverAnchor = null;
         query = "";
         searchField.text = "";
         selectedIndex = 0;
@@ -494,6 +502,21 @@ PanelWindow {
         selectMode(prefixes[(current + direction + prefixes.length) % prefixes.length]);
     }
 
+    // A sorok a tartalom valtozasakor (nyitas, geles, gorgetes) is kapnak
+    // szintetikus hover-esemenyt ugyanott; csak az elmozdult mutato szamit.
+    function pointerMoved(scenePosition, localPosition) {
+        var anchor = hoverAnchor;
+        hoverAnchor = Qt.point(scenePosition.x, scenePosition.y);
+        if (anchor === null || !suppressHoverSelection)
+            return ;
+        if (Math.abs(anchor.x - scenePosition.x) < 1 && Math.abs(anchor.y - scenePosition.y) < 1)
+            return ;
+        suppressHoverSelection = false;
+        var index = resultsList.indexAt(localPosition.x, localPosition.y + resultsList.contentY);
+        if (index >= 0)
+            selectedIndex = index;
+    }
+
     function ensureSelectedVisible() {
         if (visibleItems.length > 0)
             resultsList.positionViewAtIndex(selectedIndex, ListView.Contain);
@@ -542,7 +565,7 @@ PanelWindow {
         refreshProjects();
     }
     onQueryChanged: {
-        suppressHoverSelection = false;
+        suppressHoverSelection = true;
         selectedIndex = 0;
         resultsList.contentY = 0;
         clearConfirm();
@@ -784,6 +807,16 @@ PanelWindow {
                         text: projectMode ? "No projects found in ~/Projects" : "No results"
                         color: mutedFg
                         font.pixelSize: 11
+                    }
+
+                    HoverHandler {
+                        id: listHover
+
+                        // Kilepeskor a pont nullazodik: az nem uj pozicio.
+                        onPointChanged: {
+                            if (listHover.hovered)
+                                launcherWindow.pointerMoved(listHover.point.scenePosition, listHover.point.position);
+                        }
                     }
 
                     ListView {
