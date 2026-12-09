@@ -45,14 +45,14 @@ Item {
             width: 21
             height: parent.height
 
-            Text {
+            SharedUi.IconGlyph {
                 anchors.fill: parent
                 visible: !root.hasMediaSource
                 verticalAlignment: Text.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
                 text: "󰝚"
                 color: root.popupOpen ? root.theme.accent : root.theme.foreground
-                font.pixelSize: 13
+                iconSize: 13
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
 
@@ -100,6 +100,7 @@ Item {
 
         Text {
             id: clockDisplay
+            font.family: "OpenMono Kinky"
             height: parent.height
             verticalAlignment: Text.AlignVCenter
             color: root.popupOpen ? root.theme.accent : root.theme.foreground

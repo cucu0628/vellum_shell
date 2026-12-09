@@ -9,6 +9,7 @@ PanelWindow {
     property var theme: null
     property int barHeight: 26
     property alias dnd: controller.dnd
+    property alias quiet: controller.quiet
     property alias currentNotification: controller.currentNotification
     property alias toastVisible: controller.toastVisible
     property alias menuOpened: controller.menuOpened

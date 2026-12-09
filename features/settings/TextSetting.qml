@@ -1,4 +1,5 @@
 import QtQuick
+import "../../ui" as SharedUi
 
 // Szoveges beallitas mezo. Enterre vagy fokuszvesztesre ment, nem minden
 // leutesre -- kulonben minden karakter egy fajlirast valtana ki.
@@ -8,6 +9,9 @@ Rectangle {
     property var theme: null
     property string value: ""
     property string placeholder: ""
+    // Jelszomezo: pottyokkel, a jobb szelen egy felfedo gombbal.
+    property bool secret: false
+    property bool revealed: false
 
     readonly property string foreground: theme ? theme.foreground : "#e8ddc7"
     readonly property string accent: theme ? theme.accent : "#b7372f"
@@ -15,6 +19,9 @@ Rectangle {
     readonly property string surface: theme && theme.surface ? theme.surface : "#1b1613"
 
     signal committed(string value)
+    // Minden leutesnel; ahol a mezo csak piszkozatot tolt (pl. egy kesobb
+    // mentett urlap), ott ez kell, nem a commit.
+    signal edited(string text)
 
     // Mentes utan uritheto (pl. egy "hozzaadas" mezonel).
     function clear() {
@@ -52,11 +59,13 @@ Rectangle {
 
     TextInput {
         id: input
+        font.family: "OpenMono Kinky"
 
         anchors.fill: parent
         anchors.leftMargin: 12
-        anchors.rightMargin: 12
+        anchors.rightMargin: field.secret ? 40 : 12
         verticalAlignment: TextInput.AlignVCenter
+        echoMode: field.secret && !field.revealed ? TextInput.Password : TextInput.Normal
         // A hosszu ertek (pl. egy OAuth client ID) a mezon belul gorgetodik,
         // nem log ki a keretbol.
         clip: true
@@ -66,6 +75,7 @@ Rectangle {
         font.pixelSize: 12
         text: field.value
         onEditingFinished: field.commit()
+        onTextEdited: field.edited(text)
         onActiveFocusChanged: {
             if (!activeFocus)
                 field.commit();
@@ -73,6 +83,7 @@ Rectangle {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.fill: parent
             visible: input.text === ""
             verticalAlignment: Text.AlignVCenter
@@ -82,6 +93,27 @@ Rectangle {
             elide: Text.ElideRight
         }
 
+    }
+
+    SharedUi.Pressable {
+        id: reveal
+
+        anchors.right: parent.right
+        anchors.verticalCenter: parent.verticalCenter
+        width: 36
+        height: parent.height
+        visible: field.secret
+        theme: field.theme
+        focusRadius: 8
+        accessibleName: field.revealed ? "Hide password" : "Show password"
+        onClicked: field.revealed = !field.revealed
+
+        SharedUi.IconGlyph {
+            anchors.centerIn: parent
+            text: field.revealed ? "󰈉" : "󰈈"
+            iconSize: 14
+            color: reveal.containsMouse ? field.foreground : field.muted
+        }
     }
 
 }

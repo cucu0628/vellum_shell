@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell.Io
 
 // A Wi-Fi panel backend-kliense. Az nmcli futtatasa es parsolasa a Rust
 // `network` modul dolga; itt csak a keresek eletciklusa es a UI-allapot marad.
@@ -20,7 +19,9 @@ Item {
     property var networks: []
 
     signal connectionSucceeded()
-    signal advancedSettingsOpened()
+    // `ssid`: egy 802.1X halozat, amihez a Settings rogton a bejelentkezest
+    // nyitja; ures = csak az oldal.
+    signal advancedSettingsOpened(string ssid)
 
     width: 0
     height: 0
@@ -104,15 +105,13 @@ Item {
         });
     }
 
-    function openAdvancedSettings() {
-        advancedLauncher.command = ["kcmshell6", "kcm_networkmanagement"];
-        advancedLauncher.running = true;
-        advancedSettingsOpened();
+    // A mentett profilok, az IP- es DNS-beallitasok a Settings app Network
+    // oldalan vannak; a panel csak jelzi, hogy oda kell valtani.
+    function openAdvancedSettings(ssid) {
+        advancedSettingsOpened(ssid || "");
     }
 
     onActiveChanged: if (active) refresh()
-
-    Process { id: advancedLauncher }
 
     Timer {
         id: radioRefreshTimer

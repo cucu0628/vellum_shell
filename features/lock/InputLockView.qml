@@ -72,6 +72,7 @@ FocusScope {
                 spacing: 12
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     text: view.lockRoot.userName
                     color: view.lockRoot.foreground
@@ -80,6 +81,7 @@ FocusScope {
                     elide: Text.ElideRight
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         anchors.left: parent.left
                         anchors.leftMargin: parent.contentWidth + 8
                         anchors.right: parent.right

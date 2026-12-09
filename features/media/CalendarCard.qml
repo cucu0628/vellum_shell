@@ -46,7 +46,7 @@ SharedUi.DashPanel {
             anchors.verticalCenter: parent.verticalCenter
             text: (card.monthNames.length > 0 ? card.monthNames[card.now.getMonth()] : "") + " " + card.now.getFullYear()
             color: card.foreground
-            font.family: "serif"
+            font.family: "OpenMono Kinky"
             font.pixelSize: 15
             font.weight: Font.Medium
             elide: Text.ElideRight
@@ -62,6 +62,7 @@ SharedUi.DashPanel {
             color: prevMouse.containsMouse ? card.hoverBg : "transparent"
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.centerIn: parent
                 text: "‹"
                 color: prevMouse.containsMouse ? card.accent : card.muted
@@ -89,6 +90,7 @@ SharedUi.DashPanel {
             color: nextMouse.containsMouse ? card.hoverBg : "transparent"
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.centerIn: parent
                 text: "›"
                 color: nextMouse.containsMouse ? card.accent : card.muted

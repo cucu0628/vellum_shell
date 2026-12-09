@@ -14,7 +14,7 @@ Column {
     Text {
         text: Qt.formatDate(clock.lockRoot.currentTime, "dddd")
         color: clock.lockRoot.accent
-        font.family: "serif"
+        font.family: "OpenMono Kinky"
         font.italic: true
         font.pixelSize: 26
         leftPadding: 4
@@ -23,12 +23,13 @@ Column {
     Text {
         text: clock.lockRoot.timeText
         color: clock.lockRoot.foreground
-        font.family: "serif"
+        font.family: "OpenMono Kinky"
         font.pixelSize: clock.timeSize
         lineHeight: 0.92
     }
 
     Text {
+        font.family: "OpenMono Kinky"
         text: Qt.formatDate(clock.lockRoot.currentTime, "MMMM d, yyyy")
         color: clock.lockRoot.muted
         font.pixelSize: 15

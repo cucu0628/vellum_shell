@@ -26,6 +26,10 @@ Item {
     // A hatterkep-valtas es az inditokepernyo tus-shadere; a kepernyovedo
     // mindig shaderrel fut, arra ez nem vonatkozik.
     readonly property bool shaderEffects: settings ? settings.value("effects", "shaders", true) !== false : true
+    // Jatek mod (core/GameModeController.qml): mit csinal, amikor bekapcsol.
+    readonly property bool gameModeAuto: settings ? settings.value("gameMode", "auto", true) !== false : true
+    readonly property bool gameModeCompositor: settings ? settings.value("gameMode", "compositor", true) !== false : true
+    readonly property bool gameModeSilence: settings ? settings.value("gameMode", "silenceNotifications", true) !== false : true
     property var diagnosticFacts: []
     property var backendModules: []
     property var failedServices: []
@@ -211,6 +215,10 @@ Item {
 
     function setShaderEffects(value) {
         saveSetting("effects", "shaders", value === true);
+    }
+
+    function setGameModeOption(key, value) {
+        saveSetting("gameMode", key, value === true);
     }
 
     function setScreensaverTheme(value) {

@@ -221,7 +221,6 @@ Item {
                 width: parent.width
                 theme: page.theme
                 title: "Display arrangement"
-                description: "Drag a display to move it; released edges snap to the neighbouring display."
 
                 Item {
                     width: parent.width
@@ -247,6 +246,7 @@ Item {
                     height: 52
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         anchors.left: parent.left
                         anchors.right: arrangementActions.left
                         anchors.rightMargin: 16
@@ -296,7 +296,6 @@ Item {
                 width: parent.width
                 theme: page.theme
                 title: page.monitor ? page.monitor.name : "Display"
-                description: "Mode and output-specific rendering controls"
 
                 SharedUi.SettingRow {
                     theme: page.theme
@@ -357,7 +356,6 @@ Item {
                     theme: page.theme
                     enabled: page.monitor !== null
                     label: "Orientation"
-                    description: "Rotates the display output."
 
                     SharedUi.SettingSelect {
                         anchors.right: parent.right
@@ -458,6 +456,7 @@ Item {
             spacing: 2
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
                 text: "Keep these display settings?"
                 color: page.foreground
@@ -467,6 +466,7 @@ Item {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
                 text: "Reverting in " + page.controller.previewSeconds + " s"
                 color: page.muted

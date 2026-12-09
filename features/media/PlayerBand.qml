@@ -183,13 +183,12 @@ Item {
                 Behavior on opacity { NumberAnimation { duration: 200 } }
             }
 
-            Text {
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 visible: artImage.status !== Image.Ready
                 text: "󰎆"
                 color: band.muted
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 40
+                iconSize: 40
             }
         }
 
@@ -217,13 +216,14 @@ Item {
                         text: band.trackTitle
                         textFormat: Text.PlainText
                         color: band.foreground
-                        font.family: "serif"
+                        font.family: "OpenMono Kinky"
                         font.pixelSize: 21
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                     }
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         width: parent.width
                         text: band.trackArtist
                         textFormat: Text.PlainText
@@ -261,6 +261,7 @@ Item {
                         }
 
                         Text {
+                            font.family: "OpenMono Kinky"
                             anchors.verticalCenter: parent.verticalCenter
                             text: band.player ? (band.player.identity || "Media") : ""
                             textFormat: Text.PlainText
@@ -268,13 +269,12 @@ Item {
                             font.pixelSize: 11
                         }
 
-                        Text {
+                        SharedUi.IconGlyph {
                             anchors.verticalCenter: parent.verticalCenter
                             visible: band.canChoose
                             text: "󰅀"
                             color: band.muted
-                            font.family: "Symbols Nerd Font Mono"
-                            font.pixelSize: 11
+                            iconSize: 11
                         }
                     }
 
@@ -336,7 +336,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: band.player && band.player.lengthSupported ? band.formatTime(band.currentPosition) : "--:--"
                     color: band.muted
-                    font.family: "monospace"
+                    font.family: "OpenMono Kinky"
                     font.pixelSize: 10
                 }
 
@@ -347,7 +347,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: band.player && band.player.lengthSupported ? band.formatTime(band.player.length) : "--:--"
                     color: band.muted
-                    font.family: "monospace"
+                    font.family: "OpenMono Kinky"
                     font.pixelSize: 10
                 }
 
@@ -443,13 +443,12 @@ Item {
                                 : (controlMouse.containsMouse && available ? band.hoverBg : "transparent")
                             Behavior on color { ColorAnimation { duration: 110 } }
 
-                            Text {
+                            SharedUi.IconGlyph {
                                 anchors.centerIn: parent
                                 text: control.isPlay ? (band.isPlaying ? "󰏤" : "󰐊") : (control.modelData.key === "loop" && band.player && band.player.loopState === MprisLoopState.Track ? "󰑘" : control.modelData.icon)
                                 color: control.isPlay ? band.background : (control.active ? band.accent : band.foreground)
                                 opacity: control.available ? 1 : 0.35
-                                font.family: "Symbols Nerd Font Mono"
-                                font.pixelSize: control.isPlay ? 17 : 15
+                                iconSize: control.isPlay ? 17 : 15
                             }
 
                             SharedUi.Pressable {
@@ -486,15 +485,14 @@ Item {
                     height: 30
                     visible: band.volumeSupported()
 
-                    Text {
+                    SharedUi.IconGlyph {
                         id: volumeGlyph
 
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰕾"
                         color: band.muted
-                        font.family: "Symbols Nerd Font Mono"
-                        font.pixelSize: 14
+                        iconSize: 14
                     }
 
                     Rectangle {
@@ -548,6 +546,7 @@ Item {
             height: 24
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Choose what the dashboard shows")
@@ -563,12 +562,11 @@ Item {
                 radius: 6
                 color: chooserClose.containsMouse ? band.hoverBg : "transparent"
 
-                Text {
+                SharedUi.IconGlyph {
                     anchors.centerIn: parent
                     text: "󰅖"
                     color: chooserClose.containsMouse ? band.foreground : band.muted
-                    font.family: "Symbols Nerd Font Mono"
-                    font.pixelSize: 13
+                    iconSize: 13
                 }
 
                 SharedUi.Pressable {
@@ -630,6 +628,7 @@ Item {
                     spacing: 1
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         width: parent.width
                         text: choice.automatic ? qsTr("Automatic") : (choice.modelData.identity || choice.modelData.dbusName || "Media")
                         textFormat: Text.PlainText
@@ -640,6 +639,7 @@ Item {
                     }
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         width: parent.width
                         text: choice.automatic
                             ? qsTr("Follow whatever is playing")
@@ -652,7 +652,7 @@ Item {
                     }
                 }
 
-                Text {
+                SharedUi.IconGlyph {
                     id: choiceCheck
 
                     anchors.right: parent.right
@@ -660,8 +660,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: "󰄬"
                     color: band.accent
-                    font.family: "Symbols Nerd Font Mono"
-                    font.pixelSize: 14
+                    iconSize: 14
                     opacity: choice.current ? 1 : 0
                 }
 
@@ -688,18 +687,18 @@ Item {
         visible: opacity > 0
         Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
-        Text {
+        SharedUi.IconGlyph {
             id: quietGlyph
 
             anchors.left: parent.left
             anchors.verticalCenter: parent.verticalCenter
             text: "󰝚"
             color: band.muted
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 14
+            iconSize: 14
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.left: quietGlyph.right
             anchors.leftMargin: 10
             anchors.right: resume.left

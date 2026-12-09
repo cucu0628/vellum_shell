@@ -56,13 +56,12 @@ Item {
             height: root.barHeight
             visible: root.micActive
 
-            Text {
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: -1
                 text: "󰍬"
                 color: root.theme.accent
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 14
+                iconSize: 14
             }
         }
 
@@ -71,13 +70,12 @@ Item {
             height: root.barHeight
             visible: root.cameraActive
 
-            Text {
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: -1
                 text: "󰄀"
                 color: root.theme.accent
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 14
+                iconSize: 14
             }
         }
     }

@@ -64,6 +64,7 @@ Item {
         height: 44
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.left: parent.left
             anchors.right: resetButton.left
             anchors.rightMargin: 16
@@ -227,15 +228,15 @@ Item {
                             anchors.centerIn: parent
                             spacing: 8
 
-                            Text {
+                            SharedUi.IconGlyph {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: playerChip.ignored ? "󰈉" : "󰈈"
                                 color: playerChip.ignored ? page.muted : page.accent
-                                font.family: "Symbols Nerd Font Mono"
-                                font.pixelSize: 14
+                                iconSize: 14
                             }
 
                             Text {
+                                font.family: "OpenMono Kinky"
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: playerChip.modelData.name
                                 textFormat: Text.PlainText
@@ -245,6 +246,7 @@ Item {
                             }
 
                             Text {
+                                font.family: "OpenMono Kinky"
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: playerChip.ignored ? "Ignored" : (playerChip.modelData.running ? "Shown" : "")
                                 color: page.muted

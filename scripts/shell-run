@@ -24,6 +24,71 @@ restarts=()
 
 export MALLOC_CONF='background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000'
 
+# Teljes terheles alatt (jatek, forditas) a shell ugyanolyan prioritassal
+# versenyez a CPU-ert, mint a terhelest okozo folyamat, es a felulete akadozik.
+# Az rtkit (ugyanaz, amit a PipeWire hasznal) jogosultsag nelkul is ad egy
+# magasabb nice szintet a sajat szalainknak. A beallitas SCHED_RESET_ON_FORK
+# jelzovel jon: a shellbol inditott alkalmazasok (es a shell uj szalai) normal
+# prioritason indulnak, igy egy launcherbol inditott jatek nem kap elonyt.
+# VELLUM_SHELL_NICE=0 kikapcsolja.
+shell_nice=${VELLUM_SHELL_NICE:--10}
+# Az rtkit felhasznalonkent egyszerre legfeljebb 25 szalat szolgal ki, es a
+# PipeWire-nek is kell belole: a shell ennel joval kevesebbet ker.
+boost_budget=12
+
+rtkit_boost() {
+  local pid=$1 tid=$2
+  busctl --system call org.freedesktop.RealtimeKit1 /org/freedesktop/RealtimeKit1 \
+    org.freedesktop.RealtimeKit1 MakeThreadHighPriorityWithPID tti "$pid" "$tid" -- "$shell_nice" \
+    >/dev/null 2>&1
+}
+
+# Csak a felulet szalai: a render-szalak (ablakonkent egy, a popupoke az elso
+# megnyitaskor jon letre), a QML- es a Wayland-esemenyszal. A Mesa
+# hatterszalai szandekosan kimaradnak. Kiirja, hany szalat emelt meg.
+boost_shell_threads() {
+  local pid=$1 budget=$2 boosted=0 task tid comm stat
+  for task in /proc/"$pid"/task/*; do
+    ((boosted < budget)) || break
+    tid=${task##*/}
+    [[ $tid == "$pid" ]] && continue
+    comm=$(cat "$task/comm" 2>/dev/null) || continue
+    case $comm in
+      QSGRenderThread | WaylandEventThr | QQmlThread) ;;
+      *) continue ;;
+    esac
+    read -r -a stat <"$task/stat" 2>/dev/null || continue
+    ((${stat[18]:-0} > shell_nice)) || continue
+    if rtkit_boost "$pid" "$tid"; then
+      boosted=$((boosted + 1))
+    fi
+  done
+  echo "$boosted"
+}
+
+# A quickshell eloterben fut (igy a jelkezeles es a kilepesi kod valtozatlan),
+# ezert a segito a gyermekfolyamatot keresi meg. Az uj szalakat ritkan, olcso
+# /proc-olvasassal veszi eszre, es a shell-lel egyutt all le.
+boost_shell() {
+  local parent=$1 pid="" used=1 delay=4
+  if [[ $shell_nice == 0 ]] || ! command -v busctl >/dev/null 2>&1; then
+    return 0
+  fi
+  for _ in $(seq 1 40); do
+    pid=$(pgrep -n -P "$parent" -x quickshell) && break
+    sleep 0.05
+  done
+  [[ -n $pid ]] || return 0
+  rtkit_boost "$pid" "$pid" || return 0
+  while ((used < boost_budget)); do
+    sleep "$delay"
+    delay=20
+    [[ -d /proc/$pid ]] || return 0
+    used=$((used + $(boost_shell_threads "$pid" $((boost_budget - used)))))
+  done
+  return 0
+}
+
 other_instance_running() {
   local running
   # Nem csovezzuk grep-be: `pipefail` alatt a korai grep-kilepes SIGPIPE-ja
@@ -34,6 +99,7 @@ other_instance_running() {
 
 while true; do
   status=0
+  boost_shell "$$" &
   quickshell --path "$shell_path" || status=$?
 
   case $status in

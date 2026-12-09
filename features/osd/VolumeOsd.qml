@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
+import "../../ui" as SharedUi
 
 // Hangero-OSD a kepernyo aljan, a shell kulonallo paneljeinek formajaban:
 // kerekitett lap halvany kerettel, balra csempe, mellette cim, egy
@@ -116,7 +117,7 @@ PanelWindow {
 
             Behavior on color { ColorAnimation { duration: 140 } }
 
-            Text {
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 visible: !artClip.visible
                 text: osd.music
@@ -125,8 +126,7 @@ PanelWindow {
                         ? (osd.volumePercent < 34 ? "󰃞" : (osd.volumePercent < 67 ? "󰃟" : "󰃠"))
                         : (osd.muted || osd.volumePercent === 0 ? "󰖁" : (osd.volumePercent < 50 ? "󰖀" : "󰕾"))
                 color: osd.muted ? osd.mutedFg : osd.panelAccent
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 20
+                iconSize: 20
             }
 
             ClippingRectangle {
@@ -169,12 +169,11 @@ PanelWindow {
                 radius: 8
                 color: osd.panelAccent
 
-                Text {
+                SharedUi.IconGlyph {
                     anchors.centerIn: parent
                     text: "󰝚"
                     color: osd.panelBg
-                    font.family: "Symbols Nerd Font Mono"
-                    font.pixelSize: 10
+                    iconSize: 10
                 }
             }
         }
@@ -192,6 +191,7 @@ PanelWindow {
                 height: 16
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.left: parent.left
                     anchors.right: percentText.left
                     anchors.rightMargin: 12
@@ -206,6 +206,7 @@ PanelWindow {
 
                 Text {
                     id: percentText
+                    font.family: "OpenMono Kinky"
 
                     anchors.right: parent.right
                     anchors.verticalCenter: parent.verticalCenter
@@ -217,6 +218,7 @@ PanelWindow {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
                 text: osd.detail
                 textFormat: Text.PlainText

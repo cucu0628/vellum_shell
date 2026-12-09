@@ -53,6 +53,7 @@ Item {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.centerIn: parent
             visible: streamRow.iconSource === ""
             text: streamRow.title !== "" ? streamRow.title.charAt(0).toUpperCase() : "?"
@@ -72,12 +73,11 @@ Item {
             visible: streamRow.muted
             color: controller ? controller.panelBg : "#11130f"
 
-            Text {
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 text: "󰖁"
                 color: streamRow.mutedColor
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 11
+                iconSize: 11
             }
         }
 
@@ -103,6 +103,7 @@ Item {
         spacing: 2
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             text: streamRow.title
             textFormat: Text.PlainText
@@ -112,6 +113,7 @@ Item {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             text: streamRow.detail
             textFormat: Text.PlainText
@@ -136,6 +138,7 @@ Item {
 
     Text {
         id: percentText
+        font.family: "OpenMono Kinky"
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

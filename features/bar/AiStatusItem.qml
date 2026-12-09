@@ -10,13 +10,12 @@ Item {
     width: 22
     height: parent.height
 
-    Text {
+    SharedUi.IconGlyph {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -1
         text: "󰚩"
         color: root.popupOpen ? root.theme.accent : root.theme.foreground
-        font.family: "Symbols Nerd Font Mono"
-        font.pixelSize: 15
+        iconSize: 15
         Behavior on color { ColorAnimation { duration: 120 } }
     }
 

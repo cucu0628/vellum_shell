@@ -33,6 +33,7 @@ PanelWindow {
     property int batteryPercentage: 0
     property bool batteryCharging: false
     property bool notificationsDnd: false
+    property bool notificationsQuiet: false
     property bool notificationsHasToast: false
     property int notificationsUnreadCount: 0
     property bool notificationsMenuOpened: false
@@ -253,6 +254,7 @@ PanelWindow {
         NotificationStatusItem {
             theme: root.theme
             dnd: root.notificationsDnd
+            quiet: root.notificationsQuiet
             hasToast: root.notificationsHasToast
             unreadCount: root.notificationsUnreadCount
             menuOpened: root.notificationsMenuOpened

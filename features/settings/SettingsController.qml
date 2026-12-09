@@ -305,8 +305,7 @@ Item {
         })
     }
 
-    // A settings app tobb oldala kulso parancsot indit (nm-connection-editor,
-    // fajlkezelo). Mind levalasztva fut: egy kozos Process `running = false`
+    // A settings app tobb oldala kulso parancsot indit (fajlkezelo). Mind levalasztva fut: egy kozos Process `running = false`
     // allitasa a meg nyitott elozo ablakot is leloette volna.
     function run(command) {
         Quickshell.execDetached(["sh", "-c", command]);

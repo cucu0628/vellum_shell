@@ -18,7 +18,17 @@ state_dir="/var/lib/vellum-greeter"
 cache_dir="/var/cache/vellum-greeter"
 tmpfiles_conf="/etc/tmpfiles.d/vellum-greeter.conf"
 greetd_conf="/etc/greetd/config.toml"
-font_name="SymbolsNerdFontMono-Regular.ttf"
+# A greeter OpenMono Kinkyvel ir es OpenMono Nerd ikonokat rajzol; ezeket a
+# fajlokat a telepitett peldany melle masoljuk (fontconfig-minta|fajlnev).
+font_patterns=(
+  "OpenMono Kinky:style=Light|OpenMonoKinky-Light.ttf"
+  "OpenMono Kinky:style=Regular|OpenMonoKinky-Regular.ttf"
+  "OpenMono Kinky:style=Italic|OpenMonoKinky-Italic.ttf"
+  "OpenMono Kinky:style=Medium|OpenMonoKinky-Medium.ttf"
+  "OpenMono Kinky:style=SemiBold|OpenMonoKinky-SemiBold.ttf"
+  "OpenMono Kinky:style=Bold|OpenMonoKinky-Bold.ttf"
+  "OpenMono Nerd:style=Regular|OpenMonoNerd-Regular.ttf"
+)
 # Amit a greeter a felhasznalo munkamenetebol kap; a daemon frissiti oket.
 state_files=(theme.json background.jpg layout.conf input-screen)
 
@@ -26,7 +36,7 @@ enable=0
 preview=0
 system_phase=0
 owner=""
-font_source=""
+font_sources=()
 for arg in "$@"; do
   case "$arg" in
     --enable|-e) enable=1 ;;
@@ -34,7 +44,7 @@ for arg in "$@"; do
     # Belso: a sudo alatt futo resz.
     --system) system_phase=1 ;;
     --owner=*) owner=${arg#--owner=} ;;
-    --font=*) font_source=${arg#--font=} ;;
+    --font=*) font_sources+=("${arg#--font=}") ;;
     -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) printf 'error: unknown option: %s\n' "$arg" >&2; exit 2 ;;
   esac
@@ -71,10 +81,12 @@ install_tree() {
   install -m 644 "$base"/features/lock/*.png "$staging/features/lock/"
   install -m 644 "$base"/ui/*.qml "$staging/ui/"
   install -m 644 "$base/greeter/hyprland.lua" "$staging/hyprland.lua"
-  if [[ -n $font_source && -r $font_source ]]; then
-    install -m 644 "$font_source" "$staging/fonts/$font_name"
-  else
-    printf 'figyelmeztetes: a Symbols Nerd Font Mono nem talalhato, a greeter ikonjai hianyozhatnak\n' >&2
+  local font_source
+  for font_source in "${font_sources[@]}"; do
+    [[ -r $font_source ]] && install -m 644 "$font_source" "$staging/fonts/$(basename -- "$font_source")"
+  done
+  if ((${#font_sources[@]} < ${#font_patterns[@]})); then
+    printf 'figyelmeztetes: az OpenMono nem teljes, a greeter betui es ikonjai hianyozhatnak\n' >&2
   fi
   chmod 755 "$staging"
   rm -rf "$dest"
@@ -175,10 +187,14 @@ if ((preview)); then
   VELLUM_GREETER_DIR=$state_dir VELLUM_GREETER_CACHE=$runtime exec qs -p "$base/GreeterShell.qml"
 fi
 
-font_source=$(fc-match -f '%{file}' 'Symbols Nerd Font Mono' 2>/dev/null || true)
-[[ $(basename -- "$font_source") == "$font_name" ]] || font_source=""
-
-system_args=(--system "--owner=$USER" "--font=$font_source")
+system_args=(--system "--owner=$USER")
+for entry in "${font_patterns[@]}"; do
+  # Csak a pontos fajlt adjuk at: hiany eseten a fontconfig mas betut adna.
+  font_source=$(fc-match -f '%{file}' "${entry%%|*}" 2>/dev/null || true)
+  if [[ $(basename -- "$font_source") == "${entry#*|}" ]]; then
+    system_args+=("--font=$font_source")
+  fi
+done
 ((enable)) && system_args+=(--enable)
 sudo -- "$0" "${system_args[@]}"
 

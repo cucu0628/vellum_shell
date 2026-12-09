@@ -147,12 +147,13 @@ command_check json core required "jq" "Settings and helper scripts read JSON wit
 command_check clipboard core required "Clipboard" "Clipboard history and copy actions" \
   wl-clipboard wl-clipboard wl-copy wl-paste
 
-if fc-match 'Symbols Nerd Font Mono' 2>/dev/null | grep -Fqi 'Symbols Nerd Font'; then
-  check icons core ok "Symbol font" "Nerd Font symbols for the bar and panels"
+if [[ $(fc-match -f '%{family[0]}' 'OpenMono Kinky' 2>/dev/null) == "OpenMono Kinky" \
+  && $(fc-match -f '%{family[0]}' 'OpenMono Nerd' 2>/dev/null) == "OpenMono Nerd" ]]; then
+  check icons core ok "OpenMono" "Shell text and Nerd Font icons"
 else
-  check icons core error "Symbol font" \
-    "Symbols Nerd Font Mono is missing, so icons render as empty boxes." \
-    "$(package_fix ttf-nerd-fonts-symbols-mono "")"
+  check icons core error "OpenMono" \
+    "OpenMono Kinky or OpenMono Nerd is missing, so text falls back and icons render as empty boxes." \
+    "$installer --only packages"
 fi
 
 if ! has nmcli; then

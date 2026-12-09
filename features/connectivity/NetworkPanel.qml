@@ -39,6 +39,7 @@ Item {
     readonly property bool ethernet: statusController ? statusController.connectionType === "ethernet" : false
 
     signal closeRequested()
+    signal advancedRequested(string ssid)
 
     function signalIcon(signal) {
         if (signal >= 75)
@@ -74,8 +75,8 @@ Item {
         controller.disconnectNetwork(network);
     }
 
-    function openAdvancedSettings() {
-        controller.openAdvancedSettings();
+    function openAdvancedSettings(ssid) {
+        controller.openAdvancedSettings(ssid);
     }
 
     function toggleWifi() {
@@ -164,6 +165,7 @@ Item {
             visible: networkPanel.wifiAvailable
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.centerIn: parent
                 width: parent.width - 32
                 visible: !wifiEnabled || (!scanning && networks.length === 0)
@@ -236,7 +238,7 @@ Item {
                                     : (networkEntry.modelData.secure ? networkEntry.modelData.security : "Open network") + ", " + networkEntry.modelData.signal + "% signal"
                                 trailing: networkEntry.modelData.active
                                     ? (networkPanel.busySsid === networkEntry.modelData.ssid ? "Wait…" : "Disconnect")
-                                    : (networkEntry.modelData.enterprise ? "802.1X settings" : (networkEntry.chosen ? (networkPanel.connecting ? "Connecting…" : "Cancel") : "Connect"))
+                                    : (networkEntry.modelData.enterprise ? "Sign in" : (networkEntry.chosen ? (networkPanel.connecting ? "Connecting…" : "Cancel") : "Connect"))
                                 active: networkEntry.modelData.active
                                 selected: networkEntry.chosen
                                 accessibleName: networkEntry.modelData.active
@@ -246,7 +248,7 @@ Item {
                                     if (networkEntry.modelData.active)
                                         networkPanel.disconnectNetwork(networkEntry.modelData);
                                     else if (networkEntry.modelData.enterprise)
-                                        networkPanel.openAdvancedSettings();
+                                        networkPanel.openAdvancedSettings(networkEntry.modelData.ssid);
                                     else
                                         networkPanel.chooseNetwork(networkEntry.modelData);
                                 }
@@ -330,6 +332,7 @@ Item {
                                         }
 
                                         Text {
+                                            font.family: "OpenMono Kinky"
                                             width: parent.width
                                             text: errorMessage !== "" ? errorMessage : "Esc cancels"
                                             textFormat: Text.PlainText
@@ -372,7 +375,10 @@ Item {
             networkPanel.selectedSsid = "";
             networkPanel.password = "";
         }
-        onAdvancedSettingsOpened: networkPanel.closeRequested()
+        onAdvancedSettingsOpened: (ssid) => {
+            networkPanel.closeRequested();
+            networkPanel.advancedRequested(ssid);
+        }
     }
 
 }

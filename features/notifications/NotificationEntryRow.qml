@@ -76,12 +76,11 @@ Rectangle {
             visible: source !== ""
         }
 
-        Text {
+        SharedUi.IconGlyph {
             anchors.centerIn: parent
             text: row.critical ? "󰀦" : "󰂚"
             color: row.critical ? row.panelAccent : row.mutedFg
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 14
+            iconSize: 14
             visible: entryImage.source.toString() === ""
         }
     }
@@ -99,6 +98,7 @@ Rectangle {
             height: 14
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.left: parent.left
                 anchors.right: timeText.left
                 anchors.rightMargin: 8
@@ -115,6 +115,7 @@ Rectangle {
 
             Text {
                 id: timeText
+                font.family: "OpenMono Kinky"
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -126,6 +127,7 @@ Rectangle {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             text: row.entry && row.entry.summary ? row.entry.summary : qsTr("Notification")
             textFormat: Text.PlainText
@@ -137,6 +139,7 @@ Rectangle {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             text: row.entry ? row.entry.body : ""
             textFormat: Text.PlainText
@@ -160,12 +163,11 @@ Rectangle {
 
         Behavior on opacity { NumberAnimation { duration: 110 } }
 
-        Text {
+        SharedUi.IconGlyph {
             anchors.centerIn: parent
             text: "󰅖"
             color: deleteMouse.containsMouse ? row.panelFg : row.mutedFg
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 12
+            iconSize: 12
         }
 
         SharedUi.Pressable {

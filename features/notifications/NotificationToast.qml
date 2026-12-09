@@ -110,12 +110,11 @@ Item {
                 smooth: true
             }
 
-            Text {
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 text: toast.critical ? "󰀦" : "󰂚"
                 color: toast.critical ? toast.panelAccent : toast.mutedFg
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 17
+                iconSize: 17
                 visible: notifyImage.source.toString() === ""
             }
         }
@@ -136,6 +135,7 @@ Item {
                 spacing: 8
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     text: toast.notification ? toast.cleanText(toast.notification.appName || "Notification") : ""
                     textFormat: Text.PlainText
                     color: toast.mutedFg
@@ -146,6 +146,7 @@ Item {
 
                 Text {
                     id: criticalLabel
+                    font.family: "OpenMono Kinky"
                     text: qsTr("Critical")
                     color: toast.panelAccent
                     font.pixelSize: 10
@@ -155,6 +156,7 @@ Item {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
                 text: toast.notification ? toast.cleanText(toast.notification.summary) : ""
                 textFormat: Text.PlainText
@@ -166,6 +168,7 @@ Item {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
                 text: toast.notification ? toast.cleanText(toast.notification.body) : ""
                 textFormat: Text.PlainText
@@ -208,12 +211,11 @@ Item {
             radius: 6
             color: dismissMouse.containsMouse ? Qt.rgba(1, 1, 1, 0.08) : "transparent"
 
-            Text {
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 text: "󰅖"
                 color: dismissMouse.containsMouse ? toast.panelFg : toast.mutedFg
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 13
+                iconSize: 13
             }
 
             SharedUi.Pressable {

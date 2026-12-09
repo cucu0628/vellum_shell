@@ -162,6 +162,7 @@ PanelWindow {
 
                 // Mit akar a rendszer -- a polkit sajat mondata, ez a lenyeg.
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     text: window.flow ? window.flow.message : ""
                     textFormat: Text.PlainText
@@ -234,6 +235,7 @@ PanelWindow {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     visible: window.flow && window.flow.supplementaryMessage !== ""
                     text: window.flow ? window.flow.supplementaryMessage : ""
@@ -253,7 +255,7 @@ PanelWindow {
                         text: "Esc cancel   ↵ authenticate"
                         textFormat: Text.PlainText
                         color: window.mutedFg
-                        font.family: "monospace"
+                        font.family: "OpenMono Kinky"
                         font.pixelSize: 9
                     }
 

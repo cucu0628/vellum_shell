@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import "../../ui" as SharedUi
 
 // A settings app. A shell tobbi felulete layer-shell overlay, ez viszont igazi
 // xdg-toplevel: atmeretezheto, a Hyprland ablakkent kezeli, es nyitva maradhat
@@ -16,6 +17,11 @@ FloatingWindow {
     property var mpris: null
     property var theme: null
     property var terminal: null
+    // A shell kozos allapota (core/): a Network es a Bluetooth oldal ezt
+    // olvassa, nem indit sajat peldanyt.
+    property var networkStatus: null
+    property var bluetoothStatus: null
+    property string networkFocus: ""
     required property string shellDir
     property alias activePage: settingsController.activePage
 
@@ -54,6 +60,20 @@ FloatingWindow {
         "group": "Desktop",
         "description": "Output and input devices, where each application plays, and sound card profiles.",
         "keywords": "audio volume speaker headphones headset microphone mic output input hdmi analog surround profile card pipewire mute application stream"
+    }, {
+        "id": "network",
+        "label": "Network",
+        "icon": "󰛳",
+        "group": "Connections",
+        "description": "Wi-Fi, saved connections, and the address and DNS servers each one uses.",
+        "keywords": "wifi wi-fi wireless ethernet wired lan ip address static manual dhcp dns gateway networkmanager profile autoconnect forget vpn"
+    }, {
+        "id": "bluetooth",
+        "label": "Bluetooth",
+        "icon": "󰂯",
+        "group": "Connections",
+        "description": "Pair new devices and manage the ones you already use.",
+        "keywords": "pair pairing headphones headset speaker mouse keyboard controller adapter discoverable visible forget connect"
     }, {
         "id": "topbar",
         "label": "Top bar",
@@ -95,7 +115,7 @@ FloatingWindow {
         "icon": "󰒓",
         "group": "System",
         "description": "Shell services, diagnostics and maintenance.",
-        "keywords": "weather location power profile lock screen idle screensaver ascii christmas seasonal theme diagnostics backend daemon reset network hyprland"
+        "keywords": "weather location power profile lock screen idle screensaver ascii christmas seasonal theme diagnostics backend daemon reset hyprland"
     }]
     readonly property var currentPage: {
         for (var i = 0; i < pages.length; i++) {
@@ -105,6 +125,7 @@ FloatingWindow {
         return pages[0];
     }
     signal closeRequested()
+    signal networkFocusConsumed()
 
     // A `settingsController` sajat `opened` bindingjere ujratolt, a tobbi
     // controller viszont nem figyeli az ablakot -- azokat itt inditjuk. Igy a
@@ -278,13 +299,14 @@ FloatingWindow {
                         width: parent.width
                         text: window.currentPage.label
                         color: window.foreground
-                        font.family: "serif"
+                        font.family: "OpenMono Kinky"
                         font.pixelSize: 24
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                     }
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         width: parent.width
                         text: window.currentPage.description
                         color: window.muted
@@ -310,7 +332,7 @@ FloatingWindow {
                     color: Qt.rgba(notice.warningColor.r, notice.warningColor.g, notice.warningColor.b, 0.12)
                     opacity: content.reveal
 
-                    Text {
+                    SharedUi.IconGlyph {
                         id: noticeGlyph
 
                         anchors.left: parent.left
@@ -318,11 +340,11 @@ FloatingWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "󰀦"
                         color: notice.warningColor
-                        font.family: "Symbols Nerd Font Mono"
-                        font.pixelSize: 16
+                        iconSize: 16
                     }
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         anchors.left: noticeGlyph.right
                         anchors.leftMargin: 12
                         anchors.right: parent.right
@@ -363,6 +385,10 @@ FloatingWindow {
                             return inputPage;
                         case "sound":
                             return soundPage;
+                        case "network":
+                            return networkPage;
+                        case "bluetooth":
+                            return bluetoothPage;
                         case "topbar":
                             return topbarPage;
                         case "defaults":
@@ -420,6 +446,29 @@ FloatingWindow {
 
         SoundPage {
             backend: window.backend
+            theme: window.theme
+        }
+
+    }
+
+    Component {
+        id: networkPage
+
+        NetworkPage {
+            backend: window.backend
+            networkStatus: window.networkStatus
+            focusSsid: window.networkFocus
+            theme: window.theme
+            onFocusConsumed: window.networkFocusConsumed()
+        }
+
+    }
+
+    Component {
+        id: bluetoothPage
+
+        BluetoothPage {
+            bluetoothStatus: window.bluetoothStatus
             theme: window.theme
         }
 

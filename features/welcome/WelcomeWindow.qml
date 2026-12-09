@@ -119,13 +119,14 @@ FloatingWindow {
                     width: parent.width
                     text: "Welcome to Vellum"
                     color: window.foreground
-                    font.family: "serif"
+                    font.family: "OpenMono Kinky"
                     font.pixelSize: 26
                     font.weight: Font.Medium
                     elide: Text.ElideRight
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     text: (window.controller.platformName !== "" ? window.controller.platformName + " · " : "") + window.summary
                     textFormat: Text.PlainText
@@ -149,6 +150,7 @@ FloatingWindow {
             spacing: 4
 
             Text {
+                font.family: "OpenMono Kinky"
                 leftPadding: 10
                 bottomPadding: 4
                 text: "Get started"
@@ -190,6 +192,7 @@ FloatingWindow {
 
             Text {
                 id: statusTitle
+                font.family: "OpenMono Kinky"
 
                 leftPadding: 10
                 text: window.controller.problems.length > 0 ? "Needs attention" : "Your setup"
@@ -218,6 +221,7 @@ FloatingWindow {
                     spacing: 4
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         width: parent.width
                         visible: window.controller.loaded && (window.controller.failed || window.controller.problems.length === 0)
                         leftPadding: 10
@@ -277,6 +281,7 @@ FloatingWindow {
                         visible: window.controller.passed.length > 0
 
                         Text {
+                            font.family: "OpenMono Kinky"
                             anchors.left: parent.left
                             anchors.leftMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
@@ -353,6 +358,7 @@ FloatingWindow {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width - startupToggle.width - 12
                     text: "Open at login when something required is missing"

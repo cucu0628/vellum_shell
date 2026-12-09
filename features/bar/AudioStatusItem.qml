@@ -30,17 +30,17 @@ Item {
         Item {
             width: 22
             height: root.barHeight
-            Text {
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: -1
                 text: Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio.muted ? "" : ""
                 color: root.popupOpen ? root.theme.accent : root.theme.foreground
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 16
+                iconSize: 16
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
         }
         Text {
+            font.family: "OpenMono Kinky"
             text: root.volumePercent + "%"
             color: root.popupOpen ? root.theme.accent : root.theme.foreground
             font.pixelSize: 11

@@ -81,6 +81,7 @@ Item {
 
     Text {
         id: summary
+        font.family: "OpenMono Kinky"
 
         anchors.left: parent.left
         anchors.leftMargin: 4
@@ -139,6 +140,7 @@ Item {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.left: parent.left
                     anchors.right: keycaps.left
                     anchors.rightMargin: 24
@@ -180,7 +182,7 @@ Item {
                                 text: keycap.modelData
                                 textFormat: Text.PlainText
                                 color: page.foreground
-                                font.family: "monospace"
+                                font.family: "OpenMono Kinky"
                                 font.pixelSize: 11
                             }
                         }
@@ -190,6 +192,7 @@ Item {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.centerIn: parent
             width: parent.width - 48
             visible: !page.controller.loading && page.filteredBindings.length === 0

@@ -35,6 +35,7 @@ Item {
             spacing: 8
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.verticalCenter: parent.verticalCenter
                 text: lane.title.toUpperCase()
                 color: lane.targeted ? lane.accent : lane.muted
@@ -45,6 +46,7 @@ Item {
 
             Text {
                 id: count
+                font.family: "OpenMono Kinky"
 
                 anchors.verticalCenter: parent.verticalCenter
                 text: lane.zoneItems.length
@@ -131,6 +133,7 @@ Item {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.centerIn: parent
                     width: parent.width - 20
                     visible: lane.zoneItems.length === 0 && !lane.targeted

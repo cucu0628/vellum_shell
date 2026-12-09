@@ -183,11 +183,21 @@ ShellRoot {
     Component.onCompleted: introTimer.start()
 
     // A greeter felhasznalo a ~/.local/share/fonts-ot nem latja, ezert a
-    // `greeter-install` a jel-fontot a telepitett peldany melle masolja. A
-    // repobol inditott elonezetben a fajl hianyzik, ott a felhasznalo fontja jon.
-    FontLoader {
-        source: Qt.resolvedUrl("../../fonts/SymbolsNerdFontMono-Regular.ttf")
+    // `greeter-install` az OpenMono Kinky es Nerd fajljait a telepitett peldany melle
+    // masolja. A repobol inditott elonezetben a fajlok hianyoznak, ott a
+    // felhasznalo fontjai jonnek.
+    component BundledFont: FontLoader {
+        property string file: ""
+        source: Qt.resolvedUrl("../../fonts/" + file + ".ttf")
     }
+
+    BundledFont { file: "OpenMonoKinky-Light" }
+    BundledFont { file: "OpenMonoKinky-Regular" }
+    BundledFont { file: "OpenMonoKinky-Italic" }
+    BundledFont { file: "OpenMonoKinky-Medium" }
+    BundledFont { file: "OpenMonoKinky-SemiBold" }
+    BundledFont { file: "OpenMonoKinky-Bold" }
+    BundledFont { file: "OpenMonoNerd-Regular" }
 
     LockUi.GreeterThemeController {
         id: themeController

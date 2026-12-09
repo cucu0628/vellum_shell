@@ -48,6 +48,29 @@ describe_command() {
     fi
 }
 
+# Egy Lua string-kifejezes `..` utani literalis reszei, a vezeto utvonal
+# nelkul: `os.getenv("HOME") .. "/Projects/app/run.sh toggle"` -> "run.sh toggle".
+command_expression() {
+    local remaining="$1"
+    local command="" program
+
+    while [[ "$remaining" =~ \.\.[[:space:]]*\"([^\"]*)\"(.*) ]]; do
+        command+="${BASH_REMATCH[1]}"
+        remaining="${BASH_REMATCH[2]}"
+    done
+    if [[ -z "$command" ]]; then
+        printf 'Run command'
+        return
+    fi
+    program="${command%% *}"
+    if [[ "$command" == *" "* ]]; then
+        command="${program##*/} ${command#* }"
+    else
+        command="${program##*/}"
+    fi
+    describe_command "$command"
+}
+
 describe_action() {
     local action="$1"
     local shortcut="${2:-}"
@@ -59,6 +82,10 @@ describe_action() {
         describe_command "${BASH_REMATCH[1]}"
     elif [[ "$action" =~ hl\.dsp\.exec_cmd\(\[\[(.*)\]\]\) ]]; then
         describe_command "${BASH_REMATCH[1]}"
+    elif [[ "$action" == *"hl.dsp.exec_cmd("* ]]; then
+        # Kifejezes, pl. `os.getenv("HOME") .. "/bin/x toggle"`: a parancs a
+        # literalis resz, a valtozo elotag (HOME, scripts) nelkul.
+        command_expression "${action#*hl.dsp.exec_cmd(}"
     elif [[ "$action" == *"hl.dsp.exit("* ]]; then
         printf 'Exit Hyprland'
     elif [[ "$action" == *"hl.dsp.window.close("* ]]; then
@@ -112,6 +139,10 @@ describe_action() {
     elif [[ "$action" == *"hl.dsp.focus"* && "$action" =~ direction[[:space:]]*=[[:space:]]*\"([^\"]+)\" ]]; then
         direction="$(direction_name "${BASH_REMATCH[1]}")"
         printf 'Focus window %s' "$direction"
+    elif [[ "$action" =~ hl\.dsp\.layout\(\"preselect[[:space:]]+([a-z])\"\) ]]; then
+        printf 'Preselect split %s' "$(direction_name "${BASH_REMATCH[1]}")"
+    elif [[ "$action" == *'hl.dsp.layout("togglesplit")'* ]]; then
+        printf 'Toggle split direction'
     elif [[ "$action" =~ hl\.dsp\.layout\(\"([^\"]+)\"\) ]]; then
         printf 'Layout: %s' "${BASH_REMATCH[1]}"
     elif [[ "$action" == *"hl.dsp.dpms("* ]]; then

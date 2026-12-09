@@ -7,6 +7,9 @@ Item {
     id: controller
 
     property bool dnd: false
+    // Jatek mod: a DND-vel szemben nem a felhasznalo kapcsolja es nem mentjuk.
+    // A kritikus ertesites ilyenkor is felugrik, a tobbi csak a kozpontba kerul.
+    property bool quiet: false
     property var currentNotification: null
     property bool toastVisible: false
     property bool menuOpened: false
@@ -250,7 +253,7 @@ Item {
         if (!menuOpened) unreadCount++
         for (var expired = 0; expired < droppedNotifications.length; expired++) droppedNotifications[expired].expire()
 
-        if (dnd || menuOpened) {
+        if (dnd || menuOpened || (quiet && !entry.critical)) {
             return
         }
 
@@ -485,6 +488,18 @@ Item {
     onGroupingEnabledChanged: {
         expandedGroups = Object.create(null)
         rebuildGroups()
+    }
+    onQuietChanged: {
+        if (!quiet) return
+        toastQueue = toastQueue.filter(function(entryId) {
+            var queued = historyEntry(entryId)
+            return queued && queued.critical
+        })
+        var current = historyEntry(currentEntryId)
+        if (toastVisible && !(current && current.critical)) {
+            clearCurrentToast()
+            showNextToast()
+        }
     }
     onDndChanged: {
         if (dnd) toastQueue = []

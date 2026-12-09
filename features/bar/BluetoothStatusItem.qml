@@ -15,14 +15,13 @@ Item {
     width: 22
     height: parent.height
 
-    Text {
+    SharedUi.IconGlyph {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -1
         text: !root.available || !root.adapterEnabled ? "󰂲" : (root.connected ? "󰂱" : "󰂯")
         color: root.popupOpen ? root.theme.accent : root.theme.foreground
         opacity: root.available && root.adapterEnabled ? 1 : 0.55
-        font.family: "Symbols Nerd Font Mono"
-        font.pixelSize: 14
+        iconSize: 14
         Behavior on color { ColorAnimation { duration: 120 } }
         Behavior on opacity { NumberAnimation { duration: 120 } }
     }

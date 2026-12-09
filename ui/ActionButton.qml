@@ -56,6 +56,7 @@ Rectangle {
 
     Text {
         id: labelText
+        font.family: "OpenMono Kinky"
 
         anchors.centerIn: parent
         width: Math.min(implicitWidth, button.width - 16)

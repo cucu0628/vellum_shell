@@ -1,8 +1,8 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Bluetooth
 import Quickshell.Wayland
+import "../../core" as Core
 import "../../ui" as SharedUi
 
 PanelWindow {
@@ -10,19 +10,19 @@ PanelWindow {
 
     property var theme: null
     property var statusController: null
-    required property string shellDir
     property bool opened: false
     property int barHeight: 26
     property string errorMessage: ""
-    property string pairingAddress: ""
-    property string pairingLabel: ""
-    property string pairingPasskey: ""
-    property string pairingPrompt: ""
-    property bool pairingWaiting: false
-    property bool pairingBusy: false
-    property string agentStatus: ""
-    property string agentTail: ""
-    property int agentConsumed: 0
+    // A parositas allapota a kozos agenttol (core/BluetoothPairingAgent).
+    readonly property string pairingAddress: pairingAgent.pairingAddress
+    readonly property string pairingLabel: pairingAgent.pairingLabel
+    readonly property string pairingPasskey: pairingAgent.pairingPasskey
+    readonly property string pairingPrompt: pairingAgent.pairingPrompt
+    readonly property bool pairingWaiting: pairingAgent.pairingWaiting
+    readonly property bool pairingBusy: pairingAgent.pairingBusy
+    readonly property string agentStatus: pairingAgent.agentStatus
+
+    signal advancedRequested()
 
     readonly property string panelFg: theme ? theme.foreground : "#e8ddc7"
     readonly property string panelAccent: theme ? theme.accent : "#b7372f"
@@ -80,121 +80,22 @@ PanelWindow {
         return "Not paired"
     }
 
-    // BlueZ can only finish a pairing that needs confirmation when an agent is
-    // registered on the bus. Nothing on this system provides one, so a
-    // bluetoothctl session is kept alive alongside the panel to act as the
-    // agent, and its passkey prompt is surfaced here.
-    function stripControl(line) {
-        return (line || "")
-            .replace(/\u001b\[[0-9;?]*[A-Za-z]/g, "")
-            .replace(/\r/g, "")
-            .replace(/^\[[^\]]*\]# ?/, "")
-            .replace(/^\[bluetoothctl\]> ?/, "")
-            .trim()
-    }
-
-    // bluetoothctl writes its passkey question as a readline prompt with no
-    // trailing newline, so the stream is consumed incrementally and the
-    // unterminated tail is inspected too.
-    function consumeAgentOutput(text) {
-        var full = text || ""
-        if (full.length < agentConsumed) agentConsumed = 0
-        var fresh = full.slice(agentConsumed)
-        agentConsumed = full.length
-        if (fresh === "") return
-
-        agentTail += fresh
-        var parts = agentTail.split("\n")
-        agentTail = parts.pop()
-        for (var i = 0; i < parts.length; i++) handleAgentLine(parts[i])
-        if (agentTail !== "") handleAgentLine(agentTail)
-    }
-
-    function agentSend(command) {
-        if (!agentSession.running) return false
-        agentSession.write(command + "\n")
-        return true
-    }
-
     function startPairing(device) {
         if (!device) return
-        if (!agentSession.running) {
-            errorMessage = "Pairing service is not running"
-            return
-        }
         errorMessage = ""
-        pairingAddress = device.address
-        pairingLabel = deviceName(device)
-        pairingPasskey = ""
-        pairingPrompt = ""
-        pairingWaiting = false
-        pairingBusy = true
-        agentSend("pair " + device.address)
+        pairingAgent.startPairing(device.address, deviceName(device))
     }
 
     function confirmPairing(accept) {
-        if (!pairingWaiting) return
-        agentSend(accept ? "yes" : "no")
-        pairingWaiting = false
-        pairingPrompt = accept ? "Confirming..." : "Cancelled"
-        if (!accept) pairingBusy = false
+        pairingAgent.confirmPairing(accept)
     }
 
     function cancelPairing() {
-        if (pairingAddress !== "") agentSend("cancel-pairing " + pairingAddress)
-        resetPairing()
+        pairingAgent.cancelPairing()
     }
 
     function resetPairing() {
-        agentStatus = ""
-        pairingAddress = ""
-        pairingLabel = ""
-        pairingPasskey = ""
-        pairingPrompt = ""
-        pairingWaiting = false
-        pairingBusy = false
-    }
-
-    function handleAgentLine(raw) {
-        var line = stripControl(raw)
-        if (line === "") return
-        if (pairingBusy && !/^\[(NEW|CHG|DEL)\]/.test(line)) agentStatus = line
-
-        var passkey = /Confirm passkey (\d+)/i.exec(line)
-        if (passkey) {
-            pairingPasskey = passkey[1]
-            pairingPrompt = "Confirm this code on the device"
-            pairingWaiting = true
-            return
-        }
-
-        if (/Authorize service/i.test(line)) {
-            agentSend("yes")
-            return
-        }
-
-        if (/Request (PIN code|passkey)/i.test(line)) {
-            pairingPrompt = "Enter the code shown on the device"
-            return
-        }
-
-        if (/Pairing successful/i.test(line)) {
-            pairingPrompt = "Paired successfully"
-            pairingWaiting = false
-            if (pairingAddress !== "") {
-                agentSend("trust " + pairingAddress)
-                agentSend("connect " + pairingAddress)
-            }
-            pairingDoneTimer.restart()
-            return
-        }
-
-        var failure = /Failed to pair:?\s*(.*)$/i.exec(line)
-        if (failure) {
-            errorMessage = "Pairing failed: " + (failure[1] !== "" ? failure[1].replace("org.bluez.Error.", "") : "Unknown error")
-            resetPairing()
-            return
-        }
+        pairingAgent.resetPairing()
     }
 
     function toggleAdapter() {
@@ -226,10 +127,10 @@ PanelWindow {
         device.forget()
     }
 
+    // A reszletes beallitasok a Settings app Bluetooth oldalan vannak.
     function openAdvancedSettings() {
-        advancedLauncher.command = [shellDir + "/scripts/launch-bluetooth"]
-        advancedLauncher.running = true
         opened = false
+        advancedRequested()
     }
 
     onOpenedChanged: {
@@ -246,41 +147,11 @@ PanelWindow {
     WlrLayershell.namespace: "quickshell.bluetooth"
     WlrLayershell.exclusiveZone: -1
 
-    Process { id: advancedLauncher }
+    Core.BluetoothPairingAgent {
+        id: pairingAgent
 
-    Process {
-        id: agentSession
-        command: ["bluetoothctl"]
-        running: bluetoothWindow.opened && bluetoothWindow.adapterEnabled
-        stdinEnabled: true
-
-        onRunningChanged: {
-            bluetoothWindow.agentConsumed = 0
-            bluetoothWindow.agentTail = ""
-        }
-
-        stdout: StdioCollector {
-            waitForEnd: false
-            onDataChanged: bluetoothWindow.consumeAgentOutput(this.text || "")
-        }
-    }
-
-    Timer {
-        id: pairingDoneTimer
-        interval: 1500
-        onTriggered: bluetoothWindow.resetPairing()
-    }
-
-    // BlueZ gives no failure signal when the far end simply never answers, so
-    // the attempt is abandoned rather than left spinning.
-    Timer {
-        id: pairingTimeout
-        interval: 60000
-        running: bluetoothWindow.pairingBusy
-        onTriggered: {
-            bluetoothWindow.errorMessage = "Pairing timed out"
-            bluetoothWindow.cancelPairing()
-        }
+        active: bluetoothWindow.opened && bluetoothWindow.adapterEnabled
+        onFailed: (message) => bluetoothWindow.errorMessage = message
     }
 
     MouseArea {
@@ -381,6 +252,7 @@ PanelWindow {
                     visible: bluetoothWindow.showDevices
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         visible: deviceList.length === 0
@@ -458,6 +330,7 @@ PanelWindow {
                             spacing: 2
 
                             Text {
+                                font.family: "OpenMono Kinky"
                                 width: parent.width
                                 text: bluetoothWindow.pairingLabel
                                 textFormat: Text.PlainText
@@ -473,7 +346,7 @@ PanelWindow {
                                     ? bluetoothWindow.pairingPasskey
                                     : (bluetoothWindow.pairingPrompt !== "" ? bluetoothWindow.pairingPrompt : "Pairing…")
                                 color: bluetoothWindow.pairingPasskey !== "" ? panelAccent : mutedFg
-                                font.family: bluetoothWindow.pairingPasskey !== "" ? "monospace" : "sans-serif"
+                                font.family: "OpenMono Kinky"
                                 font.pixelSize: bluetoothWindow.pairingPasskey !== "" ? 20 : 10
                                 font.letterSpacing: bluetoothWindow.pairingPasskey !== "" ? 4 : 0
                                 font.weight: bluetoothWindow.pairingPasskey !== "" ? Font.DemiBold : Font.Normal
@@ -481,6 +354,7 @@ PanelWindow {
                             }
 
                             Text {
+                                font.family: "OpenMono Kinky"
                                 width: parent.width
                                 visible: bluetoothWindow.pairingPasskey !== "" || bluetoothWindow.agentStatus !== ""
                                 text: bluetoothWindow.pairingPasskey !== ""
@@ -528,6 +402,7 @@ PanelWindow {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     height: 14
                     visible: bluetoothWindow.errorMessage !== ""

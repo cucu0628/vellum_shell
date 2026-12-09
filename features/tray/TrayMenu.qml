@@ -85,6 +85,7 @@ PanelWindow {
                         }
 
                         Text {
+                            font.family: "OpenMono Kinky"
                             visible: !modelData.isSeparator
                             text: modelData.text ? modelData.text.replace(/&/g, "") : ""
                             textFormat: Text.PlainText

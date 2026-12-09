@@ -1,4 +1,5 @@
 import QtQuick
+import "../../ui" as SharedUi
 
 Item {
     id: root
@@ -32,20 +33,19 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 4
 
-        Text {
+        SharedUi.IconGlyph {
             anchors.verticalCenter: parent.verticalCenter
             anchors.verticalCenterOffset: -1
             text: root.batteryIcon()
             color: root.charging || root.percentage <= 15 ? root.theme.accent : root.theme.foreground
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 14
+            iconSize: 14
         }
 
         Text {
             anchors.verticalCenter: parent.verticalCenter
             text: root.percentage + "%"
             color: root.percentage <= 15 ? root.theme.accent : root.theme.foreground
-            font.family: "monospace"
+            font.family: "OpenMono Kinky"
             font.pixelSize: 10
             font.weight: Font.DemiBold
         }

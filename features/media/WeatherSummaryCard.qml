@@ -22,13 +22,15 @@ SharedUi.DashPanel {
         return Qt.formatDate(date, "ddd")
     }
 
+    // Leirasbol vagy a backend jelebol (☂ ☁ ❄ ϟ ☼) OpenMono Nerd ikon.
     function weatherIcon(text) {
         var lower = (text || "").toLowerCase()
-        if (lower.indexOf("rain") !== -1 || lower.indexOf("shower") !== -1 || lower.indexOf("drizzle") !== -1) return "☂"
-        if (lower.indexOf("cloud") !== -1 || lower.indexOf("fog") !== -1) return "☁"
-        if (lower.indexOf("snow") !== -1) return "❄"
-        if (lower.indexOf("storm") !== -1 || lower.indexOf("thunder") !== -1) return "ϟ"
-        return "☼"
+        if (lower === "☂" || lower.indexOf("rain") !== -1 || lower.indexOf("shower") !== -1 || lower.indexOf("drizzle") !== -1) return "󰖖"
+        if (lower === "ϟ" || lower.indexOf("storm") !== -1 || lower.indexOf("thunder") !== -1) return "󰖓"
+        if (lower === "❄" || lower.indexOf("snow") !== -1) return "󰖘"
+        if (lower.indexOf("fog") !== -1) return "󰖑"
+        if (lower === "☁" || lower.indexOf("cloud") !== -1 || lower.indexOf("overcast") !== -1) return "󰖐"
+        return "󰖙"
     }
 
     readonly property var today: forecast.length > 0 ? bounds(forecast[0]) : null
@@ -45,14 +47,15 @@ SharedUi.DashPanel {
         height: 52
         spacing: 12
 
-        Text {
+        SharedUi.IconGlyph {
             anchors.verticalCenter: parent.verticalCenter
             text: card.weatherIcon(card.description)
             color: card.accent
-            font.pixelSize: 30
+            iconSize: 24
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.verticalCenter: parent.verticalCenter
             text: card.temp
             color: card.foreground
@@ -66,6 +69,7 @@ SharedUi.DashPanel {
             spacing: 2
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
                 text: card.description || qsTr("Loading…")
                 color: card.foreground
@@ -74,6 +78,7 @@ SharedUi.DashPanel {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
                 visible: card.today !== null
                 text: card.today ? qsTr("%1 / %2").arg(card.today.low).arg(card.today.high) : ""
@@ -118,20 +123,22 @@ SharedUi.DashPanel {
                 spacing: 4
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: card.weekday(day.index + 1)
                     color: card.muted
                     font.pixelSize: 10
                 }
 
-                Text {
+                SharedUi.IconGlyph {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    text: day.modelData.icon
+                    text: card.weatherIcon(day.modelData.icon)
                     color: card.foreground
-                    font.pixelSize: 15
+                    iconSize: 15
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: day.range ? day.range.high : day.modelData.temp
                     color: card.foreground
@@ -140,6 +147,7 @@ SharedUi.DashPanel {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: day.range !== null
                     text: day.range ? day.range.low : ""
@@ -151,6 +159,7 @@ SharedUi.DashPanel {
     }
 
     Text {
+        font.family: "OpenMono Kinky"
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: divider.bottom

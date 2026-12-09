@@ -11,6 +11,7 @@ Item {
     implicitHeight: 16
 
     Text {
+        font.family: "OpenMono Kinky"
         anchors.left: parent.left
         anchors.right: hint.left
         anchors.rightMargin: 8
@@ -35,7 +36,7 @@ Item {
         text: "Esc clears"
         color: line.lockRoot.muted
         opacity: line.lockRoot.password.length > 0 ? 0.7 : 0
-        font.family: "monospace"
+        font.family: "OpenMono Kinky"
         font.pixelSize: 9
 
         Behavior on opacity { NumberAnimation { duration: 160 } }

@@ -24,12 +24,10 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "Tiling and geometry"
-            description: "Spacing, borders and the active tiling algorithm"
 
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Inner gaps"
-                description: "Space between tiled windows."
 
                 SharedUi.SettingSlider {
                     anchors.right: parent.right
@@ -49,7 +47,6 @@ Flickable {
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Outer gaps"
-                description: "Space between windows and the screen edge."
 
                 SharedUi.SettingSlider {
                     anchors.right: parent.right
@@ -69,7 +66,6 @@ Flickable {
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Border width"
-                description: "Thickness of the window border."
 
                 SharedUi.SettingSlider {
                     anchors.right: parent.right
@@ -112,7 +108,6 @@ Flickable {
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Resize on border"
-                description: "Drag a window border to resize it."
 
                 SharedUi.SettingToggle {
                     anchors.right: parent.right
@@ -129,12 +124,10 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "Visual treatment"
-            description: "Shape and opacity of application windows"
 
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Corner rounding"
-                description: "Radius of the window corners, in pixels."
 
                 SharedUi.SettingSlider {
                     anchors.right: parent.right
@@ -154,7 +147,6 @@ Flickable {
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Active opacity"
-                description: "Transparency of the focused window."
 
                 SharedUi.SettingSlider {
                     anchors.right: parent.right
@@ -174,7 +166,6 @@ Flickable {
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Inactive opacity"
-                description: "Transparency of windows that do not have focus."
 
                 SharedUi.SettingSlider {
                     anchors.right: parent.right
@@ -196,7 +187,6 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "Compositor effects"
-            description: "GPU-rendered blur, shadows and motion"
 
             SharedUi.SettingRow {
                 theme: page.theme
@@ -258,7 +248,6 @@ Flickable {
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Shadow"
-                description: "Drop a shadow behind windows."
 
                 SharedUi.SettingToggle {
                     anchors.right: parent.right
@@ -274,7 +263,6 @@ Flickable {
                 theme: page.theme
                 enabled: page.controller.optionBool("decoration:shadow:enabled", false)
                 label: "Shadow range"
-                description: "How far the window shadow extends."
 
                 SharedUi.SettingSlider {
                     anchors.right: parent.right
@@ -294,7 +282,6 @@ Flickable {
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Animations"
-                description: "Window, workspace and layer transitions."
 
                 SharedUi.SettingToggle {
                     anchors.right: parent.right

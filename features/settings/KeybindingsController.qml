@@ -198,9 +198,30 @@ Item {
             bindings = source;
     }
 
+    // A Lua config kotesei a JSON-ban: regebben `__lua`, ujabban
+    // `HL.Dispatcher(move)` vagy `function: 0x...`, az `arg` pedig csak egy
+    // belso sorszam. Lua kotesnel a dispatcher nevet adja ("" ha nincs),
+    // klasszikus dispatchernel null-t.
+    function luaDispatcherName(dispatcher) {
+        if (dispatcher === "__lua" || dispatcher.indexOf("function:") === 0)
+            return "";
+
+        var match = /^HL\.Dispatcher\((.*)\)$/.exec(dispatcher);
+        return match ? match[1] : null;
+    }
+
+    // Vegso tartalek, ha a forrasban sincs leiras: "toggle_special" -> "Toggle special".
+    function humanizeDispatcher(name) {
+        if (name === "")
+            return "Lua action";
+
+        var text = name.replace(/[_.]/g, " ");
+        return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+
     // A futo Hyprland a mertekado: ami a JSON-ban van, az el. A Lua config
-    // viszont minden kotest `__lua` dispatcherrel jelent, ezert a muvelet
-    // leirasa -- es a `code:NN` kotesek billentyuje -- a forrasbol jon.
+    // kotesei viszont nem mondjak meg a muveletet, ezert annak leirasa -- es
+    // a `code:NN` kotesek billentyuje -- a forrasbol jon.
     function parseJson(text, source) {
         var parsed = [];
         try {
@@ -231,10 +252,11 @@ Item {
                 key = known.key;
             }
             var action = description;
-            if (action === "" && binding.dispatcher === "__lua")
-                action = known ? known.action : "Lua action";
+            var luaName = luaDispatcherName(binding.dispatcher || "");
+            if (action === "" && luaName !== null)
+                action = known ? known.action : humanizeDispatcher(luaName);
             else if (action === "")
-                action = (binding.dispatcher || "") + (binding.arg ? " " + binding.arg : "");
+                action = humanizeDispatcher(binding.dispatcher || "") + (binding.arg ? " " + binding.arg : "");
             if (key === "" && action === "")
                 continue;
 

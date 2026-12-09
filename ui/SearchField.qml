@@ -58,21 +58,20 @@ Rectangle {
         color: input.activeFocus ? Qt.rgba(field.accent.r, field.accent.g, field.accent.b, 0.16) : field.surface
         Behavior on color { ColorAnimation { duration: 120 } }
 
-        Text {
+        IconGlyph {
             anchors.centerIn: parent
             text: field.indicator
             color: input.activeFocus ? field.accent : field.muted
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 16
+            iconSize: 16
         }
     }
 
-    Text {
+    IconGlyph {
         visible: !field.prominent
         width: field.inputLeftMargin - 12
         text: field.indicator
         color: input.activeFocus ? field.accent : field.muted
-        font.pixelSize: 15
+        iconSize: 15
         horizontalAlignment: Text.AlignHCenter
         anchors.left: parent.left
         anchors.leftMargin: 8
@@ -92,7 +91,7 @@ Rectangle {
         color: field.foreground
         selectionColor: Qt.rgba(field.accent.r, field.accent.g, field.accent.b, 0.35)
         selectedTextColor: field.foreground
-        font.family: field.prominent ? "serif" : Qt.application.font.family
+        font.family: "OpenMono Kinky"
         font.pixelSize: field.prominent ? 18 : 13
         clip: true
         focus: field.opened
@@ -105,7 +104,7 @@ Rectangle {
             visible: parent.text === ""
             anchors.fill: parent
             verticalAlignment: Text.AlignVCenter
-            font.family: field.prominent ? "serif" : Qt.application.font.family
+            font.family: "OpenMono Kinky"
             font.pixelSize: field.prominent ? 18 : 13
             elide: Text.ElideRight
         }

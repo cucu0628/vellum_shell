@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import "../../ui" as SharedUi
 
 Rectangle {
     id: card
@@ -71,18 +72,18 @@ Rectangle {
     Accessible.name: moduleInfo.label
     Accessible.description: "Drag to move. Arrow keys move between positions and zones; Delete hides."
 
-    Text {
+    SharedUi.IconGlyph {
         anchors.left: parent.left
         anchors.leftMargin: 10
         anchors.verticalCenter: parent.verticalCenter
         width: 20
         text: card.moduleInfo.icon
         color: card.activeFocus || dragArea.containsMouse ? card.accent : card.foreground
-        font.family: "Symbols Nerd Font Mono"
-        font.pixelSize: 13
+        iconSize: 13
     }
 
     Text {
+        font.family: "OpenMono Kinky"
         anchors.left: parent.left
         anchors.leftMargin: 36
         anchors.right: grip.left
@@ -94,7 +95,7 @@ Rectangle {
         elide: Text.ElideRight
     }
 
-    Text {
+    SharedUi.IconGlyph {
         id: grip
 
         anchors.right: parent.right
@@ -102,7 +103,7 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         text: "⠿"
         color: dragArea.containsMouse || card.activeFocus ? card.accent : card.muted
-        font.pixelSize: 15
+        iconSize: 15
     }
 
     // A proxy mozog, maga a Column altal pozicionalt kartya a helyen marad.
@@ -122,6 +123,7 @@ Rectangle {
         scale: 1.03
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.centerIn: parent
             width: parent.width - 16
             text: card.moduleInfo.label

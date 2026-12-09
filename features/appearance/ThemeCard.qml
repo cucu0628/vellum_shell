@@ -380,7 +380,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "Aa"
                 color: card.foreground
-                font.family: "serif"
+                font.family: "OpenMono Kinky"
                 font.pixelSize: Math.round(card.unit * 10.5)
                 font.weight: Font.Medium
             }

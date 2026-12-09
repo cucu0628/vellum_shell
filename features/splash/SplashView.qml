@@ -167,13 +167,14 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             text: "Vellum"
             color: view.theme.foreground
-            font.family: "serif"
+            font.family: "OpenMono Kinky"
             font.pixelSize: 26
             // A betuk osszezarnak, ahogy a felirat megjelenik.
             font.letterSpacing: 2 + 10 * (1 - view.splashRoot.words)
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.horizontalCenter: parent.horizontalCenter
             text: view.splashRoot.greetingName !== ""
                 ? "Welcome back, " + view.splashRoot.greetingName

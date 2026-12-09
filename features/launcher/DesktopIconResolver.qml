@@ -1,16 +1,74 @@
 import QtQuick
 import Quickshell
+import Quickshell.Io
 
+// Alkalmazasikon feloldasa: eloszor a Qt ikontemaja, utana egy sajat
+// fajlindex a hicolor- es pixmaps-konyvtarakrol. Az index azert kell, mert a
+// futo shell Qt-ja nem koveti a `vellum-a`/`vellum-b` temacseret: a regi tema
+// konyvtara eltunik, es onnantol a temakereses minden nevre uresen ter vissza
+// (a flatpakos es a pixmaps-ikonok igy betu-csempeve valnak).
 Item {
     id: resolver
 
     property var iconCache: ({})
     property var iconCacheKeys: []
     readonly property int maxCacheEntries: 256
+    // ikonnev -> { path, rank }; a hicolor `apps` es a pixmaps fajljai.
+    property var fileIndex: ({})
+    // Novekszik, amikor a fajlindex elkeszul: a kotesek ettol ujraszamolnak.
+    property int revision: 0
 
     width: 0
     height: 0
     visible: false
+
+    Component.onCompleted: indexer.running = true
+
+    // Egyszeri bejaras indulaskor, nem ismetlodo lekerdezes.
+    Process {
+        id: indexer
+
+        command: ["sh", "-c", "for d in \"${XDG_DATA_HOME:-$HOME/.local/share}\" $(printf %s \"${XDG_DATA_DIRS:-/usr/local/share:/usr/share}\" | tr : ' '); do [ -d \"$d/icons/hicolor\" ] && find -L \"$d/icons/hicolor\" -path '*/apps/*' -type f \\( -name '*.svg' -o -name '*.png' \\) 2>/dev/null; [ -d \"$d/pixmaps\" ] && find -L \"$d/pixmaps\" -maxdepth 1 -type f \\( -name '*.svg' -o -name '*.png' \\) 2>/dev/null; done; true"]
+
+        stdout: StdioCollector {
+            onStreamFinished: resolver.loadFileIndex(this.text || "")
+        }
+    }
+
+    // scalable > nagyobb meret (256-ig) > kisebb > pixmaps. Az elso talalat
+    // nyer azonos rangnal: az XDG-sorrend (sajat, flatpak, rendszer) szamit.
+    function fileRank(path) {
+        if (path.indexOf("/scalable/") >= 0) return 1000
+        var size = /\/(\d+)x\d+(@\d+)?\//.exec(path)
+        if (size) {
+            var n = parseInt(size[1])
+            return n <= 256 ? n : 256 - n / 1000
+        }
+        return 1
+    }
+
+    function loadFileIndex(text) {
+        var index = {}
+        var lines = text.split("\n")
+        for (var i = 0; i < lines.length; i++) {
+            var path = lines[i]
+            if (path === "") continue
+            var name = path.slice(path.lastIndexOf("/") + 1).replace(/\.(svg|png)$/, "")
+            var rank = fileRank(path)
+            var known = index[name]
+            if (known === undefined || rank > known.rank) index[name] = { "path": path, "rank": rank }
+        }
+        fileIndex = index
+        iconCache = {}
+        iconCacheKeys = []
+        revision++
+    }
+
+    function indexedIconPath(icon) {
+        if (!icon || icon === "" || icon.indexOf("/") >= 0) return ""
+        var entry = fileIndex[icon]
+        return entry ? "file://" + entry.path : ""
+    }
 
     function fallbackIcon(app) {
         var text = app ? (app.name || app.id || "") : ""
@@ -69,17 +127,33 @@ Item {
         var id = (app.id || "").replace(/\.desktop$/, "")
         var strippedId = id.replace(/-bin$/, "").toLowerCase()
         var allEntries = DesktopEntries.applications.values
+        if (strippedId === "") return
 
+        // Csak pontos egyezes (pl. `foo-bin` -> `foo`): reszszo-egyezesre a
+        // `steam` egy Steam-jatek ikonjat kapta volna.
         for (var i = 0; i < allEntries.length; i++) {
             var entry = allEntries[i]
-            var entryId = (entry.id || "").toLowerCase()
+            var entryId = (entry.id || "").replace(/\.desktop$/, "").toLowerCase()
             var entryName = (entry.name || "").toLowerCase()
-            var entryExec = (entry.execString || "").toLowerCase()
 
-            if (strippedId !== "" && (entryId.indexOf(strippedId) >= 0 || entryName.indexOf(strippedId) >= 0 || entryExec.indexOf(strippedId) >= 0)) {
+            if (entry !== app && (entryId === strippedId || entryName === strippedId)) {
                 addIconCandidate(candidates, entry.icon)
             }
         }
+    }
+
+    // Eloszor a tema minden jeloltre, utana a fajlindex: a tema ikonja
+    // (pl. a Yaru) elsobbseget kap a hicolor-fajllal szemben.
+    function firstUsable(candidates, start) {
+        for (var i = start; i < candidates.length; i++) {
+            var path = usableIconPath(candidates[i])
+            if (path !== "") return path
+        }
+        for (var j = start; j < candidates.length; j++) {
+            var indexed = indexedIconPath(candidates[j])
+            if (indexed !== "") return indexed
+        }
+        return ""
     }
 
     function resolve(app) {
@@ -91,22 +165,17 @@ Item {
         addIconCandidate(candidates, app.icon)
         addIconFallbacks(candidates, app)
 
-        for (var i = 0; i < candidates.length; i++) {
-            var path = usableIconPath(candidates[i])
-            if (path !== "") {
-                return cacheIcon(cacheKey, path)
-            }
-        }
+        var found = firstUsable(candidates, 0)
+        if (found !== "") return cacheIcon(cacheKey, found)
 
         var fallbackStart = candidates.length
         deepIconSearch(app, candidates)
-        for (var j = fallbackStart; j < candidates.length; j++) {
-            var fallbackPath = usableIconPath(candidates[j])
-            if (fallbackPath !== "") {
-                return cacheIcon(cacheKey, fallbackPath)
-            }
-        }
+        found = firstUsable(candidates, fallbackStart)
+        if (found !== "") return cacheIcon(cacheKey, found)
 
+        // Amig a fajlindex nem kesz, nem jegyezzuk meg a kudarcot: a
+        // `revision` novelese ujra lekeri.
+        if (revision === 0) return ""
         return cacheIcon(cacheKey, "")
     }
 

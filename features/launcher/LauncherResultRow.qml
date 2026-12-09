@@ -29,8 +29,9 @@ SharedUi.ListRow {
     implicitHeight: 48
     active: pendingConfirm
     iconBare: isApp
+    glyphBare: !isApp
     // Az alkalmazas tartalek-betuje es az emoji nem a Nerd Fontbol jon.
-    glyphFamily: isApp || isEmoji ? "sans-serif" : "Symbols Nerd Font Mono"
+    glyphFamily: isApp || isEmoji ? "OpenMono Kinky" : "OpenMono Nerd"
     glyphSize: isEmoji ? 19 : (isApp ? 15 : 16)
 
     onHoveredChanged: {
@@ -40,6 +41,7 @@ SharedUi.ListRow {
     onClicked: activationRequested(resultIndex)
 
     Text {
+        font.family: "OpenMono Kinky"
         anchors.verticalCenter: parent.verticalCenter
         visible: resultRow.selected || resultRow.pendingConfirm
         text: resultRow.pendingConfirm ? qsTr("Again ↵") : resultRow.verb + " ↵"

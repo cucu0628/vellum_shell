@@ -165,6 +165,7 @@ Item {
 
         // Ingyenes csomagnal nincs orszagvalasztas: egy mondat mondja el, miert.
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             height: 36
             visible: cliAvailable && !locationSelection
@@ -228,7 +229,7 @@ Item {
                             height: 44
                             theme: vpnPanel.theme
                             glyph: modelData.code
-                            glyphFamily: "monospace"
+                            glyphFamily: "OpenMono Kinky"
                             glyphSize: 10
                             title: modelData.name
                             trailing: "Connect"
@@ -266,12 +267,14 @@ Item {
                 spacing: 2
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     text: "Kill switch"
                     color: panelFg
                     font.pixelSize: 12
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     text: "Change it in the Proton app"
                     color: mutedFg
@@ -283,6 +286,7 @@ Item {
 
             Text {
                 id: killSwitchValue
+                font.family: "OpenMono Kinky"
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -296,6 +300,7 @@ Item {
 
         Text {
             id: errorLine
+            font.family: "OpenMono Kinky"
 
             width: parent.width
             height: 18

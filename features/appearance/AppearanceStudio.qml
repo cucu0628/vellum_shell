@@ -224,6 +224,7 @@ PanelWindow {
 
                         Text {
                             id: tabLabel
+                            font.family: "OpenMono Kinky"
                             anchors.centerIn: parent
                             text: tab.modelData.label
                             color: tab.selected ? studio.fg : studio.mutedFg
@@ -332,13 +333,14 @@ PanelWindow {
                     textFormat: Text.PlainText
                     elide: Text.ElideMiddle
                     color: studio.fg
-                    font.family: "serif"
+                    font.family: "OpenMono Kinky"
                     font.pixelSize: 24
                     font.weight: Font.Medium
                     Behavior on color { ColorAnimation { duration: 190; easing.type: Easing.OutCubic } }
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     horizontalAlignment: Text.AlignHCenter
                     text: studio.metadataLine()
@@ -350,6 +352,7 @@ PanelWindow {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.centerIn: parent
                 width: Math.min(520, parent.width - 48)
                 visible: studio.picker.loaded && !studio.hasItems
@@ -387,11 +390,12 @@ PanelWindow {
                             anchors.verticalCenter: parent.verticalCenter
                             text: hint.modelData[0]
                             color: studio.fg
-                            font.family: "monospace"
+                            font.family: "OpenMono Kinky"
                             font.pixelSize: 10
                         }
 
                         Text {
+                            font.family: "OpenMono Kinky"
                             anchors.verticalCenter: parent.verticalCenter
                             text: hint.modelData[1]
                             color: studio.mutedFg

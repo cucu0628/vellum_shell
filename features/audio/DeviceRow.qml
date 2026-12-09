@@ -50,14 +50,13 @@ Item {
             : Qt.rgba(deviceRow.accent.r, deviceRow.accent.g, deviceRow.accent.b, tileMouse.containsMouse ? 0.24 : 0.16)
         Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
-        Text {
+        SharedUi.IconGlyph {
             anchors.centerIn: parent
             text: deviceRow.input
                 ? (deviceRow.muted ? "󰍭" : (deviceRow.controller ? deviceRow.controller.deviceGlyph(deviceRow.node, true) : "󰍬"))
                 : (deviceRow.muted ? "󰖁" : (deviceRow.controller ? deviceRow.controller.deviceGlyph(deviceRow.node, false) : "󰕾"))
             color: deviceRow.muted ? deviceRow.mutedColor : deviceRow.accent
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 16
+            iconSize: 16
         }
 
         SharedUi.Pressable {
@@ -89,6 +88,7 @@ Item {
 
             Text {
                 id: nameText
+                font.family: "OpenMono Kinky"
 
                 width: Math.min(implicitWidth, nameButton.width - (deviceRow.canPick ? chevron.width + 6 : 0))
                 text: deviceRow.title
@@ -100,7 +100,7 @@ Item {
                 Behavior on color { ColorAnimation { duration: 110 } }
             }
 
-            Text {
+            SharedUi.IconGlyph {
                 id: chevron
 
                 anchors.left: nameText.right
@@ -109,8 +109,7 @@ Item {
                 visible: deviceRow.canPick
                 text: "󰅀"
                 color: nameText.color
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 12
+                iconSize: 12
                 rotation: deviceRow.pickerOpen ? 180 : 0
                 Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             }
@@ -134,6 +133,7 @@ Item {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             visible: text !== ""
             text: deviceRow.subtitle
@@ -159,6 +159,7 @@ Item {
 
     Text {
         id: percentText
+        font.family: "OpenMono Kinky"
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

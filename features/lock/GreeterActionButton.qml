@@ -40,12 +40,11 @@ Item {
         anchors.centerIn: parent
         spacing: 6
 
-        Text {
+        SharedUi.IconGlyph {
             anchors.verticalCenter: parent.verticalCenter
             text: button.glyph
             color: button.lit ? button.litColor : button.lockRoot.muted
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 15
+            iconSize: 15
 
             Behavior on color { ColorAnimation { duration: 120 } }
         }
@@ -55,7 +54,7 @@ Item {
             visible: button.label !== ""
             text: button.label
             color: button.lit ? button.litColor : button.lockRoot.muted
-            font.family: "monospace"
+            font.family: "OpenMono Kinky"
             font.pixelSize: 11
 
             Behavior on color { ColorAnimation { duration: 120 } }

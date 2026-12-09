@@ -14,6 +14,7 @@ use async_trait::async_trait;
 use futures_util::StreamExt;
 use serde::Serialize;
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -81,6 +82,59 @@ impl Module for Network {
                     "string",
                     true,
                     "A NetworkManager eszkoznev, peldaul wlan0.",
+                ),
+                MethodDescription::new(
+                    "connectEnterprise",
+                    "Csatlakozas egy 802.1X (WPA-Enterprise, pl. eduroam) Wi-Fi halozathoz.",
+                )
+                .param("ssid", "string", true, "A halozat neve.")
+                .param("eap", "string", true, "peap vagy ttls.")
+                .param("phase2", "string", false, "Belso hitelesites; ures = automatikus.")
+                .param("identity", "string", true, "A felhasznaloi azonosito.")
+                .param("anonymousIdentity", "string", false, "Kulso (nevtelen) azonosito.")
+                .param("password", "string", true, "A jelszo; csak D-Bus-on megy tovabb.")
+                .param("caMode", "string", false, "none, system vagy file.")
+                .param("caCert", "string", false, "A CA tanusitvany utvonala (caMode=file).")
+                .param("domain", "string", false, "A szerver tanusitvanyanak domainje.")
+                .param("hidden", "bool", false, "Rejtett (nem sugarzott) halozat."),
+                MethodDescription::new("connections", "A mentett kapcsolatprofilok listaja."),
+                MethodDescription::new(
+                    "connectionDetails",
+                    "Egy profil IPv4/DNS beallitasai es az aktualis cimek.",
+                )
+                .param("uuid", "string", true, "A kapcsolatprofil UUID-ja."),
+                MethodDescription::new("activate", "Egy mentett profil aktivalasa.").param(
+                    "uuid",
+                    "string",
+                    true,
+                    "A kapcsolatprofil UUID-ja.",
+                ),
+                MethodDescription::new("deactivate", "Egy aktiv profil bontasa.").param(
+                    "uuid",
+                    "string",
+                    true,
+                    "A kapcsolatprofil UUID-ja.",
+                ),
+                MethodDescription::new("forget", "Egy mentett profil torlese.").param(
+                    "uuid",
+                    "string",
+                    true,
+                    "A kapcsolatprofil UUID-ja.",
+                ),
+                MethodDescription::new(
+                    "configure",
+                    "Automatikus csatlakozas, IPv4 cim es DNS atallitasa.",
+                )
+                .param("uuid", "string", true, "A kapcsolatprofil UUID-ja.")
+                .param("autoconnect", "bool", false, "Csatlakozzon-e magatol.")
+                .param("ipv4Method", "string", false, "auto vagy manual.")
+                .param("address", "string", false, "Kezi cim CIDR-ben, peldaul 192.168.1.20/24.")
+                .param("gateway", "string", false, "Kezi atjaro.")
+                .param(
+                    "dns",
+                    "string",
+                    false,
+                    "Vesszovel vagy szokozzel elvalasztott DNS-ek.",
                 ),
             ],
         }
@@ -165,9 +219,489 @@ impl Module for Network {
                 })
                 .await?
             }
+            "connectEnterprise" => {
+                let request = EnterpriseRequest::from_params(&params)?;
+                connect_enterprise(request).await
+            }
+            "connections" => tokio::task::spawn_blocking(list_connections).await?,
+            "connectionDetails" => {
+                let uuid = required_string(&params, "uuid")?;
+                tokio::task::spawn_blocking(move || connection_details(&uuid)).await?
+            }
+            "activate" | "deactivate" | "forget" => {
+                let uuid = required_string(&params, "uuid")?;
+                let verb = match method {
+                    "activate" => "up",
+                    "deactivate" => "down",
+                    _ => "delete",
+                };
+                tokio::task::spawn_blocking(move || {
+                    run_nmcli(&["connection", verb, "uuid", &uuid], None)?;
+                    Ok(json!({ "uuid": uuid }))
+                })
+                .await?
+            }
+            "configure" => {
+                let uuid = required_string(&params, "uuid")?;
+                let changes = profile_changes(&params)?;
+                tokio::task::spawn_blocking(move || configure_connection(&uuid, &changes)).await?
+            }
             other => Err(ModuleError::UnknownMethod(other.to_string()).into()),
         }
     }
+}
+
+/// Egy 802.1X bejelentkezes ellenorzott parameterei.
+#[derive(Debug, Clone, PartialEq, Eq)]
+struct EnterpriseRequest {
+    ssid: String,
+    eap: &'static str,
+    /// (kulcs, ertek): `phase2-auth` vagy `phase2-autheap`; None = automatikus.
+    phase2: Option<(&'static str, String)>,
+    identity: String,
+    anonymous_identity: String,
+    password: String,
+    ca: CaCheck,
+    domain: String,
+    hidden: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum CaCheck {
+    None,
+    System,
+    File(String),
+}
+
+impl EnterpriseRequest {
+    fn from_params(params: &Value) -> Result<Self> {
+        let text = |name: &str| {
+            params.get(name).and_then(Value::as_str).map(str::trim).unwrap_or_default().to_string()
+        };
+        let invalid =
+            |message: &str| -> anyhow::Error { ModuleError::invalid_params(message).into() };
+
+        let ssid = params.get("ssid").and_then(Value::as_str).unwrap_or_default().to_string();
+        if ssid.trim().is_empty() {
+            return Err(invalid("Enter the network name"));
+        }
+        let eap = match text("eap").to_lowercase().as_str() {
+            "peap" => "peap",
+            "ttls" => "ttls",
+            other => return Err(invalid(&format!("Unsupported EAP method: {other}"))),
+        };
+        let phase2 = match (eap, text("phase2").to_lowercase().as_str()) {
+            (_, "") | (_, "auto") => None,
+            ("peap", method @ ("mschapv2" | "gtc" | "md5")) => {
+                Some(("phase2-auth", method.to_string()))
+            }
+            ("ttls", method @ ("pap" | "chap" | "mschap" | "mschapv2")) => {
+                Some(("phase2-auth", method.to_string()))
+            }
+            ("ttls", method @ ("gtc" | "md5")) => Some(("phase2-autheap", method.to_string())),
+            (_, other) => {
+                return Err(invalid(&format!("Unsupported phase 2 method for {eap}: {other}")));
+            }
+        };
+        let identity = text("identity");
+        if identity.is_empty() {
+            return Err(invalid("Enter your identity"));
+        }
+        let password =
+            params.get("password").and_then(Value::as_str).unwrap_or_default().to_string();
+        if password.is_empty() {
+            return Err(invalid("Enter your password"));
+        }
+        let ca = match text("caMode").as_str() {
+            "" | "none" => CaCheck::None,
+            "system" => CaCheck::System,
+            "file" => {
+                let path = text("caCert");
+                let path = match path.strip_prefix("~/") {
+                    Some(rest) => format!("{}/{rest}", std::env::var("HOME").unwrap_or_default()),
+                    None => path,
+                };
+                if !path.starts_with('/') || !std::path::Path::new(&path).is_file() {
+                    return Err(invalid("The CA certificate file was not found"));
+                }
+                CaCheck::File(path)
+            }
+            other => return Err(invalid(&format!("Unknown certificate mode: {other}"))),
+        };
+        Ok(Self {
+            ssid,
+            eap,
+            phase2,
+            identity,
+            anonymous_identity: text("anonymousIdentity"),
+            password,
+            ca,
+            domain: text("domain"),
+            hidden: params.get("hidden").and_then(Value::as_bool).unwrap_or(false),
+        })
+    }
+}
+
+fn new_uuid() -> Result<String> {
+    let uuid = std::fs::read_to_string("/proc/sys/kernel/random/uuid")?;
+    Ok(uuid.trim().to_string())
+}
+
+/// A `Settings.AddConnection` beallitasai (a{sa{sv}}).
+fn enterprise_settings<'a>(
+    request: &'a EnterpriseRequest,
+    uuid: &'a str,
+) -> HashMap<&'static str, HashMap<&'static str, zbus::zvariant::Value<'a>>> {
+    use zbus::zvariant::Value as V;
+
+    let mut connection = HashMap::new();
+    connection.insert("id", V::from(request.ssid.as_str()));
+    connection.insert("uuid", V::from(uuid));
+    connection.insert("type", V::from("802-11-wireless"));
+
+    let mut wireless = HashMap::new();
+    wireless.insert("ssid", V::from(request.ssid.as_bytes().to_vec()));
+    wireless.insert("mode", V::from("infrastructure"));
+    if request.hidden {
+        wireless.insert("hidden", V::from(true));
+    }
+
+    let mut security = HashMap::new();
+    security.insert("key-mgmt", V::from("wpa-eap"));
+
+    let mut eap = HashMap::new();
+    eap.insert("eap", V::from(vec![request.eap]));
+    eap.insert("identity", V::from(request.identity.as_str()));
+    eap.insert("password", V::from(request.password.as_str()));
+    // 0 = a NetworkManager tarolja (root-olvashato kulcsfajlban): a kovetkezo
+    // csatlakozas mar nem kerdez.
+    eap.insert("password-flags", V::from(0u32));
+    if !request.anonymous_identity.is_empty() {
+        eap.insert("anonymous-identity", V::from(request.anonymous_identity.as_str()));
+    }
+    if let Some((key, method)) = &request.phase2 {
+        eap.insert(key, V::from(method.as_str()));
+    }
+    match &request.ca {
+        CaCheck::None => {}
+        CaCheck::System => {
+            eap.insert("system-ca-certs", V::from(true));
+        }
+        CaCheck::File(path) => {
+            let mut blob = format!("file://{path}").into_bytes();
+            blob.push(0);
+            eap.insert("ca-cert", V::from(blob));
+        }
+    }
+    if !request.domain.is_empty() && request.ca != CaCheck::None {
+        eap.insert("domain-suffix-match", V::from(request.domain.as_str()));
+    }
+
+    let mut ipv4 = HashMap::new();
+    ipv4.insert("method", V::from("auto"));
+    let mut ipv6 = HashMap::new();
+    ipv6.insert("method", V::from("auto"));
+
+    HashMap::from([
+        ("connection", connection),
+        ("802-11-wireless", wireless),
+        ("802-11-wireless-security", security),
+        ("802-1x", eap),
+        ("ipv4", ipv4),
+        ("ipv6", ipv6),
+    ])
+}
+
+/// Uj profil, aktivalas, es csak siker utan a regi, azonos nevu profilok
+/// torlese: egy elgepelt jelszo ne vigye el a korabban mukodo beallitast.
+async fn connect_enterprise(request: EnterpriseRequest) -> Result<Value> {
+    let uuid = new_uuid()?;
+    let connection = dbus::system().await?;
+    let settings = nm::SettingsProxy::new(&connection).await?;
+    settings.add_connection(enterprise_settings(&request, &uuid)).await.map_err(|error| {
+        ModuleError::failed(format!("NetworkManager refused the profile: {error}"))
+    })?;
+
+    let ssid = request.ssid.clone();
+    tokio::task::spawn_blocking(move || {
+        let activation = run_nmcli_for(
+            &["--wait", "45", "connection", "up", "uuid", &uuid],
+            Duration::from_secs(55),
+        );
+        if let Err(error) = activation {
+            let _ = run_nmcli(&["connection", "delete", "uuid", &uuid], None);
+            return Err(ModuleError::failed(enterprise_error(&error.to_string())).into());
+        }
+
+        if let Ok(output) = run_nmcli(
+            &[
+                "-t",
+                "-e",
+                "yes",
+                "-f",
+                "NAME,UUID,TYPE,DEVICE,AUTOCONNECT,ACTIVE",
+                "connection",
+                "show",
+            ],
+            None,
+        ) {
+            for old in parse_connections(&output)
+                .into_iter()
+                .filter(|old| old.kind == "wifi" && old.name == ssid && old.uuid != uuid)
+            {
+                let _ = run_nmcli(&["connection", "delete", "uuid", &old.uuid], None);
+            }
+        }
+        Ok(json!({ "connected": true, "ssid": ssid, "uuid": uuid }))
+    })
+    .await?
+}
+
+fn enterprise_error(output: &str) -> String {
+    let lower = output.to_lowercase();
+    if lower.contains("secrets were required") || lower.contains("not provided") {
+        return "Sign-in failed. Check the identity and password; if they are right, try MSCHAPv2 as phase 2.".into();
+    }
+    if lower.contains("timeout") || lower.contains("timed out") {
+        return "The network did not answer in time. Check the network name and try again.".into();
+    }
+    connection_error(output)
+}
+
+/// Egy mentett NetworkManager profil, ahogy a Settings > Network oldal latja.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SavedConnection {
+    name: String,
+    uuid: String,
+    /// "wifi" | "ethernet" | "vpn" | "other"
+    kind: String,
+    device: String,
+    active: bool,
+    autoconnect: bool,
+}
+
+fn connection_kind(nm_type: &str) -> &'static str {
+    match nm_type {
+        "802-11-wireless" | "wifi" => "wifi",
+        "802-3-ethernet" | "ethernet" => "ethernet",
+        "vpn" | "wireguard" => "vpn",
+        _ => "other",
+    }
+}
+
+fn parse_connections(output: &str) -> Vec<SavedConnection> {
+    let mut connections: Vec<SavedConnection> = output
+        .lines()
+        .filter(|line| !line.is_empty())
+        .filter_map(|line| {
+            let fields = split_escaped(line);
+            if fields.len() < 6 || fields[2] == "loopback" {
+                return None;
+            }
+            Some(SavedConnection {
+                name: fields[0].clone(),
+                uuid: fields[1].clone(),
+                kind: connection_kind(&fields[2]).to_string(),
+                device: fields[3].clone(),
+                autoconnect: fields[4] == "yes",
+                active: fields[5] == "yes",
+            })
+        })
+        .collect();
+    connections.sort_by(|left, right| {
+        right.active.cmp(&left.active).then_with(|| left.name.cmp(&right.name))
+    });
+    connections
+}
+
+fn list_connections() -> Result<Value> {
+    let output = run_nmcli(
+        &[
+            "-t",
+            "-e",
+            "yes",
+            "-f",
+            "NAME,UUID,TYPE,DEVICE,AUTOCONNECT,ACTIVE",
+            "connection",
+            "show",
+        ],
+        None,
+    )?;
+    Ok(json!({ "connections": parse_connections(&output) }))
+}
+
+/// `kulcs:ertek` sorok (`nmcli -t -e yes ... connection show uuid X`). A
+/// tobbertuku mezok (`IP4.ADDRESS[1]`, `IP4.DNS[2]`) egy listaba gyulnek.
+fn parse_fields(output: &str) -> Vec<(String, String)> {
+    output
+        .lines()
+        .filter_map(|line| {
+            let mut fields = split_escaped(line).into_iter();
+            let key = fields.next()?;
+            let value = fields.collect::<Vec<_>>().join(":");
+            let key = key.split('[').next().unwrap_or_default().to_string();
+            (!key.is_empty()).then_some((key, value))
+        })
+        .collect()
+}
+
+fn field<'a>(fields: &'a [(String, String)], name: &str) -> &'a str {
+    fields.iter().find(|(key, _)| key == name).map(|(_, value)| value.as_str()).unwrap_or("")
+}
+
+fn field_list(fields: &[(String, String)], name: &str) -> Vec<String> {
+    fields
+        .iter()
+        .filter(|(key, _)| key == name)
+        .flat_map(|(_, value)| value.split(',').map(str::trim).map(str::to_string))
+        .filter(|value| !value.is_empty() && value != "--")
+        .collect()
+}
+
+fn details_from_fields(fields: &[(String, String)]) -> Value {
+    let present = |value: &str| if value == "--" { String::new() } else { value.to_string() };
+    json!({
+        "name": field(fields, "connection.id"),
+        "uuid": field(fields, "connection.uuid"),
+        "kind": connection_kind(field(fields, "connection.type")),
+        "autoconnect": field(fields, "connection.autoconnect") == "yes",
+        "ipv4Method": field(fields, "ipv4.method"),
+        "addresses": field_list(fields, "ipv4.addresses"),
+        "gateway": present(field(fields, "ipv4.gateway")),
+        "dns": field_list(fields, "ipv4.dns"),
+        "ignoreAutoDns": field(fields, "ipv4.ignore-auto-dns") == "yes",
+        "device": present(field(fields, "GENERAL.DEVICES")),
+        "currentAddresses": field_list(fields, "IP4.ADDRESS"),
+        "currentGateway": present(field(fields, "IP4.GATEWAY")),
+        "currentDns": field_list(fields, "IP4.DNS"),
+    })
+}
+
+fn connection_details(uuid: &str) -> Result<Value> {
+    let output = run_nmcli(
+        &[
+            "-t",
+            "-e",
+            "yes",
+            "-f",
+            "connection.id,connection.uuid,connection.type,connection.autoconnect,\
+             ipv4.method,ipv4.addresses,ipv4.gateway,ipv4.dns,ipv4.ignore-auto-dns,\
+             GENERAL.DEVICES,IP4.ADDRESS,IP4.GATEWAY,IP4.DNS",
+            "connection",
+            "show",
+            "uuid",
+            uuid,
+        ],
+        None,
+    )?;
+    let fields = parse_fields(&output);
+    let mut details = details_from_fields(&fields);
+    // Hardvercim csak aktiv profilnal van: ilyenkor az eszkoztol kerdezzuk.
+    let device = details["device"].as_str().unwrap_or_default().to_string();
+    if !device.is_empty()
+        && let Ok(output) =
+            run_nmcli(&["-t", "-e", "yes", "-f", "GENERAL.HWADDR", "device", "show", &device], None)
+    {
+        details["hardwareAddress"] = json!(field(&parse_fields(&output), "GENERAL.HWADDR"));
+    }
+    Ok(details)
+}
+
+/// A `configure` hivas ellenorzott valtozasai, `nmcli connection modify`
+/// argumentumparkent.
+fn profile_changes(params: &Value) -> Result<Vec<(&'static str, String)>> {
+    let mut changes = Vec::new();
+    if let Some(enabled) = params.get("autoconnect").and_then(Value::as_bool) {
+        changes.push(("connection.autoconnect", if enabled { "yes" } else { "no" }.to_string()));
+    }
+
+    let text = |name: &str| params.get(name).and_then(Value::as_str).map(str::trim);
+    let dns = text("dns").map(|value| {
+        value.split([',', ' ']).filter(|part| !part.is_empty()).collect::<Vec<_>>().join(",")
+    });
+    for server in dns.iter().flat_map(|value| value.split(',')).filter(|part| !part.is_empty()) {
+        if server.parse::<std::net::IpAddr>().is_err() {
+            return Err(ModuleError::invalid_params(format!("Invalid DNS server: {server}")).into());
+        }
+    }
+
+    match text("ipv4Method") {
+        None => {}
+        Some("auto") => {
+            changes.push(("ipv4.method", "auto".into()));
+            changes.push(("ipv4.addresses", String::new()));
+            changes.push(("ipv4.gateway", String::new()));
+        }
+        Some("manual") => {
+            let address = text("address").unwrap_or_default();
+            if !valid_cidr(address) {
+                return Err(ModuleError::invalid_params(
+                    "Enter the address with its prefix, for example 192.168.1.20/24",
+                )
+                .into());
+            }
+            let gateway = text("gateway").unwrap_or_default();
+            if !gateway.is_empty() && gateway.parse::<std::net::Ipv4Addr>().is_err() {
+                return Err(ModuleError::invalid_params("Invalid gateway address").into());
+            }
+            changes.push(("ipv4.method", "manual".into()));
+            changes.push(("ipv4.addresses", address.to_string()));
+            changes.push(("ipv4.gateway", gateway.to_string()));
+        }
+        Some(other) => {
+            return Err(ModuleError::invalid_params(format!("Unknown IPv4 method: {other}")).into());
+        }
+    }
+
+    if let Some(dns) = dns {
+        // Sajat DNS mellett a DHCP-tol kapott szervereket figyelmen kivul
+        // hagyjuk, kulonben a ketto keveredne.
+        changes.push(("ipv4.ignore-auto-dns", if dns.is_empty() { "no" } else { "yes" }.into()));
+        changes.push(("ipv4.dns", dns));
+    }
+
+    if changes.is_empty() {
+        return Err(ModuleError::invalid_params("Nothing to change").into());
+    }
+    Ok(changes)
+}
+
+fn valid_cidr(value: &str) -> bool {
+    let Some((address, prefix)) = value.split_once('/') else {
+        return false;
+    };
+    address.parse::<std::net::Ipv4Addr>().is_ok()
+        && prefix.parse::<u8>().is_ok_and(|prefix| (1..=32).contains(&prefix))
+}
+
+fn configure_connection(uuid: &str, changes: &[(&'static str, String)]) -> Result<Value> {
+    let mut args = vec!["connection", "modify", "uuid", uuid];
+    for (key, value) in changes {
+        args.push(key);
+        args.push(value.as_str());
+    }
+    run_nmcli(&args, None)?;
+
+    // Aktiv profilnal a cim es a DNS csak ujraalkalmazva el. A `device
+    // reapply` nem bontja a kapcsolatot; ha nem megy, ujraaktivalunk.
+    let touches_ip = changes.iter().any(|(key, _)| key.starts_with("ipv4."));
+    let mut reapplied = false;
+    if touches_ip {
+        let device = run_nmcli(
+            &["-t", "-e", "yes", "-f", "GENERAL.DEVICES", "connection", "show", "uuid", uuid],
+            None,
+        )
+        .map(|output| field(&parse_fields(&output), "GENERAL.DEVICES").to_string())
+        .unwrap_or_default();
+        if !device.is_empty() && device != "--" {
+            if run_nmcli(&["device", "reapply", &device], None).is_err() {
+                run_nmcli(&["connection", "up", "uuid", uuid], None)?;
+            }
+            reapplied = true;
+        }
+    }
+    Ok(json!({ "uuid": uuid, "reapplied": reapplied }))
 }
 
 fn required_string(params: &Value, name: &str) -> Result<String> {
@@ -225,6 +759,15 @@ fn run_nmcli(args: &[&str], input: Option<&str>) -> Result<String> {
         Some(input) => proc::run_with_input("nmcli", args, input.as_bytes(), proc::LONG)?,
         None => proc::run("nmcli", args, proc::LONG)?,
     };
+    nmcli_result(output)
+}
+
+/// Mint a `run_nmcli`, sajat idokorlattal (a 802.1X hitelesites lassu).
+fn run_nmcli_for(args: &[&str], timeout: Duration) -> Result<String> {
+    nmcli_result(proc::run("nmcli", args, timeout)?)
+}
+
+fn nmcli_result(output: std::process::Output) -> Result<String> {
     let stdout = String::from_utf8_lossy(&output.stdout).to_string();
     if output.status.success() {
         return Ok(stdout);
@@ -379,6 +922,133 @@ mod tests {
         assert!(networks[0].secure);
         assert_eq!(networks[1].ssid, "Open");
         assert!(!networks[1].secure);
+    }
+
+    #[test]
+    fn lists_saved_profiles_without_loopback_and_active_first() {
+        let connections = parse_connections(
+            "Home\\: 5G:aaa:802-11-wireless::yes:no\n\
+             lo:bbb:loopback:lo:yes:yes\n\
+             Wired connection 1:ccc:802-3-ethernet:eno1:yes:yes\n\
+             Office:ddd:wireguard::no:no\n",
+        );
+
+        assert_eq!(connections.len(), 3);
+        assert_eq!(connections[0].name, "Wired connection 1");
+        assert!(connections[0].active);
+        assert_eq!(connections[0].kind, "ethernet");
+        assert_eq!(connections[1].name, "Home: 5G");
+        assert_eq!(connections[1].kind, "wifi");
+        assert_eq!(connections[2].kind, "vpn");
+        assert!(!connections[2].autoconnect);
+    }
+
+    #[test]
+    fn reads_profile_and_runtime_ipv4_fields() {
+        let fields = parse_fields(
+            "connection.id:Wired connection 1\n\
+             connection.type:802-3-ethernet\n\
+             connection.autoconnect:yes\n\
+             ipv4.method:manual\n\
+             ipv4.addresses:192.168.1.20/24\n\
+             ipv4.gateway:192.168.1.1\n\
+             ipv4.dns:1.1.1.1,9.9.9.9\n\
+             GENERAL.DEVICES:eno1\n\
+             IP4.ADDRESS[1]:192.168.1.20/24\n\
+             IP4.DNS[1]:1.1.1.1\n\
+             IP4.DNS[2]:9.9.9.9\n",
+        );
+        let details = details_from_fields(&fields);
+
+        assert_eq!(details["kind"], "ethernet");
+        assert_eq!(details["ipv4Method"], "manual");
+        assert_eq!(details["addresses"], json!(["192.168.1.20/24"]));
+        assert_eq!(details["dns"], json!(["1.1.1.1", "9.9.9.9"]));
+        assert_eq!(details["currentDns"], json!(["1.1.1.1", "9.9.9.9"]));
+        assert_eq!(details["device"], "eno1");
+        assert_eq!(details["currentGateway"], "");
+    }
+
+    #[test]
+    fn validates_profile_changes_before_touching_networkmanager() {
+        let manual = profile_changes(&json!({
+            "ipv4Method": "manual",
+            "address": "192.168.1.20/24",
+            "gateway": "192.168.1.1",
+            "dns": "1.1.1.1 9.9.9.9"
+        }))
+        .unwrap();
+        assert!(manual.contains(&("ipv4.addresses", "192.168.1.20/24".into())));
+        assert!(manual.contains(&("ipv4.dns", "1.1.1.1,9.9.9.9".into())));
+        assert!(manual.contains(&("ipv4.ignore-auto-dns", "yes".into())));
+
+        let automatic = profile_changes(&json!({ "ipv4Method": "auto", "dns": "" })).unwrap();
+        assert!(automatic.contains(&("ipv4.addresses", String::new())));
+        assert!(automatic.contains(&("ipv4.ignore-auto-dns", "no".into())));
+
+        assert!(
+            profile_changes(&json!({ "ipv4Method": "manual", "address": "10.0.0.1" })).is_err()
+        );
+        assert!(profile_changes(&json!({ "dns": "not-an-ip" })).is_err());
+        assert!(profile_changes(&json!({})).is_err());
+        assert_eq!(
+            profile_changes(&json!({ "autoconnect": false })).unwrap(),
+            vec![("connection.autoconnect", "no".to_string())]
+        );
+    }
+
+    #[test]
+    fn validates_enterprise_requests() {
+        let request = EnterpriseRequest::from_params(&json!({
+            "ssid": "eduroam",
+            "eap": "PEAP",
+            "phase2": "",
+            "identity": "user@example.edu",
+            "password": "secret",
+            "caMode": "none"
+        }))
+        .unwrap();
+        assert_eq!(request.eap, "peap");
+        assert_eq!(request.phase2, None);
+        assert_eq!(request.ca, CaCheck::None);
+
+        let ttls = EnterpriseRequest::from_params(&json!({
+            "ssid": "eduroam", "eap": "ttls", "phase2": "gtc",
+            "identity": "u", "password": "p", "caMode": "system", "domain": "example.edu"
+        }))
+        .unwrap();
+        assert_eq!(ttls.phase2, Some(("phase2-autheap", "gtc".to_string())));
+
+        let missing_password =
+            json!({ "ssid": "eduroam", "eap": "peap", "identity": "u", "password": "" });
+        assert!(EnterpriseRequest::from_params(&missing_password).is_err());
+        let wrong_phase2 = json!({ "ssid": "x", "eap": "peap", "phase2": "pap", "identity": "u", "password": "p" });
+        assert!(EnterpriseRequest::from_params(&wrong_phase2).is_err());
+        let missing_file = json!({
+            "ssid": "x", "eap": "peap", "identity": "u", "password": "p",
+            "caMode": "file", "caCert": "/nonexistent/ca.pem"
+        });
+        assert!(EnterpriseRequest::from_params(&missing_file).is_err());
+    }
+
+    #[test]
+    fn builds_enterprise_profile_without_unvalidated_domain() {
+        let request = EnterpriseRequest::from_params(&json!({
+            "ssid": "eduroam", "eap": "peap", "phase2": "mschapv2",
+            "identity": "u", "anonymousIdentity": "anonymous@example.edu",
+            "password": "p", "caMode": "none", "domain": "example.edu"
+        }))
+        .unwrap();
+        let settings = enterprise_settings(&request, "uuid-1");
+        let eap = &settings["802-1x"];
+        assert_eq!(eap["phase2-auth"], zbus::zvariant::Value::from("mschapv2"));
+        assert_eq!(eap["anonymous-identity"], zbus::zvariant::Value::from("anonymous@example.edu"));
+        assert!(!eap.contains_key("domain-suffix-match"));
+        assert!(!eap.contains_key("ca-cert"));
+        assert_eq!(
+            settings["802-11-wireless-security"]["key-mgmt"],
+            zbus::zvariant::Value::from("wpa-eap")
+        );
     }
 
     #[test]

@@ -19,6 +19,9 @@ PanelWindow {
     property int barHeight: 26
     property int currentTab: 0
     readonly property bool vpnTab: currentTab === 1
+
+    // A "Settings" gomb: a shell.qml a Settings app Network oldalat nyitja.
+    signal advancedRequested(string ssid)
     readonly property int panelHeight: vpnTab ? vpnPanel.preferredHeight : networkPanel.preferredHeight
     readonly property string panelBg: theme ? theme.background : "#15110f"
     readonly property string panelFg: theme ? theme.foreground : "#f1e7d0"
@@ -134,15 +137,15 @@ PanelWindow {
                                         anchors.centerIn: parent
                                         spacing: 8
 
-                                        Text {
+                                        SharedUi.IconGlyph {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: tab.modelData.icon
                                             color: tab.selected ? panelFg : mutedFg
-                                            font.family: "Symbols Nerd Font Mono"
-                                            font.pixelSize: 13
+                                            iconSize: 13
                                         }
 
                                         Text {
+                                            font.family: "OpenMono Kinky"
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: tab.modelData.label
                                             color: tab.selected || tabMouse.containsMouse ? panelFg : mutedFg
@@ -247,6 +250,7 @@ PanelWindow {
                         statusController: connectivityWindow.statusController
                         active: connectivityWindow.opened && !connectivityWindow.vpnTab
                         onCloseRequested: connectivityWindow.opened = false
+                        onAdvancedRequested: (ssid) => connectivityWindow.advancedRequested(ssid)
                     }
 
                     ConnectivityUi.VpnPanel {

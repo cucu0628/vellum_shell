@@ -22,13 +22,15 @@ SharedUi.DashPanel {
 
     readonly property color lineBg: Qt.rgba(1, 1, 1, 0.07)
 
+    // Leirasbol vagy a backend jelebol (☂ ☁ ❄ ϟ ☼) OpenMono Nerd ikon.
     function weatherIcon(text) {
         var lower = (text || "").toLowerCase()
-        if (lower.indexOf("rain") !== -1 || lower.indexOf("shower") !== -1 || lower.indexOf("drizzle") !== -1) return "☂"
-        if (lower.indexOf("cloud") !== -1 || lower.indexOf("fog") !== -1) return "☁"
-        if (lower.indexOf("snow") !== -1) return "❄"
-        if (lower.indexOf("storm") !== -1 || lower.indexOf("thunder") !== -1) return "ϟ"
-        return "☼"
+        if (lower === "☂" || lower.indexOf("rain") !== -1 || lower.indexOf("shower") !== -1 || lower.indexOf("drizzle") !== -1) return "󰖖"
+        if (lower === "ϟ" || lower.indexOf("storm") !== -1 || lower.indexOf("thunder") !== -1) return "󰖓"
+        if (lower === "❄" || lower.indexOf("snow") !== -1) return "󰖘"
+        if (lower.indexOf("fog") !== -1) return "󰖑"
+        if (lower === "☁" || lower.indexOf("cloud") !== -1 || lower.indexOf("overcast") !== -1) return "󰖐"
+        return "󰖙"
     }
 
     // "min°/max°" -> {low, high} szamokkal.
@@ -106,14 +108,15 @@ SharedUi.DashPanel {
             Row {
                 spacing: 14
 
-                Text {
+                SharedUi.IconGlyph {
                     anchors.verticalCenter: parent.verticalCenter
                     text: card.weatherIcon(card.description)
                     color: card.accent
-                    font.pixelSize: 40
+                    iconSize: 32
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.verticalCenter: parent.verticalCenter
                     text: card.temp
                     color: card.foreground
@@ -126,12 +129,14 @@ SharedUi.DashPanel {
                     spacing: 2
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         text: card.description || qsTr("Loading…")
                         color: card.foreground
                         font.pixelSize: 13
                     }
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         text: card.feels
                         color: card.muted
                         font.pixelSize: 11
@@ -162,15 +167,14 @@ SharedUi.DashPanel {
                         radius: 8
                         color: Qt.rgba(1, 1, 1, 0.04)
 
-                        Text {
+                        SharedUi.IconGlyph {
                             id: readingIcon
                             anchors.left: parent.left
                             anchors.leftMargin: 10
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.icon
                             color: card.muted
-                            font.family: "Symbols Nerd Font Mono"
-                            font.pixelSize: 15
+                            iconSize: 15
                         }
 
                         Column {
@@ -180,12 +184,14 @@ SharedUi.DashPanel {
                             spacing: 1
 
                             Text {
+                                font.family: "OpenMono Kinky"
                                 text: modelData.label
                                 color: card.muted
                                 font.pixelSize: 10
                             }
 
                             Text {
+                                font.family: "OpenMono Kinky"
                                 text: modelData.value
                                 color: card.foreground
                                 font.pixelSize: 13
@@ -206,6 +212,7 @@ SharedUi.DashPanel {
                     height: 14
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         anchors.left: parent.left
                         text: qsTr("Sunrise %1").arg(card.sunrise)
                         color: card.muted
@@ -213,6 +220,7 @@ SharedUi.DashPanel {
                     }
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: card.daylightText
                         color: card.foreground
@@ -220,6 +228,7 @@ SharedUi.DashPanel {
                     }
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         anchors.right: parent.right
                         text: qsTr("Sunset %1").arg(card.sunset)
                         color: card.muted
@@ -288,6 +297,7 @@ SharedUi.DashPanel {
 
                     Text {
                         id: dayName
+                        font.family: "OpenMono Kinky"
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         width: 92
@@ -298,19 +308,20 @@ SharedUi.DashPanel {
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    SharedUi.IconGlyph {
                         id: dayIcon
                         anchors.left: dayName.right
                         anchors.verticalCenter: parent.verticalCenter
                         width: 24
-                        text: dayRow.modelData.icon
+                        text: card.weatherIcon(dayRow.modelData.icon)
                         color: card.foreground
-                        font.pixelSize: 15
+                        iconSize: 15
                         horizontalAlignment: Text.AlignHCenter
                     }
 
                     Text {
                         id: lowText
+                        font.family: "OpenMono Kinky"
                         anchors.left: dayIcon.right
                         anchors.leftMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
@@ -345,6 +356,7 @@ SharedUi.DashPanel {
 
                     Text {
                         id: highText
+                        font.family: "OpenMono Kinky"
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         width: 30
@@ -357,6 +369,7 @@ SharedUi.DashPanel {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 visible: card.forecast.length === 0
                 text: qsTr("Forecast unavailable")
                 color: card.muted

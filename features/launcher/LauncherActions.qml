@@ -36,31 +36,31 @@ QtObject {
     }, {
         "name": "welcome",
         "terms": ["setup", "doctor", "check", "missing", "installer", "getting started"],
-        "icon": "󰋗",
+        "icon": "󱠡",
         "subtitle": "See what is missing and get started",
         "command": ipc("welcome", "open")
     }, {
         "name": "appearance",
         "terms": ["wallpaper", "background", "studio", "style"],
-        "icon": "󰸌",
+        "icon": "󰸉",
         "subtitle": "Pick a wallpaper",
         "command": ipc("style", "wallpaper")
     }, {
         "name": "palette",
         "terms": ["theme", "colors", "colours"],
-        "icon": "󰏘",
+        "icon": "󱥚",
         "subtitle": "Pick a colour theme",
         "command": ipc("style", "theme")
     }, {
         "name": "clipboard",
         "terms": ["history", "paste", "copy"],
-        "icon": "󰅌",
+        "icon": "󱣹",
         "subtitle": "Open clipboard history",
         "command": ipc("clipboard", "toggle")
     }, {
         "name": "audio",
         "terms": ["sound", "volume", "output", "mixer"],
-        "icon": "󰕾",
+        "icon": "󰓃",
         "subtitle": "Open audio devices",
         "command": ipc("audio", "toggle")
     }, {
@@ -72,26 +72,32 @@ QtObject {
     }, {
         "name": "do not disturb",
         "terms": ["dnd", "silence", "mute notifications"],
-        "icon": "󰂛",
+        "icon": "󰂠",
         "subtitle": "Toggle notification silence",
         "command": ipc("notifications", "dnd")
     }, {
+        "name": "game mode",
+        "terms": ["gaming", "performance", "fullscreen", "animations"],
+        "icon": "󰮂",
+        "subtitle": "Toggle game mode: fewer effects, silent notifications",
+        "command": ipc("gameMode", "toggle")
+    }, {
         "name": "screenshot",
         "terms": ["capture", "screen", "grab"],
-        "icon": "󰄀",
+        "icon": "󰹑",
         "subtitle": "Capture the screen",
         "command": ipc("screenshot", "capture"),
         "delay": true
     }, {
         "name": "terminal",
         "terms": ["term", "shell", "kitty"],
-        "icon": "",
+        "icon": "󰞷",
         "subtitle": "Open terminal",
         "command": terminal ? terminal.argv([]) : ["kitty"]
     }, {
         "name": "files",
         "terms": ["file", "folder", "nautilus", "home"],
-        "icon": "󰉋",
+        "icon": "󱂵",
         "subtitle": "Open home folder",
         "command": ["xdg-open", homeDir]
     }, {
@@ -103,56 +109,56 @@ QtObject {
     }, {
         "name": "install package",
         "terms": ["pacman", "dnf", "fedora", "official", "repository", "software", "add"],
-        "icon": "󰏔",
+        "icon": "󱧕",
         "subtitle": "Search and install from the official repositories",
         "command": terminalScript("pkg-install"),
         "delay": true
     }, {
         "name": "install community package",
         "terms": ["aur", "yay", "paru", "copr", "fedora", "software", "add"],
-        "icon": "󰣇",
+        "icon": "󰡉",
         "subtitle": "Use the AUR on Arch or a COPR on Fedora",
         "command": terminalScript("community-install"),
         "delay": true
     }, {
         "name": "install web app",
         "terms": ["website", "browser", "wrapper", "software", "add"],
-        "icon": "󰖟",
+        "icon": "󰀳",
         "subtitle": "Wrap a website as a desktop application",
         "command": terminalScript("webapp-install"),
         "delay": true
     }, {
         "name": "install terminal app",
         "terms": ["tui", "cli", "curated", "software", "add"],
-        "icon": "",
+        "icon": "󰦬",
         "subtitle": "Install a curated terminal tool",
         "command": terminalScript("tui-install"),
         "delay": true
     }, {
         "name": "remove package",
         "terms": ["pacman", "dnf", "aur", "copr", "uninstall", "software", "delete"],
-        "icon": "󰆴",
+        "icon": "󱧔",
         "subtitle": "Remove an installed system package",
         "command": terminalScript("pkg-remove"),
         "delay": true
     }, {
         "name": "remove web app",
         "terms": ["website", "wrapper", "uninstall", "delete"],
-        "icon": "󰅖",
+        "icon": "󱂠",
         "subtitle": "Remove a web app wrapper",
         "command": terminalScript("webapp-remove"),
         "delay": true
     }, {
         "name": "remove terminal app",
         "terms": ["tui", "cli", "uninstall", "delete"],
-        "icon": "󰆍",
+        "icon": "󰧧",
         "subtitle": "Remove a curated terminal tool",
         "command": terminalScript("tui-remove"),
         "delay": true
     }, {
         "name": "refresh shell",
         "terms": ["reload", "restart", "vellum"],
-        "icon": "󰑐",
+        "icon": "󰑓",
         "subtitle": "Reload Vellum Shell",
         "command": [scriptsPath + "/theme-refresh"]
     }, {
@@ -170,13 +176,13 @@ QtObject {
     }, {
         "name": "screensaver",
         "terms": ["ascii", "animation", "idle"],
-        "icon": "󰍹",
+        "icon": "󱄄",
         "subtitle": "Start the ASCII screensaver",
         "command": ipc("screensaver", "start")
     }, {
         "name": "suspend",
         "terms": ["sleep", "power"],
-        "icon": "󰒲",
+        "icon": "󰤄",
         "subtitle": "Suspend the system",
         "command": ipc("lock", "suspend"),
         "confirm": true

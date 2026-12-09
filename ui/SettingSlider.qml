@@ -97,7 +97,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         text: slider.formatted(slider.value)
         color: slider.activeFocus || dragArea.pressed ? slider.accent : slider.foreground
-        font.family: "monospace"
+        font.family: "OpenMono Kinky"
         font.pixelSize: 11
         font.features: { "tnum": 1 }
     }

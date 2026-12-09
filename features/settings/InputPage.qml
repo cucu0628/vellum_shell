@@ -45,7 +45,6 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "Keyboard"
-            description: "Layout and held-key response"
 
             SharedUi.SettingRow {
                 theme: page.theme
@@ -84,7 +83,6 @@ Flickable {
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Repeat rate"
-                description: "Repeats per second while a key is held."
 
                 SharedUi.SettingSlider {
                     anchors.right: parent.right
@@ -127,7 +125,6 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "Pointer"
-            description: "Mouse speed and focus policy"
 
             SharedUi.SettingRow {
                 theme: page.theme
@@ -183,7 +180,6 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "Touchpad"
-            description: "Gestures used for scrolling and clicking"
 
             SharedUi.SettingRow {
                 theme: page.theme

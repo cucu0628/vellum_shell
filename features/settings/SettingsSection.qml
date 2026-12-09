@@ -1,6 +1,8 @@
 import QtQuick
+import "../../ui" as SharedUi
 
-// Egy beallitasoldal szakasza: cim, egy rovid magyarazo sor, jobbra opcionalis
+// Egy beallitasoldal szakasza: cim (a `description` a cim melletti info jel
+// mogott), alatta opcionalis `status` sor (betoltes, hiba), jobbra opcionalis
 // muveletek (`actions`), alatta egy kerek kartya, amibe a szakasz sorai
 // kerulnek. A sorok kozti hajszalvonalat a SettingRow maga rajzolja.
 //
@@ -20,8 +22,9 @@ Item {
     property var theme: null
     property string title: ""
     property string description: ""
-    // Kompatibilitas: a leiras mostantol alapbol latszik.
     property bool showDescription: true
+    // Latszo allapotsor a cim alatt (pl. "Waiting for PipeWire").
+    property string status: ""
     property bool flat: false
     default property alias content: body.data
     property alias actions: actionRow.data
@@ -53,20 +56,39 @@ Item {
             anchors.bottom: parent.bottom
             spacing: 2
 
-            Text {
+            Item {
                 width: parent.width
-                text: section.title
-                textFormat: Text.PlainText
-                color: section.foreground
-                font.pixelSize: 14
-                font.weight: Font.DemiBold
-                elide: Text.ElideRight
+                height: titleText.implicitHeight
+
+                Text {
+                    id: titleText
+
+                    font.family: "OpenMono Kinky"
+                    width: Math.min(implicitWidth, parent.width - (info.visible ? info.width + 4 : 0))
+                    text: section.title
+                    textFormat: Text.PlainText
+                    color: section.foreground
+                    font.pixelSize: 14
+                    font.weight: Font.DemiBold
+                    elide: Text.ElideRight
+                }
+
+                SharedUi.InfoHint {
+                    id: info
+
+                    anchors.left: titleText.right
+                    anchors.leftMargin: 4
+                    anchors.verticalCenter: titleText.verticalCenter
+                    theme: section.theme
+                    text: section.showDescription ? section.description : ""
+                }
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
-                visible: section.showDescription && section.description !== ""
-                text: section.description
+                visible: section.status !== ""
+                text: section.status
                 textFormat: Text.PlainText
                 color: section.muted
                 font.pixelSize: 11

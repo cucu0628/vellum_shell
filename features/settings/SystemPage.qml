@@ -40,7 +40,6 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "Shell services"
-            description: "Location, power and lock-screen behaviour"
 
             SharedUi.SettingRow {
                 theme: page.theme
@@ -63,7 +62,8 @@ Flickable {
                 theme: page.theme
                 enabled: page.systemController.powerProfilesAvailable
                 label: "Power profile"
-                description: page.systemController.powerProfilesAvailable ? "Balances performance against battery life." : "No compatible power-profile service is available."
+                description: "Balances performance against battery life."
+                detail: page.systemController.powerProfilesAvailable ? "" : "No compatible power-profile service is available."
 
                 SharedUi.SettingSelect {
                     anchors.right: parent.right
@@ -250,12 +250,62 @@ Flickable {
         SettingsSection {
             width: parent.width
             theme: page.theme
+            title: "Game mode"
+            description: "Turns on by itself for fullscreen windows and known game windows. Toggle it any time from the launcher."
+
+            SharedUi.SettingRow {
+                theme: page.theme
+                label: "Detect games automatically"
+                description: "Fullscreen windows, Steam and Proton games, gamescope, Minecraft and Wine apps switch it on."
+
+                SharedUi.SettingToggle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    theme: page.theme
+                    checked: page.systemController.gameModeAuto
+                    onToggled: (value) => page.systemController.setGameModeOption("auto", value)
+                }
+
+            }
+
+            SharedUi.SettingRow {
+                theme: page.theme
+                label: "Pause Hyprland effects"
+                description: "Turns off animations, blur and shadows while a game runs, then restores your own values."
+
+                SharedUi.SettingToggle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    theme: page.theme
+                    checked: page.systemController.gameModeCompositor
+                    onToggled: (value) => page.systemController.setGameModeOption("compositor", value)
+                }
+
+            }
+
+            SharedUi.SettingRow {
+                theme: page.theme
+                label: "Hold notifications"
+                description: "Notifications wait in the notification centre. Critical ones still appear."
+
+                SharedUi.SettingToggle {
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    theme: page.theme
+                    checked: page.systemController.gameModeSilence
+                    onToggled: (value) => page.systemController.setGameModeOption("silenceNotifications", value)
+                }
+
+            }
+
+        }
+
+        SettingsSection {
+            width: parent.width
+            theme: page.theme
             title: "System diagnostics"
-            description: page.systemController.diagnosticsLoading
-                ? "Collecting diagnostics…"
-                : (page.systemController.diagnosticsMessage !== ""
-                    ? page.systemController.diagnosticsMessage
-                    : "A current snapshot of the session and Vellum backend")
+            status: page.systemController.diagnosticsLoading
+                ? "Collecting diagnostics…" : page.systemController.diagnosticsMessage
             actions: [
                 SharedUi.ActionButton {
                     enabled: page.systemController.clipboardAvailable
@@ -291,7 +341,7 @@ Flickable {
                         text: factRow.modelData.value
                         textFormat: Text.PlainText
                         color: factRow.modelData.label === "Failed user services" && factRow.modelData.value !== "None" ? page.accent : page.foreground
-                        font.family: "monospace"
+                        font.family: "OpenMono Kinky"
                         font.pixelSize: 11
                         horizontalAlignment: Text.AlignRight
                         elide: Text.ElideLeft
@@ -302,7 +352,7 @@ Flickable {
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Vellum backend"
-                description: page.systemController.backendSummary
+                detail: page.systemController.backendSummary
 
                 StatusBadge {
                     anchors.right: parent.right
@@ -323,7 +373,7 @@ Flickable {
 
                     theme: page.theme
                     label: "Backend module · " + modelData.name
-                    description: modelData.error
+                    detail: modelData.error
                     minimumHeight: modelData.error !== "" ? 60 : 44
 
                     StatusBadge {
@@ -341,22 +391,6 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "External tools"
-            description: "Open specialised configuration outside Vellum"
-
-            SharedUi.SettingRow {
-                theme: page.theme
-                label: "Network connections"
-                description: "Opens nm-connection-editor for VPN and enterprise Wi-Fi setup."
-
-                SharedUi.ActionButton {
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    theme: page.theme
-                    label: "Open editor"
-                    onClicked: page.controller.run("nm-connection-editor")
-                }
-
-            }
 
             SharedUi.SettingRow {
                 theme: page.theme
@@ -378,14 +412,12 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "Maintenance"
-            description: "Remove settings generated by this application"
 
             SharedUi.SettingRow {
                 theme: page.theme
                 label: "Reset Hyprland settings"
-                description: page.confirmingReset
-                    ? "Press again to discard everything this app wrote to Hyprland."
-                    : "Discards everything this app wrote and falls back to your own config."
+                description: "Discards everything this app wrote and falls back to your own config."
+                detail: page.confirmingReset ? "Press again to discard everything this app wrote to Hyprland." : ""
 
                 // Ket lepcsos: az elso kattintas csak elesiti, a masodik torol.
                 // Par masodperc utan magatol visszaall.

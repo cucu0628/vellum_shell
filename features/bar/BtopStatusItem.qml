@@ -8,13 +8,12 @@ Item {
 
     width: 22
     height: parent.height
-    Text {
+    SharedUi.IconGlyph {
         anchors.centerIn: parent
         anchors.verticalCenterOffset: -1
         text: "󰍛"
         color: root.theme.foreground
-        font.family: "Symbols Nerd Font Mono"
-        font.pixelSize: 14
+        iconSize: 14
         Behavior on color { ColorAnimation { duration: 120 } }
     }
     SharedUi.BarPill {

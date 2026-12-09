@@ -10,7 +10,7 @@ Rectangle {
     property var theme: null
     property string glyph: ""
     // A jel betukeszlete; orszagkodhoz pl. monospace.
-    property string glyphFamily: "Symbols Nerd Font Mono"
+    property string glyphFamily: "OpenMono Nerd"
     property int glyphSize: 16
     // A jel sajat szine (pl. egy allapotlista hibas sora); ures = az alap
     // eloter, aktiv sornal az akcens.
@@ -21,6 +21,8 @@ Rectangle {
     // true: sajat formaju ikon (alkalmazas), csempe-hatter nelkul, majdnem
     // teljes meretben; false: kivagott elonezet a csempen, 3 px paszpartuval.
     property bool iconBare: false
+    // true: a jel is csempe-hatter nelkul all (pl. a launcher shell-muveletei).
+    property bool glyphBare: false
     property string title: ""
     property string subtitle: ""
     property int subtitleElide: Text.ElideRight
@@ -77,9 +79,9 @@ Rectangle {
         width: 32
         height: 32
         radius: 8
-        color: row.active
+        color: row.active && !(row.glyphBare && !row.iconShown)
             ? Qt.rgba(row.accentColor.r, row.accentColor.g, row.accentColor.b, 0.16)
-            : (row.iconBare && row.iconShown ? "transparent" : row.surface)
+            : ((row.iconBare && row.iconShown) || (row.glyphBare && !row.iconShown) ? "transparent" : row.surface)
         Behavior on color { ColorAnimation { duration: 110; easing.type: Easing.OutCubic } }
 
         Image {
@@ -95,14 +97,14 @@ Rectangle {
             visible: source !== "" && status === Image.Ready
         }
 
-        Text {
+        IconGlyph {
             anchors.centerIn: parent
             visible: !iconImage.visible
             text: row.glyph
             color: row.glyphColor !== "" ? row.glyphColor : (row.active ? row.accent : row.foreground)
             font.family: row.glyphFamily
-            font.pixelSize: row.glyphSize
-            font.weight: row.glyphFamily === "Symbols Nerd Font Mono" ? Font.Normal : Font.DemiBold
+            iconSize: row.glyphSize
+            font.weight: nerd ? Font.Normal : Font.DemiBold
         }
     }
 
@@ -115,6 +117,7 @@ Rectangle {
         spacing: 2
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             text: row.title
             textFormat: Text.PlainText
@@ -125,6 +128,7 @@ Rectangle {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             visible: text !== ""
             text: row.subtitle
@@ -144,6 +148,7 @@ Rectangle {
         spacing: 4
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.verticalCenter: parent.verticalCenter
             visible: row.trailing !== ""
             text: row.trailing

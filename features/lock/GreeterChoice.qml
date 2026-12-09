@@ -66,18 +66,18 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 8
 
-        Text {
+        SharedUi.IconGlyph {
             anchors.verticalCenter: parent.verticalCenter
             visible: choice.glyph !== ""
             text: choice.glyph
             color: choice.lit && choice.selectable ? choice.lockRoot.accent : choice.lockRoot.muted
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 13
+            iconSize: 13
 
             Behavior on color { ColorAnimation { duration: 140 } }
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.verticalCenter: parent.verticalCenter
             text: choice.label
             color: choice.lockRoot.foreground
@@ -86,13 +86,12 @@ Item {
             width: Math.min(implicitWidth, 220)
         }
 
-        Text {
+        SharedUi.IconGlyph {
             anchors.verticalCenter: parent.verticalCenter
             visible: choice.selectable
             text: "󰅃"
             color: choice.lockRoot.muted
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 11
+            iconSize: 11
             rotation: choice.open ? 0 : 180
 
             Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
@@ -108,6 +107,7 @@ Item {
         spacing: 8
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.verticalCenter: parent.verticalCenter
             text: choice.label
             color: choice.lit && choice.selectable ? choice.lockRoot.accent : choice.lockRoot.foreground
@@ -119,19 +119,19 @@ Item {
             Behavior on color { ColorAnimation { duration: 140 } }
         }
 
-        Text {
+        SharedUi.IconGlyph {
             anchors.verticalCenter: parent.verticalCenter
             visible: choice.selectable
             text: "󰅃"
             color: choice.lockRoot.muted
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 11
+            iconSize: 11
             rotation: choice.open ? 0 : 180
 
             Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.verticalCenter: parent.verticalCenter
             visible: choice.detail !== ""
             text: "·  " + choice.detail
@@ -236,6 +236,7 @@ Item {
                         }
 
                         Text {
+                            font.family: "OpenMono Kinky"
                             anchors.left: parent.left
                             anchors.leftMargin: 24
                             anchors.right: parent.right

@@ -66,6 +66,7 @@ Item {
         Repeater {
             model: calendarGrid.dayNames
             Text {
+                font.family: "OpenMono Kinky"
                 width: calendarGrid.cellWidth
                 height: calendarGrid.headerHeight
                 text: modelData
@@ -107,6 +108,7 @@ Item {
                 Behavior on color { ColorAnimation { duration: 90; easing.type: Easing.OutCubic } }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.centerIn: parent
                     anchors.verticalCenterOffset: parent.marked ? -2 : 0
                     text: parent.activeDay ? parent.day.toString() : ""

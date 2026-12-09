@@ -19,12 +19,11 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 3
 
-        Text {
+        SharedUi.IconGlyph {
             text: "󰕓"
             color: root.popupOpen || root.mountedCount > 0
                 ? root.theme.accent : root.theme.foreground
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 15
+            iconSize: 15
             Behavior on color { ColorAnimation { duration: 120 } }
         }
 
@@ -32,7 +31,7 @@ Item {
             visible: root.deviceCount > 1
             text: root.deviceCount
             color: root.theme.foreground
-            font.family: "monospace"
+            font.family: "OpenMono Kinky"
             font.pixelSize: 9
             font.bold: true
         }

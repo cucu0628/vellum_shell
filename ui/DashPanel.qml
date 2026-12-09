@@ -63,6 +63,7 @@ Rectangle {
         visible: panel.title !== "" || panel.trailing !== "" || panel.closable
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.left: parent.left
             anchors.right: trailingText.visible ? trailingText.left : parent.right
             anchors.rightMargin: 12
@@ -77,6 +78,7 @@ Rectangle {
 
         Text {
             id: trailingText
+            font.family: "OpenMono Kinky"
 
             anchors.right: headAction.visible ? headAction.left : parent.right
             anchors.rightMargin: headAction.visible ? 8 : 0
@@ -105,12 +107,11 @@ Rectangle {
 
             Behavior on opacity { NumberAnimation { duration: 120 } }
 
-            Text {
+            IconGlyph {
                 anchors.centerIn: parent
                 text: panel.closable ? "󰅖" : "󰁌"
                 color: panel.closable && closeMouse.containsMouse ? panel.foreground : panel.muted
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 13
+                iconSize: 13
             }
 
             Pressable {

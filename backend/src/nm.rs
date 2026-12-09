@@ -19,6 +19,21 @@ pub trait NetworkManager {
     fn state_changed(&self, state: u32) -> zbus::Result<()>;
 }
 
+/// A mentett profilok tara. A 802.1X profil ezen at jon letre, nem `nmcli
+/// connection add`-dal: igy a jelszo nem kerul a parancssorba (es a `ps`
+/// kimenetebe), hanem a D-Bus uzenetben megy a NetworkManagerhez.
+#[zbus::proxy(
+    interface = "org.freedesktop.NetworkManager.Settings",
+    default_service = "org.freedesktop.NetworkManager",
+    default_path = "/org/freedesktop/NetworkManager/Settings"
+)]
+pub trait Settings {
+    fn add_connection(
+        &self,
+        connection: HashMap<&str, HashMap<&str, zbus::zvariant::Value<'_>>>,
+    ) -> zbus::Result<OwnedObjectPath>;
+}
+
 #[zbus::proxy(
     interface = "org.freedesktop.NetworkManager.Connection.Active",
     default_service = "org.freedesktop.NetworkManager"

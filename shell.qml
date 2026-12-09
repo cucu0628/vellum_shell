@@ -138,7 +138,9 @@ ShellRoot {
     LiveWallpaperFeature.LiveAudio {
         id: liveAudio
         spectrum: cavaController.spectrum
-        running: liveScenes.reactsToMusic(wallpaperStore.shownScene) || themeSwitcher.opened
+        // Jatek kozben a hatter ugyis takarasban van: a kepkockankenti
+        // elemzes all, a jelenet a nyugalmi helyzeteben marad.
+        running: (liveScenes.reactsToMusic(wallpaperStore.shownScene) && !gameMode.active) || themeSwitcher.opened
     }
 
     // A munkamenet eleji inditokepernyot (SplashShell.qml) az elso kesz
@@ -151,6 +153,16 @@ ShellRoot {
     Core.WorkspaceController {
         id: workspaceController
     }
+
+    // Jatek mod: teljes kepernyos jatek (vagy film) alatt a shell es a
+    // kompozitor visszaveszi a sajat munkajat. Lent tobb controller koti magat
+    // az `active`-hoz; a Hyprland-reszt a backend allitja es allitja vissza.
+    Core.GameModeController {
+        id: gameMode
+        settings: shellRoot.shellSettings
+        backend: shellRoot.shellBackend
+    }
+    readonly property var gameModeState: gameMode
 
     // A Settings > Default apps-ban valasztott terminal; a launcher ezzel nyitja
     // a terminalt es a Terminal=true alkalmazasokat.
@@ -205,19 +217,22 @@ ShellRoot {
     }
 
     // Mindig fut (masodpercenkent egy /proc-olvasas a backendben), hogy a
-    // dashboard CPU-grafikonja megnyitaskor mar teljes legyen.
+    // dashboard CPU-grafikonja megnyitaskor mar teljes legyen. Jatek modban
+    // csak a nyitott dashboardnak.
     MediaFeature.SystemStatsController {
         id: systemStats
         backend: shellRoot.shellBackend
-        active: true
+        active: !gameMode.active || mediaPopup.opened
     }
 
     Core.CavaController {
         id: cavaController
         // A hangpanel fo csuszkaja is a spektrumot mutatja: amig nyitva van,
         // akkor is fut, ha nem az aktiv MPRIS-lejatszo szol (pl. egy bongeszo).
-        active: (shellRoot.activePlayer && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing)
+        // Jatek modban a takart sav jelzojeert nem fut, csak a nyitott panelekert.
+        active: (shellRoot.activePlayer && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing && !gameMode.active)
             || audioPopup.opened
+            || mediaPopup.opened
             || liveAudio.running
     }
 
@@ -339,6 +354,8 @@ ShellRoot {
         // A kovetkezo nyitaskor (vagy azonnal, ha mar nyitva van) ez az oldal
         // latszik; ures = ahol a felhasznalo legutobb hagyta.
         property string requestedPage: ""
+        // A Network oldalon rogton megnyitando 802.1X bejelentkezes halozata.
+        property string networkFocus: ""
 
         function showPage(page) {
             requestedPage = page
@@ -361,6 +378,10 @@ ShellRoot {
                     settings: shellRoot.shellSettings
                     theme: shellRoot.shellTheme
                     terminal: terminalController
+                    networkStatus: networkStatusController
+                    bluetoothStatus: bluetoothStatusController
+                    networkFocus: settingsApp.networkFocus
+                    onNetworkFocusConsumed: settingsApp.networkFocus = ""
                     shellDir: shellRoot.shellDir
                     visible: settingsApp.opened
                     Component.onCompleted: if (settingsApp.requestedPage !== "") activePage = settingsApp.requestedPage
@@ -492,6 +513,7 @@ ShellRoot {
                 theme: shellRoot.shellTheme
                 barHeight: shellRoot.barHeight
                 screen: appLauncher.screen
+                barHidden: shellRoot.gameModeState.fullscreenOn(appLauncher.screen)
                 homeDir: shellRoot.homeDir
                 shellDir: shellRoot.shellDir
                 terminal: terminalController
@@ -512,6 +534,7 @@ ShellRoot {
                 barHeight: shellRoot.barHeight
                 clipboardController: clipboardStore
                 screen: clipboardHistory.screen
+                barHidden: shellRoot.gameModeState.fullscreenOn(clipboardHistory.screen)
             }
         }
     }
@@ -557,6 +580,10 @@ ShellRoot {
                 screen: connectivityPopup.screen
                 currentTab: connectivityPopup.mode === "vpn" ? 1 : 0
                 onCurrentTabChanged: connectivityPopup.mode = currentTab === 1 ? "vpn" : "network"
+                onAdvancedRequested: (ssid) => {
+                    settingsApp.networkFocus = ssid
+                    popupCoordinator.openSettingsPage("network")
+                }
             }
         }
     }
@@ -581,7 +608,7 @@ ShellRoot {
                 barHeight: shellRoot.barHeight
                 statusController: bluetoothStatusController
                 screen: bluetoothPopup.screen
-                shellDir: shellRoot.shellDir
+                onAdvancedRequested: popupCoordinator.openSettingsPage("bluetooth")
             }
         }
     }
@@ -634,13 +661,17 @@ ShellRoot {
         theme: shellRoot.shellTheme
         screens: shellRoot.uniqueScreens
         focusedScreenProvider: function() { return shellRoot.focusedScreen() }
-        blocked: lockRoot.sessionActive
+        // Kontrollerrel jatszva nincs billentyu- vagy egerbemenet.
+        blocked: lockRoot.sessionActive || gameMode.active
     }
 
     NotificationFeature.NotificationsHost {
         id: notifications
         theme: theme
         barHeight: shellRoot.barHeight
+        // A kritikus ertesites jatek kozben is megjelenik; a tobbi csendben a
+        // kozpontba kerul.
+        quiet: gameMode.active && gameMode.silenceNotifications
     }
 
     OsdFeature.VolumeOsd {
@@ -708,6 +739,7 @@ ShellRoot {
         mediaController: mprisController
         audioController: audioSummaryController
         brightnessController: brightnessController
+        gameMode: gameMode
     }
 
     // AGRESSZÍV MONITOR SZŰRÉS (Csak egyedi nevű monitorok)
@@ -760,6 +792,7 @@ ShellRoot {
             batteryPercentage: batteryStatusController.percentage
             batteryCharging: batteryStatusController.charging
             notificationsDnd: notifications.dnd
+            notificationsQuiet: notifications.quiet
             notificationsHasToast: notifications.hasToast
             notificationsUnreadCount: notifications.unreadCount
             notificationsMenuOpened: notifications.menuOpened

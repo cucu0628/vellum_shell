@@ -174,6 +174,7 @@ PanelWindow {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     text: window.messageText()
                     textFormat: Text.PlainText
@@ -201,6 +202,7 @@ PanelWindow {
                         spacing: 4
 
                         Text {
+                            font.family: "OpenMono Kinky"
                             text: fieldBlock.modelData.label
                             textFormat: Text.PlainText
                             color: window.mutedFg
@@ -255,6 +257,7 @@ PanelWindow {
 
                                 Text {
                                     id: revealText
+                                    font.family: "OpenMono Kinky"
 
                                     anchors.centerIn: parent
                                     text: window.revealed ? "Hide" : "Show"
@@ -277,6 +280,7 @@ PanelWindow {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     visible: window.agent && window.agent.error !== ""
                     text: window.agent ? window.agent.error : ""
@@ -296,7 +300,7 @@ PanelWindow {
                         text: "Esc cancel   ↵ connect"
                         textFormat: Text.PlainText
                         color: window.mutedFg
-                        font.family: "monospace"
+                        font.family: "OpenMono Kinky"
                         font.pixelSize: 9
                     }
 

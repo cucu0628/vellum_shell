@@ -57,8 +57,10 @@ terminal helpers.
 - Screenshot modes for smart selection, windows, workspaces, and regions.
 - Multi-monitor Wayland lock screen with PAM authentication.
 - Settings application in a real resizable window, with Hyprland display
-  arrangement, tiling and decoration, input devices, a drag-and-drop top-bar
-  layout editor, default applications, system diagnostics, XDG autostart
+  arrangement, tiling and decoration, input devices, Wi-Fi (including WPA-Enterprise
+  sign-in such as eduroam), saved network profiles (autoconnect, static IPv4
+  address, DNS), Bluetooth adapter, pairing
+  and paired devices, a drag-and-drop top-bar layout editor, default applications, system diagnostics, XDG autostart
   entries, systemd user services, desktop preferences, and searchable
   keybindings. Every bar module can be reordered, moved between the left,
   center and right zones, or hidden.
@@ -78,7 +80,10 @@ do not remain open at the same time.
 - PipeWire, NetworkManager, and udisks2.
 - Rust (`cargo`) to build the backend. The shell starts without it, but with no
   theming and no system state.
-- A Nerd Font for the shell icons, preferably `Symbols Nerd Font Mono`.
+- The [OpenMono](https://github.com/anomalyco/openmono) fonts: `OpenMono Kinky`
+  for all shell text and `OpenMono Nerd` for the icons. Neither distribution
+  packages them, so `install.sh` puts release v1.001 into
+  `~/.local/share/fonts/OpenMono`.
 - Standard command-line tools such as `bash`, `hyprctl`, and `jq`. The backend
   reads NetworkManager and udisks2 over D-Bus, so `ip`, `lsblk`, `udisksctl`,
   `curl`, and `matugen` are no longer needed. Two tools are still required:
@@ -109,7 +114,8 @@ require the corresponding command:
 | Power profiles | `powerprofilesctl` or a compatible PPD D-Bus service |
 | Settings default applications | `xdg-mime` from `xdg-utils`; `xdg-terminal-exec` so GLib apps (`xdg-open`, file managers) honour the default terminal |
 | Settings user services | A reachable systemd user manager |
-| Bluetooth settings | `blueman-manager`, Blueberry, or KDE System Settings |
+| Settings > Network | NetworkManager (`nmcli`) and the Vellum daemon |
+| Settings > Bluetooth | BlueZ (`bluetoothctl` acts as the pairing agent) |
 | Removable devices | `util-linux`, `udisks2`, `xdg-utils` |
 
 The package helpers detect Arch/CachyOS or Fedora at runtime. The community
@@ -289,6 +295,7 @@ quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call TARGET ME
 | `about` | `toggle`, `open`, `close` (a floating kitty window running Fastfetch) |
 | `screenshot` | `capture`, `window`, `workspace`, `region` |
 | `screensaver` | `start`, `stop`, `toggle` |
+| `gameMode` | `toggle`, `on`, `off`, `auto` (drop the manual choice), `status` |
 
 Every overlay opens on the focused monitor and closes the others, because they
 all go through `app/PopupCoordinator.qml`. `about` is the one exception: it is
@@ -348,6 +355,41 @@ current one), or takes it from `--keyboard hu` (several: `--keyboard us,hu`).
 The answer is stored like any other Settings value, as `input:kb_layout` in
 `~/.config/hypr/vellum-settings.json`, so it lands in `vellum_tuning.lua`, wins
 over the system layout from `defaults.lua`, and shows up in Settings → Input.
+
+### Game mode
+
+Game mode switches on by itself while a fullscreen window is visible on any
+monitor, or while a known game window is visible even when it is windowed
+(`steam_app_*`, gamescope, Minecraft, Wine `.exe` windows). It switches on at
+once and off only after 4 seconds without a game on screen, so moving the mouse
+to another window or a quick trip to another workspace does not flip it. The
+visibility check is one `hyprctl` query on window and workspace events, and it
+only runs while a fullscreen or game window exists at all. The launcher's
+"game mode" action and `gameMode toggle` switch it by hand; a manual "off"
+lasts until that game leaves fullscreen.
+
+While it is on:
+
+- Hyprland animations, blur and shadows are turned off live through
+  `hypr.gameMode`. The daemon keeps the previous live values (also in
+  `$XDG_RUNTIME_DIR/vellum-game-mode.json`, so a daemon restart cannot lose
+  them) and restores them afterwards. Your config files are not touched.
+- Notifications wait in the notification centre; critical ones still appear.
+  The bar's bell becomes a gamepad.
+- cava, the system statistics and the live wallpaper's audio analysis pause,
+  unless the panel that shows them is open.
+- The screensaver stays off, because a controller is not keyboard or mouse input.
+
+The launcher and the clipboard history open as a detached card when a
+fullscreen window covers the bar, instead of hanging under a bar that is not
+there. Settings → System → Game mode turns automatic detection, the Hyprland
+part and the notification hold on or off (`gameMode` in `settings.json`; a
+`windowClasses` regular expression replaces the default game list).
+
+Separately from game mode, `scripts/shell-run` asks rtkit for nice −10 on the
+shell's main, render, QML and Wayland threads, so the bar and popups stay
+responsive while a game or a build saturates the CPU. `VELLUM_SHELL_NICE=0`
+turns this off; without rtkit the shell simply runs at normal priority.
 
 ### Screensaver
 
@@ -436,7 +478,7 @@ quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call lock lock
 It creates a secure `WlSessionLock` surface on every monitor. Locking blurs the
 current desktop wallpaper behind a themed scrim instead of cutting to black, so
 the transition stays continuous in both directions; without a wallpaper the
-shell palette and the logo watermark stand in. Every monitor sets a large serif
+shell palette and the logo watermark stand in. Every monitor sets a large OpenMono Kinky
 clock in the lower-left corner over a palette-tinted gradient; the input monitor
 adds the user name and password field beneath it, the others echo the typed
 characters and name the input monitor. Select the input monitor on the Settings app's System page, or
@@ -501,8 +543,8 @@ the greeter gets the real multi-monitor layout:
 ```
 
 Run it as your user; it asks for `sudo` itself. It copies the QML to
-`/usr/share/vellum-greeter/` (plus the Symbols Nerd Font, because the greeter
-user cannot read `~/.local/share/fonts`), creates `/var/lib/vellum-greeter/`
+`/usr/share/vellum-greeter/` (plus the OpenMono Kinky and OpenMono Nerd files it uses,
+because the greeter user cannot read `~/.local/share/fonts`), creates `/var/lib/vellum-greeter/`
 (state) and `/var/cache/vellum-greeter/` (the greeter's own cache and the
 remembered user/session), and with `--enable` writes `/etc/greetd/config.toml`
 (the previous file is kept as `config.toml.before-vellum-*`), disables other
@@ -863,7 +905,7 @@ the daemon keeps that module running from start-up.
 | --- | --- | --- |
 | `theme` | `themes/*/theme.conf`, native Material You | 9 chained bash scripts, `matugen`, `jq` |
 | `clipboard` | Wayland `wlr-data-control`, history in `$XDG_STATE_HOME/vellum-shell/clipboard` | `cliphist`, two `wl-paste --watch` loops, ImageMagick thumbnails |
-| `network` | NetworkManager D-Bus for live state; bounded `nmcli` calls for Wi-Fi actions | QML-side `nmcli` and `ip -4 -j` polling |
+| `network` | NetworkManager D-Bus for live state; bounded `nmcli` calls for Wi-Fi and saved-profile actions | QML-side `nmcli` and `ip -4 -j` polling |
 | `netsecrets` | NetworkManager secret agent on its own system-bus connection, registered only while subscribed; agent-owned secrets in the Secret Service keyring | `nm-applet` |
 | `vpn` | NetworkManager D-Bus, `protonvpn` for details | `protonvpn status` on every tick |
 | `removable` | udisks2 D-Bus | `lsblk --json` every 2.5 s, `udisksctl` |
@@ -904,6 +946,10 @@ hypr.previewMonitors   validate, apply live, arm a 12 s auto-revert; returns a t
 hypr.confirmMonitors   cancel the timer and persist the layout
 hypr.revertMonitors    restore the previous layout right away
 ```
+
+`hypr.gameMode` is the one live-only call: it turns animations, blur and
+shadows off without writing the store, and `enabled: false` puts back the values
+that were live before.
 
 Nothing reaches `vellum-settings.json` until it is confirmed, and the timer lives
 in the daemon, so closing the Settings window — or losing the shell entirely —

@@ -108,12 +108,11 @@ Item {
                         smooth: true
                     }
 
-                    Text {
+                    SharedUi.IconGlyph {
                         anchors.centerIn: parent
                         anchors.verticalCenterOffset: -1
                         text: "󰀻"
-                        font.family: "Symbols Nerd Font Mono"
-                        font.pixelSize: 12
+                        iconSize: 12
                         color: root.theme.foreground
                         visible: !trayItem.modelData.icon || trayItem.modelData.icon === ""
                     }

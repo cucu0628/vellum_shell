@@ -278,6 +278,7 @@ Item {
         Behavior on border.color { ColorAnimation { duration: 120 } }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.left: parent.left
             anchors.leftMargin: 12
             anchors.right: chevron.left
@@ -289,7 +290,7 @@ Item {
             elide: Text.ElideRight
         }
 
-        Text {
+        IconGlyph {
             id: chevron
 
             anchors.right: parent.right
@@ -297,8 +298,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: "󰅀"
             color: select.expanded ? select.accent : select.muted
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 12
+            iconSize: 12
             rotation: select.expanded ? 180 : 0
 
             Behavior on rotation { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
@@ -379,17 +379,18 @@ Item {
             radius: 9
             color: "transparent"
 
-            Text {
+            IconGlyph {
                 anchors.left: parent.left
                 anchors.leftMargin: 12
                 anchors.verticalCenter: parent.verticalCenter
                 text: "⌕"
                 color: select.accent
-                font.pixelSize: 13
+                iconSize: 13
             }
 
             TextInput {
                 id: searchInput
+                font.family: "OpenMono Kinky"
 
                 anchors.left: parent.left
                 anchors.leftMargin: 32
@@ -432,6 +433,7 @@ Item {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.fill: parent
                     visible: searchInput.text === ""
                     verticalAlignment: Text.AlignVCenter
@@ -480,6 +482,7 @@ Item {
                 color: option.highlighted ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.left: parent.left
                     anchors.leftMargin: 10
                     anchors.right: checkMark.left
@@ -492,7 +495,7 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                Text {
+                IconGlyph {
                     id: checkMark
 
                     anchors.right: parent.right
@@ -501,8 +504,7 @@ Item {
                     visible: option.current
                     text: "󰄬"
                     color: select.accent
-                    font.family: "Symbols Nerd Font Mono"
-                    font.pixelSize: 12
+                    iconSize: 12
                 }
 
                 // Az eger es a billentyuzet ugyanazt a kiemelest mozgatja, igy
@@ -520,6 +522,7 @@ Item {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: searchBox.bottom

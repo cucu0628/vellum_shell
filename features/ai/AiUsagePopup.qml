@@ -160,6 +160,7 @@ PanelWindow {
                             height: 20
 
                             Text {
+                                font.family: "OpenMono Kinky"
                                 anchors.left: parent.left
                                 anchors.right: planText.left
                                 anchors.rightMargin: 12
@@ -174,6 +175,7 @@ PanelWindow {
 
                             Text {
                                 id: planText
+                                font.family: "OpenMono Kinky"
 
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
@@ -226,6 +228,7 @@ PanelWindow {
                                     height: 20
 
                                     Text {
+                                        font.family: "OpenMono Kinky"
                                         anchors.left: parent.left
                                         anchors.right: remainingRow.left
                                         anchors.rightMargin: 12
@@ -248,7 +251,7 @@ PanelWindow {
                                             anchors.baseline: leftLabel.baseline
                                             text: percent(usageRow.modelData.remaining) + "%"
                                             color: panelFg
-                                            font.family: "serif"
+                                            font.family: "OpenMono Kinky"
                                             font.pixelSize: 16
                                             font.weight: Font.Medium
                                             font.features: { "tnum": 1 }
@@ -256,6 +259,7 @@ PanelWindow {
 
                                         Text {
                                             id: leftLabel
+                                            font.family: "OpenMono Kinky"
 
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: "left"
@@ -298,6 +302,7 @@ PanelWindow {
 
                                     Text {
                                         id: usedText
+                                        font.family: "OpenMono Kinky"
 
                                         anchors.left: parent.left
                                         anchors.verticalCenter: parent.verticalCenter
@@ -307,6 +312,7 @@ PanelWindow {
                                     }
 
                                     Text {
+                                        font.family: "OpenMono Kinky"
                                         anchors.left: usedText.right
                                         anchors.leftMargin: 12
                                         anchors.right: parent.right
@@ -322,6 +328,7 @@ PanelWindow {
                         }
 
                         Text {
+                            font.family: "OpenMono Kinky"
                             width: parent.width
                             visible: !providerCard.provider.limits || providerCard.provider.limits.length === 0
                             text: providerCard.provider.status || "No limit data returned"
@@ -341,6 +348,7 @@ PanelWindow {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     height: 14
                     text: "Values are reported by Anthropic and the Codex app server."

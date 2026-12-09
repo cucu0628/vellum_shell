@@ -160,15 +160,15 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             spacing: 8
 
-                            Text {
+                            SharedUi.IconGlyph {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: center.dnd ? "󰂛" : "󰂜"
                                 color: center.mutedFg
-                                font.family: "Symbols Nerd Font Mono"
-                                font.pixelSize: 17
+                                iconSize: 17
                             }
 
                             Text {
+                                font.family: "OpenMono Kinky"
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: center.dnd ? "All quiet. New notifications stay silent." : "All quiet"
                                 color: center.mutedFg

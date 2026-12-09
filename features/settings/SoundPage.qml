@@ -129,7 +129,7 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "Output"
-            description: Pipewire.ready ? "Where sound plays by default" : "Waiting for PipeWire"
+            status: Pipewire.ready ? "" : "Waiting for PipeWire"
 
             SharedUi.SettingRow {
                 theme: page.theme
@@ -192,7 +192,6 @@ Flickable {
             width: parent.width
             theme: page.theme
             title: "Input"
-            description: "The microphone applications record from by default"
 
             SharedUi.SettingRow {
                 theme: page.theme
@@ -276,7 +275,7 @@ Flickable {
 
                     theme: page.theme
                     label: props["application.name"] || page.nodeTitle(modelData)
-                    description: (recording ? "Recording" : "Playing") + (props["media.name"] ? "  ·  " + props["media.name"] : "")
+                    detail: (recording ? "Recording" : "Playing") + (props["media.name"] ? "  ·  " + props["media.name"] : "")
                     enabled: sound.available
 
                     SharedUi.SettingSelect {
@@ -293,6 +292,7 @@ Flickable {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
                 height: 44
                 visible: page.streams.length === 0
@@ -321,7 +321,7 @@ Flickable {
 
                     theme: page.theme
                     label: modelData.description
-                    description: page.busLabel(modelData.bus)
+                    detail: page.busLabel(modelData.bus)
 
                     SharedUi.SettingSelect {
                         anchors.right: parent.right
@@ -339,6 +339,7 @@ Flickable {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
                 height: 44
                 visible: sound.devices.length === 0 && !sound.loading
@@ -354,6 +355,7 @@ Flickable {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             visible: sound.error !== "" && sound.devices.length > 0
             text: sound.error

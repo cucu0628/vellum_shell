@@ -1,4 +1,5 @@
 import QtQuick
+import "../../ui" as SharedUi
 
 // Jelszomezo a shell mezoinek nyelven (ui/SearchField rokona): lekerekitett,
 // egy hajszalnyi keret, ami fokuszban akcentes lesz, de nem vastagodik. A
@@ -54,7 +55,7 @@ Rectangle {
         NumberAnimation { target: shake; property: "x"; to: 0; duration: 90; easing.type: Easing.OutCubic }
     }
 
-    Text {
+    SharedUi.IconGlyph {
         id: glyph
 
         anchors.left: parent.left
@@ -62,13 +63,13 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         text: "󰌾"
         color: field.stateColor
-        font.family: "Symbols Nerd Font Mono"
-        font.pixelSize: 15
+        iconSize: 15
 
         Behavior on color { ColorAnimation { duration: 140 } }
     }
 
     Text {
+        font.family: "OpenMono Kinky"
         anchors.left: parent.left
         anchors.leftMargin: 40
         anchors.verticalCenter: parent.verticalCenter
@@ -136,13 +137,12 @@ Rectangle {
 
         Behavior on color { ColorAnimation { duration: 140 } }
 
-        Text {
+        SharedUi.IconGlyph {
             anchors.centerIn: parent
             text: "󰁔"
             color: field.charCount > 0 ? field.accentColor : field.mutedColor
             opacity: field.charCount > 0 ? 1 : 0.4
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 14
+            iconSize: 14
         }
     }
 
@@ -181,6 +181,7 @@ Rectangle {
 
     TextInput {
         id: input
+        font.family: "OpenMono Kinky"
 
         anchors.fill: parent
         opacity: 0

@@ -37,12 +37,11 @@ Rectangle {
         color: card.active ? Qt.rgba(card.accentColor.r, card.accentColor.g, card.accentColor.b, 0.16) : Qt.rgba(1, 1, 1, 0.04)
         Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-        Text {
+        IconGlyph {
             anchors.centerIn: parent
             text: card.glyph
             color: card.active ? card.accent : card.muted
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 20
+            iconSize: 20
         }
     }
 
@@ -55,6 +54,7 @@ Rectangle {
         spacing: 4
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             text: card.title
             textFormat: Text.PlainText
@@ -65,6 +65,7 @@ Rectangle {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             visible: text !== ""
             text: card.subtitle

@@ -78,6 +78,7 @@ Flickable {
 
                 Text {
                     id: statusLabel
+                    font.family: "OpenMono Kinky"
 
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -94,7 +95,7 @@ Flickable {
                 visible: calendar.available && calendar.configured && !page.editingClient
                 theme: page.theme
                 label: "Google account"
-                description: calendar.connected ? (calendar.account !== "" ? calendar.account : "Signed in") : "Not signed in"
+                detail: calendar.connected ? (calendar.account !== "" ? calendar.account : "Signed in") : "Not signed in"
                 controlWidth: 320
 
                 Row {
@@ -165,7 +166,6 @@ Flickable {
             visible: calendar.connected && calendar.calendars.length > 0
             theme: page.theme
             title: "Calendars"
-            description: "Choose which calendars appear in the panel"
 
             Repeater {
                 model: calendar.connected ? calendar.calendars : []
@@ -177,8 +177,7 @@ Flickable {
 
                     theme: page.theme
                     label: modelData.name
-                    description: modelData.primary ? "Primary calendar" : ""
-                    showDescription: modelData.primary
+                    detail: modelData.primary ? "Primary calendar" : ""
                     controlWidth: 80
 
                     Row {
@@ -214,6 +213,7 @@ Flickable {
             description: "One-time setup in Google Cloud Console"
 
             Text {
+                font.family: "OpenMono Kinky"
                 width: parent.width
                 visible: page.showClientForm
                 topPadding: 12

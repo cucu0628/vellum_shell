@@ -11,6 +11,9 @@ PanelWindow {
     property var theme: null
     property bool opened: false
     property int barHeight: 26
+    // Teljes kepernyos ablak takarja a savot: kulonallo kartya (lasd launcher).
+    property bool barHidden: false
+    readonly property int sheetTop: barHidden ? Math.max(48, Math.round(height * 0.16)) : barHeight
     property string query: ""
     property int selectedIndex: 0
     property bool suppressHoverSelection: false
@@ -143,14 +146,14 @@ PanelWindow {
 
         // Kozepen, a sav aljahoz tapadva: a kereso is a savbol nyilik le.
         anchors.horizontalCenter: parent.horizontalCenter
-        y: clipboardWindow.barHeight
+        y: clipboardWindow.sheetTop
         enabled: opened
         width: Math.min(720, clipboardWindow.width - 32)
         // A lap a tartalomhoz igazodik: 16 felso margo + 40 keresosor +
         // 12 terkoz + 1 vonal + 12 terkoz + lista + 12 also margo = 93 + lista.
         // Talalatokkal a labsor (12 terkoz + 16) is megjelenik. Egy sor 48 px,
         // koztuk 2; uresen a lista helyen egy 44 px-es uzenet all.
-        height: Math.min(520, clipboardWindow.height - clipboardWindow.barHeight - 12,
+        height: Math.min(520, clipboardWindow.height - clipboardWindow.sheetTop - 12,
             visibleItems.length > 0 ? 93 + 28 + visibleItems.length * 50 - 2 : 93 + 44)
         Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
         clip: true
@@ -161,6 +164,7 @@ PanelWindow {
             anchors.fill: parent
             theme: clipboardWindow.theme
             shown: clipboardWindow.opened
+            attached: !clipboardWindow.barHidden
 
             MouseArea {
                 anchors.fill: parent
@@ -232,6 +236,7 @@ PanelWindow {
                     height: Math.max(0, parent.height - y - (footer.visible ? footer.height + parent.spacing : 0))
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         visible: visibleItems.length === 0
                         anchors.centerIn: parent
                         text: !clipboardController.available && clipboardController.entries.length === 0
@@ -302,6 +307,7 @@ PanelWindow {
                     height: 16
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: {
@@ -319,7 +325,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "↵ paste   ctrl+p pin   del remove   esc close"
                         color: mutedFg
-                        font.family: "monospace"
+                        font.family: "OpenMono Kinky"
                         font.pixelSize: 9
                     }
 

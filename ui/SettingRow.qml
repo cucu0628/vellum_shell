@@ -1,10 +1,12 @@
 import QtQuick
 
-// Egy beallitas sora: balra nev es egy rovid magyarazat, jobbra a vezerlo. A
-// sor sajat hatteret nem rajzol: a beallitasoldalak egy kerek kartyaba
-// (SettingsSection) gyujtik a sorokat, ezek kozott csak egy hajszalvonal fut.
-// A magyarazat alapbol latszik; a hivo `showDescription: false`-szal csak a
-// kepernyoolvasonak hagyhatja meg.
+// Egy beallitas sora: balra a nev, jobbra a vezerlo. A sor sajat hatteret nem
+// rajzol: a beallitasoldalak egy kerek kartyaba (SettingsSection) gyujtik a
+// sorokat, ezek kozott csak egy hajszalvonal fut.
+// A `description` magyarazat nem all a nev alatt: a nev melletti info jelre
+// mutatva jelenik meg (`showDescription: false` eseten csak a
+// kepernyoolvaso kapja meg). A `detail` allapot vagy adat (fiok, hiba, eszkoz
+// busza), ez latszik a nev alatt.
 Rectangle {
     id: row
 
@@ -13,11 +15,12 @@ Rectangle {
     property string label: ""
     property string description: ""
     property bool showDescription: true
+    property string detail: ""
     property int controlWidth: 260
     // Tenyeket felsorolo, leiras nelkuli soroknal (diagnosztika) lehet kisebb,
     // de 44 px ala nem megy.
     property int minimumHeight: hasVisibleDescription ? 60 : 52
-    readonly property bool hasVisibleDescription: showDescription && description !== ""
+    readonly property bool hasVisibleDescription: detail !== ""
 
     // A sajat QML dropdown kilog a sorbol. Az egesz sort kell a testverei fole
     // emelni, kulonben a kesobbi sorok csuszkai es szovegei rarajzolodnak.
@@ -93,20 +96,39 @@ Rectangle {
         anchors.verticalCenter: parent.verticalCenter
         spacing: 2
 
-        Text {
+        Item {
             width: parent.width
-            text: row.label
-            textFormat: Text.PlainText
-            color: row.foreground
-            font.pixelSize: 13
-            font.weight: Font.Medium
-            elide: Text.ElideRight
+            height: labelText.implicitHeight
+
+            Text {
+                id: labelText
+
+                font.family: "OpenMono Kinky"
+                width: Math.min(implicitWidth, parent.width - (info.visible ? info.width + 4 : 0))
+                text: row.label
+                textFormat: Text.PlainText
+                color: row.foreground
+                font.pixelSize: 13
+                font.weight: Font.Medium
+                elide: Text.ElideRight
+            }
+
+            InfoHint {
+                id: info
+
+                anchors.left: labelText.right
+                anchors.leftMargin: 4
+                anchors.verticalCenter: labelText.verticalCenter
+                theme: row.theme
+                text: row.showDescription ? row.description : ""
+            }
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             visible: row.hasVisibleDescription
-            text: row.description
+            text: row.detail
             textFormat: Text.PlainText
             color: row.muted
             font.pixelSize: 11

@@ -113,6 +113,7 @@ vellum_shell/
 │   ├── BluetoothStatusController.qml # Bluez adapter és eszközlista nézete
 │   ├── CalendarController.qml        # Google Naptár a backend `calendar` topicjából, napi index
 │   ├── CavaController.qml            # Hangvizualizáció, csak lejátszás közben fut
+│   ├── GameModeController.qml        # Játék mód: teljes képernyő / játékablak észlelése, `hypr.gameMode`
 │   ├── IdleWatch.qml                 # Tétlenség-figyelő, ami az időkorlát változását is követi
 │   ├── MprisController.qml           # Aktív médialejátszó kiválasztása
 │   ├── NetworkStatusController.qml   # Aktív kapcsolat a backend `network` topicjából
@@ -303,8 +304,6 @@ vellum_shell/
 │   ├── floating-terminal
 │   ├── greeter-install               # greetd greeter telepítése / előnézete
 │   ├── keybindings-list
-│   ├── launch-bluetooth
-│   ├── launch-wifi
 │   ├── lib.sh
 │   ├── lockscreen-monitor
 │   ├── pkg-install

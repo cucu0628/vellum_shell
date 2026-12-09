@@ -31,6 +31,7 @@ SharedUi.ListRow {
     onClicked: activationRequested(resultIndex)
 
     Text {
+        font.family: "OpenMono Kinky"
         anchors.verticalCenter: parent.verticalCenter
         visible: resultRow.selected
         text: qsTr("Paste ↵")
@@ -38,12 +39,11 @@ SharedUi.ListRow {
         font.pixelSize: 11
     }
 
-    Text {
+    SharedUi.IconGlyph {
         anchors.verticalCenter: parent.verticalCenter
         visible: !resultRow.selected && resultRow.pinned
         text: "󰐃"
         color: resultRow.muted
-        font.family: "Symbols Nerd Font Mono"
-        font.pixelSize: 13
+        iconSize: 13
     }
 }

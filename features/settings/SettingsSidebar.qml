@@ -95,7 +95,7 @@ Rectangle {
             anchors.verticalCenter: mark.verticalCenter
             text: "Settings"
             color: sidebar.foreground
-            font.family: "serif"
+            font.family: "OpenMono Kinky"
             font.pixelSize: 20
             font.weight: Font.Medium
             elide: Text.ElideRight
@@ -178,6 +178,7 @@ Rectangle {
                     spacing: 2
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         x: 24
                         height: 28
                         visible: group.modelData.name !== ""
@@ -213,7 +214,7 @@ Rectangle {
                             Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
                             Behavior on scale { SpringAnimation { spring: 9; damping: 0.55; epsilon: 0.0005 } }
 
-                            Text {
+                            SharedUi.IconGlyph {
                                 id: glyph
 
                                 anchors.left: parent.left
@@ -223,13 +224,13 @@ Rectangle {
                                 horizontalAlignment: Text.AlignHCenter
                                 text: entry.modelData.icon
                                 color: entry.current ? sidebar.accent : sidebar.muted
-                                font.family: "Symbols Nerd Font Mono"
-                                font.pixelSize: 16
+                                iconSize: 16
 
                                 Behavior on color { ColorAnimation { duration: 140 } }
                             }
 
                             Text {
+                                font.family: "OpenMono Kinky"
                                 anchors.left: glyph.right
                                 anchors.leftMargin: 12
                                 anchors.right: parent.right
@@ -276,6 +277,7 @@ Rectangle {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             x: 24
             y: 12
             width: navigationScroll.width - 48
@@ -321,6 +323,7 @@ Rectangle {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.left: statusDot.right
             anchors.leftMargin: 10
             anchors.right: parent.right

@@ -75,6 +75,7 @@ Item {
                     height: 20
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         anchors.verticalCenter: parent.verticalCenter
                         text: ambientView.stateText
                         color: ambientView.stateColor
@@ -106,6 +107,7 @@ Item {
                 }
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     width: parent.width
                     text: ambientView.inputHint
                     color: ambientView.lockRoot.muted
@@ -118,6 +120,7 @@ Item {
 
     TextInput {
         id: ambientPasswordInput
+        font.family: "OpenMono Kinky"
 
         width: 1
         height: 1

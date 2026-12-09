@@ -18,6 +18,8 @@ Item {
     property var audioController: null
     // A beepitett kijelzo fenyereje: core/BrightnessController.
     property var brightnessController: null
+    // A jatek mod: core/GameModeController.
+    property var gameMode: null
     property string pendingAboutAction: ""
 
     width: 0
@@ -131,6 +133,21 @@ Item {
         function start(): void { screensaverProvider.start() }
         function stop(): void { screensaverProvider.stop() }
         function toggle(): void { screensaverProvider.toggle() }
+    }
+
+    IpcHandler {
+        target: "gameMode"
+
+        function toggle(): void { if (root.gameMode) root.gameMode.toggle() }
+        function on(): void { if (root.gameMode) root.gameMode.setActive(true) }
+        function off(): void { if (root.gameMode) root.gameMode.setActive(false) }
+        // A kezi dontes eldobasa: ismet a teljes kepernyo eszlelese dont.
+        function auto(): void { if (root.gameMode) root.gameMode.manualState = "" }
+        // "on (fullscreen)", "on (game)", "on (manual)" vagy "off".
+        function status(): string {
+            if (!root.gameMode) return "unavailable"
+            return root.gameMode.active ? "on (" + root.gameMode.reason + ")" : "off"
+        }
     }
 
     IpcHandler {

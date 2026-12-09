@@ -28,6 +28,7 @@ Item {
         clip: true
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.verticalCenter: parent.verticalCenter
             text: bar.title
             color: bar.sentenceCase ? bar.foreground : bar.muted
@@ -37,6 +38,7 @@ Item {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             anchors.verticalCenter: parent.verticalCenter
             visible: text !== ""
             text: bar.detail

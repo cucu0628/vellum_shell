@@ -1,5 +1,6 @@
 import QtQuick
 import "." as NotificationUi
+import "../../ui" as SharedUi
 
 Item {
     id: group
@@ -54,7 +55,7 @@ Item {
                 onClicked: group.toggleRequested()
             }
 
-            Text {
+            SharedUi.IconGlyph {
                 textFormat: Text.PlainText
                 id: chevron
 
@@ -63,11 +64,11 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 text: group.expanded ? "󰅀" : "󰅂"
                 color: group.mutedFg
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 12
+                iconSize: 12
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 textFormat: Text.PlainText
                 anchors.left: chevron.right
                 anchors.leftMargin: 6
@@ -82,6 +83,7 @@ Item {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 textFormat: Text.PlainText
                 id: groupUnread
 
@@ -94,6 +96,7 @@ Item {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 textFormat: Text.PlainText
                 id: groupClear
 
@@ -145,6 +148,7 @@ Item {
             visible: group.hiddenCount > 0
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.left: parent.left
                 anchors.leftMargin: 58
                 anchors.verticalCenter: parent.verticalCenter

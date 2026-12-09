@@ -58,6 +58,7 @@ SharedUi.DashPanel {
             height: 14
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: meter.label
@@ -66,6 +67,7 @@ SharedUi.DashPanel {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: meter.valueText
@@ -117,6 +119,7 @@ SharedUi.DashPanel {
                 spacing: 6
 
                 Text {
+                    font.family: "OpenMono Kinky"
                     anchors.baseline: cpuValue.baseline
                     text: "CPU"
                     color: card.muted
@@ -125,6 +128,7 @@ SharedUi.DashPanel {
 
                 Text {
                     id: cpuValue
+                    font.family: "OpenMono Kinky"
 
                     text: card.cpuUsage + "%"
                     color: card.cpuUsage >= card.warnAt ? card.warning : card.foreground
@@ -135,6 +139,7 @@ SharedUi.DashPanel {
             }
 
             Text {
+                font.family: "OpenMono Kinky"
                 anchors.right: parent.right
                 anchors.rightMargin: 10
                 y: 10

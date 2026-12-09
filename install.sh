@@ -28,7 +28,6 @@ arch_repo_packages=(
   bash
   bluez
   bluez-utils
-  blueman
   btop
   brightnessctl
   cava
@@ -73,7 +72,6 @@ arch_repo_packages=(
   sed
   slurp
   sudo
-  ttf-nerd-fonts-symbols-mono
   udisks2
   util-linux
   upower
@@ -99,7 +97,6 @@ fedora_packages=(
   bash
   bluez
   bluez-tools
-  blueman
   btop
   brightnessctl
   cargo
@@ -1054,20 +1051,35 @@ install_fedora_copr_plugin() {
   }
 }
 
-install_nerd_symbols() {
-  local font_archive font_dir
-  if fc-match 'Symbols Nerd Font Mono' 2>/dev/null | grep -Fqi 'Symbols Nerd Font'; then
+# Az OpenMono Kinky (szoveg) es az OpenMono Nerd (ikonok) a shell betui. Egyik
+# disztribucio sem csomagolja, ezert a rogzitett kiadast a felhasznalo
+# fontjai koze tesszuk; a keskeny szelessegek nem kellenek a shellnek.
+openmono_version=1.001
+
+has_font_family() {
+  [[ $(fc-match -f '%{family[0]}' "$1" 2>/dev/null) == "$1" ]]
+}
+
+install_openmono() {
+  local work font_dir base_url
+  if has_font_family 'OpenMono Kinky' && has_font_family 'OpenMono Nerd'; then
     return 0
   fi
 
-  printf 'Installing Symbols Nerd Font into your user fonts...\n'
-  font_archive=$(mktemp --suffix=.tar.xz)
-  font_dir="$HOME/.local/share/fonts/NerdFontsSymbolsOnly"
+  printf 'Installing the OpenMono fonts into your user fonts...\n'
+  work=$(mktemp -d)
+  font_dir="$HOME/.local/share/fonts/OpenMono"
+  base_url="https://github.com/anomalyco/openmono/releases/download/v$openmono_version"
+  curl -fL "$base_url/OpenMonoKinky-$openmono_version.zip" -o "$work/openmono.zip"
+  curl -fL "$base_url/OpenMonoNerd-$openmono_version.zip" -o "$work/openmono-nerd.zip"
+  python3 -I -m zipfile -e "$work/openmono.zip" "$work/openmono"
+  python3 -I -m zipfile -e "$work/openmono-nerd.zip" "$work/openmono-nerd"
   mkdir -p "$font_dir"
-  curl -fL https://github.com/ryanoasis/nerd-fonts/releases/latest/download/NerdFontsSymbolsOnly.tar.xz \
-    -o "$font_archive"
-  tar -xJf "$font_archive" -C "$font_dir"
-  rm -f "$font_archive"
+  find "$work/openmono" -path '*/ttf/OpenMonoKinky-*.ttf' ! -name '*Condensed*' \
+    -exec install -m 644 -t "$font_dir" {} +
+  find "$work/openmono-nerd" -path '*/ttf/OpenMonoNerd-*.ttf' \
+    -exec install -m 644 -t "$font_dir" {} +
+  rm -rf "$work"
   fc-cache -f "$font_dir" >/dev/null
 }
 
@@ -1140,7 +1152,6 @@ install_fedora_packages() {
     printf 'Every required Fedora package is already installed.\n'
   fi
   install_fedora_power_profiles
-  install_nerd_symbols
   install_fedora_source_tools
 
   missing_commands=()
@@ -1161,6 +1172,7 @@ step_packages() {
     arch) install_arch_packages ;;
     fedora) install_fedora_packages ;;
   esac
+  install_openmono
 }
 
 # -- lepesek: rendszer es backend -----------------------------------------------

@@ -32,12 +32,11 @@ Item {
         color: row.active ? Qt.rgba(row.accent.r, row.accent.g, row.accent.b, 0.16) : row.surface
         Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
-        Text {
+        IconGlyph {
             anchors.centerIn: parent
             text: row.glyph
             color: row.active ? row.accent : row.muted
-            font.family: "Symbols Nerd Font Mono"
-            font.pixelSize: 16
+            iconSize: 16
         }
     }
 
@@ -50,6 +49,7 @@ Item {
         spacing: 2
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             text: row.title
             textFormat: Text.PlainText
@@ -60,6 +60,7 @@ Item {
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             visible: text !== ""
             text: row.subtitle

@@ -13,6 +13,10 @@ PanelWindow {
     required property string shellDir
     property bool opened: false
     property int barHeight: 26
+    // Teljes kepernyos ablak (jatek, film) takarja a savot: a lap ilyenkor nem
+    // a semmibol "no ki", hanem kulonallo, minden sarkan kerekitett kartya.
+    property bool barHidden: false
+    readonly property int sheetTop: barHidden ? Math.max(48, Math.round(height * 0.16)) : barHeight
     property string query: ""
     property int selectedIndex: 0
     property string calcResult: ""
@@ -350,13 +354,13 @@ PanelWindow {
             return "";
 
         if (item.type === "calc")
-            return "󰃬";
+            return "󰪚";
 
         if (item.type === "hint")
             return "󰋼";
 
         if (item.type === "project")
-            return "󰉋";
+            return "󰝰";
 
         if (item.type === "action")
             return item.action ? item.action.icon : "";
@@ -666,13 +670,13 @@ PanelWindow {
 
         // Kozepen, a sav aljahoz tapadva: a kereso is a savbol nyilik le.
         anchors.horizontalCenter: parent.horizontalCenter
-        y: launcherWindow.barHeight
+        y: launcherWindow.sheetTop
         enabled: opened
         width: Math.min(720, launcherWindow.width - 32)
         // Csak a keresosor: 16 felso margo + 40 sor + 12 also margo = 68.
         // Listaval meg: 12 terkoz + 1 vonal + 12 terkoz a lista folott,
         // alatta 12 terkoz + 16 labsor = 121 + lista.
-        height: listVisible ? Math.min(520, launcherWindow.height - launcherWindow.barHeight - 12, 121 + Math.max(44, resultsHeight)) : 68
+        height: listVisible ? Math.min(520, launcherWindow.height - launcherWindow.sheetTop - 12, 121 + Math.max(44, resultsHeight)) : 68
         clip: true
 
         SharedUi.PopupFrame {
@@ -681,6 +685,7 @@ PanelWindow {
             anchors.fill: parent
             theme: launcherWindow.theme
             shown: launcherWindow.opened
+            attached: !launcherWindow.barHidden
 
             MouseArea {
                 anchors.fill: parent
@@ -773,6 +778,7 @@ PanelWindow {
                     height: Math.max(0, parent.height - y - footer.height - parent.spacing)
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         visible: visibleItems.length === 0
                         anchors.centerIn: parent
                         text: projectMode ? "No projects found in ~/Projects" : "No results"
@@ -804,7 +810,7 @@ PanelWindow {
                             title: itemTitle(modelData)
                             subtitle: itemSubtitle(modelData)
                             glyph: modelData.type === "app" ? iconResolver.fallbackIcon(modelData.app) : itemIcon(modelData)
-                            iconSource: modelData.type === "app" ? iconResolver.resolve(modelData.app) : ""
+                            iconSource: modelData.type === "app" && iconResolver.revision >= 0 ? iconResolver.resolve(modelData.app) : ""
                             onHoverRequested: (rowIndex) => {
                                 selectedIndex = rowIndex;
                             }
@@ -848,6 +854,7 @@ PanelWindow {
                     height: 16
 
                     Text {
+                        font.family: "OpenMono Kinky"
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: modeTitle + "  ·  " + visibleItems.length
@@ -860,7 +867,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "↑↓ select   ↵ open   tab mode   esc close"
                         color: mutedFg
-                        font.family: "monospace"
+                        font.family: "OpenMono Kinky"
                         font.pixelSize: 9
                     }
 

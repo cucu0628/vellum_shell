@@ -214,6 +214,9 @@ struct Preview {
 #[derive(Default)]
 struct HyprState {
     preview: Option<Preview>,
+    /// Jatek mod alatt a kikapcsolt opciok eredeti elo ertekei. `None`, ha a
+    /// jatek mod nem aktiv.
+    game_mode: Option<Map<String, Value>>,
 }
 
 pub struct Hypr {
@@ -387,6 +390,12 @@ impl Module for Hypr {
                 .param("token", "string", true, "A previewMonitors adta token."),
                 MethodDescription::new("reset", "Perzisztalt beallitasok eldobasa a store-bol.")
                     .param("scope", "string", true, "options, monitors vagy all."),
+                MethodDescription::new(
+                    "gameMode",
+                    "Jatek mod: animaciok, blur es arnyek ki, csak eloben. \
+                     Kikapcsolaskor az elotte ervenyes ertekek terulnek vissza.",
+                )
+                .param("enabled", "boolean", true, "Be- vagy kikapcsolas."),
             ],
         }
     }
@@ -494,9 +503,113 @@ impl Module for Hypr {
                 Ok(serde_json::to_value(store)?)
             }
 
+            "gameMode" => {
+                let enabled = params
+                    .get("enabled")
+                    .and_then(Value::as_bool)
+                    .ok_or_else(|| ModuleError::invalid_params("hianyzik az 'enabled'"))?;
+
+                let mut state = self.state.lock().await;
+                let saved = state.game_mode.take();
+                let next =
+                    tokio::task::spawn_blocking(move || set_game_mode(enabled, saved)).await??;
+                let active = next.is_some();
+                state.game_mode = next;
+                Ok(json!({ "active": active }))
+            }
+
             other => Err(ModuleError::UnknownMethod(other.to_string()).into()),
         }
     }
+}
+
+// -- jatek mod ---------------------------------------------------------------
+
+/// Amit a jatek mod kikapcsol. Mindegyik a kompozitor GPU-munkajat csokkenti
+/// egy teljes kepernyos jatek mellett; a felhasznalo sajat konfigja es a
+/// settings app store-ja erintetlen marad.
+const GAME_MODE_KEYS: &[&str] =
+    &["animations:enabled", "decoration:blur:enabled", "decoration:shadow:enabled"];
+
+/// Az eredeti ertekek egy daemon-ujrainditast is tulelnek: e nelkul egy jatek
+/// kozben ujrainditott backend a mar kikapcsolt ertekeket mentene el
+/// "eredetinek", es kilepeskor az animaciok kikapcsolva maradnanak. A
+/// Hyprland-peldany alairasa vedi egy korabbi munkamenet maradekatol.
+fn game_mode_path() -> Option<std::path::PathBuf> {
+    let runtime = std::env::var_os("XDG_RUNTIME_DIR")?;
+    Some(std::path::PathBuf::from(runtime).join("vellum-game-mode.json"))
+}
+
+fn instance_signature() -> String {
+    std::env::var("HYPRLAND_INSTANCE_SIGNATURE").unwrap_or_default()
+}
+
+fn load_game_mode_backup() -> Option<Map<String, Value>> {
+    let text = std::fs::read_to_string(game_mode_path()?).ok()?;
+    let Value::Object(mut stored) = serde_json::from_str::<Value>(&text).ok()? else {
+        return None;
+    };
+    if stored.get("instance").and_then(Value::as_str) != Some(instance_signature().as_str()) {
+        return None;
+    }
+    match stored.remove("options")? {
+        Value::Object(options) => Some(options),
+        _ => None,
+    }
+}
+
+fn save_game_mode_backup(options: &Map<String, Value>) {
+    let Some(path) = game_mode_path() else { return };
+    let body = json!({ "instance": instance_signature(), "options": options });
+    if let Err(err) = std::fs::write(&path, body.to_string()) {
+        tracing::warn!(%err, "a jatek mod mentese nem irhato");
+    }
+}
+
+fn clear_game_mode_backup() {
+    if let Some(path) = game_mode_path() {
+        let _ = std::fs::remove_file(path);
+    }
+}
+
+/// A jatek mod allapotatmenete. A visszaadott ertek az uj mentes: `Some`, ha
+/// a jatek mod aktiv maradt.
+fn set_game_mode(
+    enabled: bool,
+    saved: Option<Map<String, Value>>,
+) -> Result<Option<Map<String, Value>>> {
+    let saved = saved.or_else(load_game_mode_backup);
+
+    if !enabled {
+        if let Some(original) = &saved {
+            let restore: BTreeMap<String, Value> =
+                original.iter().map(|(key, value)| (key.clone(), value.clone())).collect();
+            let code = render_options_lua(&restore);
+            if !code.is_empty() {
+                hyprctl(&["eval", &code])?;
+            }
+        }
+        clear_game_mode_backup();
+        return Ok(None);
+    }
+
+    // Ismetelt bekapcsolas (pl. egy `hyprctl reload` utan) nem olvassa ujra az
+    // erteket: az mar a jatek mod sajatja lenne.
+    let original = match saved {
+        Some(original) => original,
+        None => {
+            let live = read_option_values(GAME_MODE_KEYS);
+            save_game_mode_backup(&live);
+            live
+        }
+    };
+
+    hyprctl(&["eval", &render_options_lua(&game_mode_overrides())])?;
+    Ok(Some(original))
+}
+
+fn game_mode_overrides() -> BTreeMap<String, Value> {
+    GAME_MODE_KEYS.iter().map(|key| ((*key).to_string(), Value::Bool(false))).collect()
 }
 
 // -- muveletek ---------------------------------------------------------------
@@ -1283,6 +1396,15 @@ mod tests {
 
     fn options(pairs: &[(&str, Value)]) -> BTreeMap<String, Value> {
         pairs.iter().map(|(key, value)| ((*key).to_string(), value.clone())).collect()
+    }
+
+    #[test]
+    fn game_mode_turns_every_effect_off_in_one_config_call() {
+        let code = render_options_lua(&game_mode_overrides());
+        assert_eq!(code.matches("hl.config").count(), 1);
+        assert!(code.contains("animations = {\n        enabled = false,"));
+        assert!(code.contains("blur = {\n            enabled = false,"));
+        assert!(code.contains("shadow = {\n            enabled = false,"));
     }
 
     #[test]

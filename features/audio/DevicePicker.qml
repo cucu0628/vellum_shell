@@ -64,13 +64,12 @@ Item {
                     picker.chosen()
                 }
 
-                Text {
+                SharedUi.IconGlyph {
                     anchors.verticalCenter: parent.verticalCenter
                     visible: deviceOption.current
                     text: "󰄬"
                     color: picker.controller ? picker.controller.panelAccent : "#b7372f"
-                    font.family: "Symbols Nerd Font Mono"
-                    font.pixelSize: 14
+                    iconSize: 14
                 }
             }
         }

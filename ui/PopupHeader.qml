@@ -28,13 +28,14 @@ Item {
             text: header.title
             textFormat: Text.PlainText
             color: header.foreground
-            font.family: "serif"
+            font.family: "OpenMono Kinky"
             font.pixelSize: 18
             font.weight: Font.Medium
             elide: Text.ElideRight
         }
 
         Text {
+            font.family: "OpenMono Kinky"
             width: parent.width
             visible: header.subtitle !== ""
             text: header.subtitle

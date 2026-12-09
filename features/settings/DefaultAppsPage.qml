@@ -25,9 +25,8 @@ Flickable {
         SettingsSection {
             theme: page.theme
             title: "File and link types"
-            description: page.controller.loading
-                ? "Reading MIME associations…"
-                : (page.controller.message !== "" ? page.controller.message : "Search inside a list to find an installed application.")
+            description: "Search inside a list to find an installed application."
+            status: page.controller.loading ? "Reading MIME associations…" : page.controller.message
             actions: [
                 SharedUi.ActionButton {
                     theme: page.theme

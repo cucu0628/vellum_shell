@@ -41,13 +41,12 @@ Item {
             width: 22
             height: root.barHeight
 
-            Text {
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: -1
                 text: root.connectionType === "ethernet" ? "󰈀" : (root.connectionType === "wifi" ? "󰤨" : "󰤭")
                 color: root.highlighted ? root.theme.accent : root.theme.foreground
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 14
+                iconSize: 14
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
         }
@@ -59,18 +58,18 @@ Item {
             height: root.barHeight
             visible: root.vpnActive
 
-            Text {
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: -2
                 text: "󰦝"
                 color: root.theme.accent
-                font.family: "Symbols Nerd Font Mono"
-                font.pixelSize: 13
+                iconSize: 13
             }
         }
 
         Text {
             id: label
+            font.family: "OpenMono Kinky"
             text: root.vpnName
             color: root.theme.accent
             font.pixelSize: 11
