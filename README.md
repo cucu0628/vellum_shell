@@ -622,11 +622,12 @@ wallpapers by name. Clicking a blade brings it upright; clicking the upright
 blade, the pivot, or pressing `Enter` applies it. `Esc` or a click on empty
 space closes.
 
-The wallpaper picker starts with three live wallpapers (experimental) that the
+The wallpaper picker starts with four live wallpapers (experimental) that the
 shell draws itself in the current theme's colours instead of showing an image:
-**Silk**, still ribbons that ripple once when picked, and **Horizon** and
-**Ensō**, which react to music through the shared cava spectrum. Picking one
-only stores `wallpaper.live` in `settings.json`; the backend keeps the last
+**Silk**, still ribbons that ripple once when picked, **Horizon** and **Ensō**,
+which react to music through the shared cava spectrum, and **Parallax**,
+a mountain landscape whose layers shift as the pointer moves over the desktop.
+Picking one only stores `wallpaper.live` in `settings.json`; the backend keeps the last
 image, so the dynamic theme and the lock screen still use that. Picking an image
 turns the live wallpaper off again. With no wallpaper image at all, Silk is the
 built-in default background. The audio analysis runs only while a
