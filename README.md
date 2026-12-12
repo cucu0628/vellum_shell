@@ -913,6 +913,12 @@ vellum call clipboard copy '{"id":12}'   # put a history entry back on the clipb
 `describe` is the contract: clients discover what exists instead of hardcoding
 it, which is what the Settings app is built on.
 
+While the media panel is open, the shell calls the backend method
+`audio.position` with `{"player":"org.mpris.MediaPlayer2.example"}`. It returns
+`{"seconds":12.5}` over the existing IPC connection. The daemon shares its
+session bus connection across reads. With an older or unavailable daemon the
+panel falls back to `gdbus`.
+
 Topics are lazy. A module's loop only runs while something is subscribed, so an
 idle daemon costs no CPU and about 7 MB of memory. The one exception is
 `clipboard`: history has to be recorded even while the shell is not looking, so

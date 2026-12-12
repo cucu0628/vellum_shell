@@ -65,7 +65,7 @@ Row {
             // A fokuszalt monitoron eros, a masikon halvany.
             opacity: focusedIndex < 0 ? 0 : (root.monitorFocused ? 0.18 : 0.07)
 
-            Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutQuint } }
+            Behavior on x { SharedUi.SlideMotion {} }
             Behavior on opacity { NumberAnimation { duration: 140 } }
         }
 

@@ -158,7 +158,7 @@ ShellRoot {
 
     LiveWallpaperFeature.LiveAudio {
         id: liveAudio
-        spectrum: cavaController.spectrum
+        spectrum: running ? cavaController.spectrum : []
         // Jatek kozben a hatter ugyis takarasban van: a kepkockankenti
         // elemzes all, a jelenet a nyugalmi helyzeteben marad.
         running: (liveScenes.reactsToMusic(wallpaperStore.shownScene) && !gameMode.active) || themeSwitcher.opened
@@ -582,11 +582,12 @@ ShellRoot {
 
     App.LazyPopup {
         id: audioPopup
+        unloadDelay: 2000
         popupComponent: Component {
             AudioFeature.AudioPopup {
                 theme: shellRoot.shellTheme
                 barHeight: shellRoot.barHeight
-                cavaSpectrum: cavaController.spectrum
+                cavaSpectrum: visible ? cavaController.spectrum : []
                 screen: audioPopup.screen
                 onAdvancedRequested: popupCoordinator.openSettingsPage("sound")
             }
@@ -866,7 +867,7 @@ ShellRoot {
                 selectedPlayerDbusName: mediaPopup.selectedPlayerDbusName
                 barHeight: shellRoot.barHeight
                 activePlayer: shellRoot.activePlayer
-                cavaValues: cavaController.spectrum
+                cavaValues: visible ? cavaController.spectrum : []
                 calendarNow: shellRoot.calendarNow
                 monthNames: shellRoot.monthNames
                 dayNames: shellRoot.dayNames

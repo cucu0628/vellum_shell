@@ -13,6 +13,7 @@ Item {
     // A lekerekitett vezerlok fokuszgyuruje is kerek legyen.
     property real focusRadius: 0
     readonly property alias containsMouse: pointer.containsMouse
+    readonly property alias pressed: pointer.pressed
 
     signal clicked(var event)
     signal wheel(var event)

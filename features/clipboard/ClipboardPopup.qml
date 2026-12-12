@@ -102,7 +102,7 @@ PanelWindow {
         if (opened) {
             resetClipboard();
             refreshClipboard();
-            focusTimer.start();
+            Qt.callLater(() => { if (opened) searchInput.forceInputFocus(); });
         }
     }
     onQueryChanged: {
@@ -128,13 +128,6 @@ PanelWindow {
         right: true
     }
 
-    Timer {
-        id: focusTimer
-
-        interval: 80
-        onTriggered: searchInput.forceInputFocus()
-    }
-
     MouseArea {
         anchors.fill: parent
         enabled: opened
@@ -155,7 +148,10 @@ PanelWindow {
         // koztuk 2; uresen a lista helyen egy 44 px-es uzenet all.
         height: Math.min(520, clipboardWindow.height - clipboardWindow.sheetTop - 12,
             visibleItems.length > 0 ? 93 + 28 + visibleItems.length * 50 - 2 : 93 + 44)
-        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
+        Behavior on height {
+            enabled: sheet.shown && sheet.reveal > 0
+            SharedUi.SlideMotion {}
+        }
         clip: true
 
         SharedUi.PopupFrame {

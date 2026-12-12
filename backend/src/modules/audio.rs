@@ -73,6 +73,8 @@ impl Module for Audio {
             summary: "Hangkartya-profilok (pw-dump, wpctl) es stream-atiranyitas (pactl).",
             streams: false,
             methods: vec![
+                MethodDescription::new("position", "Az MPRIS lejatszo pozicioja masodpercben.")
+                    .param("player", "string", true, "A lejatszo MPRIS buszneve."),
                 MethodDescription::new("devices", "A hangkartyak es a valaszthato profiljaik."),
                 MethodDescription::new("setProfile", "Egy hangkartya profiljanak valtasa.")
                     .param("device", "number", true, "A kartya PipeWire azonositoja.")
@@ -92,6 +94,32 @@ impl Module for Audio {
         _sink: &StateSink,
     ) -> Result<Value> {
         match method {
+            "position" => {
+                let player = params
+                    .get("player")
+                    .and_then(Value::as_str)
+                    .filter(|name| name.starts_with("org.mpris.MediaPlayer2."))
+                    .ok_or_else(|| ModuleError::invalid_params("ervenytelen MPRIS busznev"))?;
+                // Kozvetlen Get a kozos kapcsolaton: a Position nem kuld
+                // PropertiesChanged jelet, ezert nem jo a proxy gyorsitotara.
+                let position = tokio::time::timeout(std::time::Duration::from_secs(1), async {
+                    let bus = crate::dbus::session().await?;
+                    let reply = bus
+                        .call_method(
+                            Some(player),
+                            "/org/mpris/MediaPlayer2",
+                            Some("org.freedesktop.DBus.Properties"),
+                            "Get",
+                            &("org.mpris.MediaPlayer2.Player", "Position"),
+                        )
+                        .await?;
+                    let value: zbus::zvariant::OwnedValue = reply.body().deserialize()?;
+                    Ok::<_, anyhow::Error>(i64::try_from(value)?)
+                })
+                .await
+                .map_err(|_| ModuleError::failed("MPRIS timeout"))??;
+                Ok(json!({ "seconds": position as f64 / 1_000_000.0 }))
+            }
             "devices" => {
                 tokio::task::spawn_blocking(|| {
                     let output = proc::run("pw-dump", &[], proc::SHORT)?;

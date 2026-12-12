@@ -5,6 +5,7 @@ import "../../ui" as SharedUi
 TestCase {
     name: "Pressable"
     when: windowShown
+    visible: true
     width: 200
     height: 100
 
@@ -21,6 +22,14 @@ TestCase {
         button.activations = 0;
         button.forceActiveFocus();
         verify(button.activeFocus);
+    }
+
+    function test_pointer_press_state() {
+        mousePress(button, 50, 20);
+        verify(button.pressed);
+        mouseRelease(button, 50, 20);
+        verify(!button.pressed);
+        compare(button.activations, 1);
     }
 
     function test_space_activates() {

@@ -277,15 +277,13 @@ FloatingWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(parent.width - 64, contentPane.maxContentWidth)
 
-                NumberAnimation {
+                SharedUi.SlideMotion {
                     id: pageReveal
 
                     target: content
                     property: "reveal"
                     from: 0
                     to: 1
-                    duration: 260
-                    easing.type: Easing.OutCubic
                 }
 
                 Connections {
@@ -386,7 +384,7 @@ FloatingWindow {
                     enabled: !hyprPage || settingsController.backendAvailable
                     opacity: content.reveal
                     transform: Translate {
-                        y: Math.round((1 - content.reveal) * 10)
+                        y: (1 - content.reveal) * 8
                     }
                     sourceComponent: {
                         switch (settingsController.activePage) {

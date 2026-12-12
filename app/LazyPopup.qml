@@ -7,6 +7,7 @@ Item {
     property bool opened: false
     property bool loaded: false
     property bool unloadOnClose: true
+    property int unloadDelay: 300
     property var screen: null
     property string mode: ""
     readonly property var popup: popupLoader.item
@@ -40,7 +41,7 @@ Item {
 
     Timer {
         id: unloadTimer
-        interval: 300
+        interval: lazyPopup.unloadDelay
         onTriggered: {
             if (lazyPopup.opened) return
             if (lazyPopup.busy) {

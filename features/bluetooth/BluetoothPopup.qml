@@ -172,7 +172,10 @@ PanelWindow {
         height: Math.min(parent.height - bluetoothWindow.barHeight - 12, 36 + bluetoothWindow.contentHeight)
         clip: true
 
-        Behavior on height { NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
+        Behavior on height {
+            enabled: sheet.shown && sheet.reveal > 0
+            SharedUi.SlideMotion {}
+        }
 
         SharedUi.PopupFrame {
             id: sheet

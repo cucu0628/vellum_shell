@@ -9,12 +9,15 @@ import Quickshell.Io
 Item {
     id: controller
 
+    property var backend: null
+    property bool pending: false
+    property bool legacyBackend: false
     property bool active: false
     property string dbusName: ""
     property string trackKey: ""
     property bool playing: false
 
-    readonly property bool valid: baseStamp > 0
+    readonly property bool valid: baseStamp > 0 && failures < 3
     property real position: 0
 
     property real baseSeconds: 0
@@ -29,9 +32,17 @@ Item {
     height: 0
     visible: false
 
+    onProbeAllowedChanged: if (probeAllowed) Qt.callLater(controller.requestProbe)
     onDbusNameChanged: reset()
     onTrackKeyChanged: beginTrackChange()
-    onActiveChanged: if (active) requestProbe()
+    onPlayingChanged: {
+        // Folytataskor a szunet hossza ne adodjon hozza a poziciohoz.
+        if (valid) {
+            baseSeconds = position
+            baseStamp = Date.now()
+        }
+        Qt.callLater(controller.requestProbe)
+    }
 
     function reset() {
         baseSeconds = 0
@@ -39,14 +50,14 @@ Item {
         failures = 0
         position = 0
         generation++
-        requestProbe()
+        Qt.callLater(controller.requestProbe)
     }
 
     function beginTrackChange() {
         failures = 0
         generation++
         adopt(0)
-        requestProbe()
+        Qt.callLater(controller.requestProbe)
     }
 
     // Adopt a position we caused ourselves, so our own seeks show up instantly
@@ -58,15 +69,37 @@ Item {
         failures = 0
     }
 
+    // A nev, a szam es a lejatszasi allapot egyszerre is valtozhat.
+    // A callLater osszevonja oket es megvarja a backend koteset is.
     function requestProbe() {
-        if (!probeAllowed || probe.running) return
+        if (!probeAllowed || pending || probe.running) return
         probeGeneration = generation
-        probe.running = true
+        if (!backend || !backend.connected || legacyBackend) {
+            probe.running = true
+            return
+        }
+        pending = true
+        backend.call("audio", "position", { player: dbusName }, (data, error) => {
+            if (!controller) return
+            controller.pending = false
+            if (!controller.active) return
+            if (controller.probeGeneration !== controller.generation) {
+                Qt.callLater(controller.requestProbe)
+                return
+            }
+            if (!error && data && typeof data.seconds === "number") {
+                controller.adopt(data.seconds)
+                return
+            }
+            // Regebbi daemonnal a panel elettartama alatt eleg egyszer probalni.
+            if (error && error.code === "unknown_method") controller.legacyBackend = true
+            probe.running = true
+        }, 1500)
     }
 
     function applyProbe(text) {
         if (probeGeneration !== generation) {
-            retryProbe.restart()
+            Qt.callLater(controller.requestProbe)
             return
         }
         var match = /int64\s+(-?\d+)/.exec(text || "")
@@ -78,12 +111,6 @@ Item {
         controller.adopt(parseInt(match[1], 10) / 1000000)
     }
 
-    Timer {
-        id: retryProbe
-        interval: 0
-        onTriggered: controller.requestProbe()
-    }
-
     Process {
         id: probe
         command: ["gdbus", "call", "--session", "--dest", controller.dbusName,
@@ -92,7 +119,7 @@ Item {
             "org.mpris.MediaPlayer2.Player", "Position"]
         onExited: {
             if (probeGeneration !== controller.generation)
-                retryProbe.restart()
+                Qt.callLater(controller.requestProbe)
         }
         stdout: StdioCollector { onStreamFinished: controller.applyProbe(this.text || "") }
     }
@@ -101,8 +128,7 @@ Item {
         interval: 2000
         running: controller.probeAllowed
         repeat: true
-        triggeredOnStart: true
-        onTriggered: controller.requestProbe()
+        onTriggered: Qt.callLater(controller.requestProbe)
     }
 
     Timer {

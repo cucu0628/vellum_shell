@@ -6,7 +6,7 @@ import QtQuick
 // fioknak latszik, nem alatta lebego kartyanak.
 //
 // Nyitaskor a lap teljes meretben csuszik le a sav mogul (a szulo vagja le a
-// sav feletti reszt), a tartalom pedig kicsit kesobb usztatva jelenik meg.
+// sav feletti reszt), a tartalom a lappal egyutt mozog.
 // A magassagot nem animaljuk: igy a tartalom nem tordelodik ujra minden
 // kepkockaban, es az also kerete sem "huzodik" a lappal.
 //
@@ -50,22 +50,28 @@ Item {
 
     function syncReveal() {
         revealAnimation.stop()
-        if (!animated) {
-            reveal = shown ? 1 : 0
+        var target = shown ? 1 : 0
+        var distance = Math.abs(target - reveal)
+        if (!animated || distance < 0.001) {
+            reveal = target
             return
         }
-        revealAnimation.to = shown ? 1 : 0
-        revealAnimation.duration = shown ? 340 : 200
-        revealAnimation.easing.type = shown ? Easing.OutQuint : Easing.InCubic
+        // Iranyvaltaskor csak a hatralevo utra adjunk idot.
+        // A shown valtozaskezeloje a tole fuggo kotesek elott is lefuthat.
+        // A gorbet meg a start elott, az aktualis iranybol valasszuk ki.
+        revealAnimation.exiting = !shown
+        revealAnimation.to = target
+        revealAnimation.duration = Math.round((shown ? 240 : 140) * Math.sqrt(distance))
         revealAnimation.start()
     }
 
     onShownChanged: syncReveal()
+    onAnimatedChanged: if (!animated && revealAnimation.running) syncReveal()
     // Lusta betoltesnel a popup mar nyitva jon letre: kulon el kell inditani
     // a nyitast, kulonben az elso megjelenes animacio nelkul ugrana be.
     Component.onCompleted: syncReveal()
 
-    NumberAnimation {
+    SlideMotion {
         id: revealAnimation
 
         target: frame
@@ -133,13 +139,9 @@ Item {
             id: contentLayer
 
             anchors.fill: parent
+            // A lap maga fedi fel a tartalmat. Nincs kulon eltolasa,
+            // a lebego panelen pedig mar a szulo kezeli az attunest.
             clip: true
-            // A tartalom a lap utan erkezik: a mozgas elso harmadaban meg atlatszo,
-            // es nehany pixellel feljebbrol ul a helyere.
-            opacity: Math.max(0, Math.min(1, (frame.reveal - 0.3) / 0.7))
-            transform: Translate {
-                y: (1 - frame.reveal) * (frame.fromBottom ? 8 : -8)
-            }
         }
     }
 

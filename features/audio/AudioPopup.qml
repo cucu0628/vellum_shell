@@ -426,11 +426,8 @@ PanelWindow {
         }
 
         Behavior on height {
-            NumberAnimation {
-                duration: 210
-                easing.type: Easing.OutCubic
-            }
-
+            enabled: sheet.shown && sheet.reveal > 0
+            SharedUi.SlideMotion {}
         }
 
     }

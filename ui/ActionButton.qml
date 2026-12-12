@@ -91,14 +91,7 @@ Rectangle {
 
     }
 
-    Behavior on scale {
-        SpringAnimation {
-            spring: 9
-            damping: 0.55
-            epsilon: 0.0005
-        }
-
-    }
+    Behavior on scale { PressMotion { pressed: buttonMouse.pressed } }
 
     Behavior on opacity {
         NumberAnimation {

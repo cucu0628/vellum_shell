@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import Quickshell.Services.Mpris
 import "../../ui" as SharedUi
 
@@ -108,15 +109,11 @@ Item {
             font.letterSpacing: 1
             Behavior on color { ColorAnimation { duration: 120 } }
 
-            Timer {
-                interval: 1000
-                running: true
-                repeat: true
-                onTriggered: {
-                    var d = new Date()
-                    clockDisplay.text = Qt.formatDate(d, "dddd") + " " + Qt.formatTime(d, "HH:mm")
-                }
-                Component.onCompleted: triggered()
+            text: Qt.formatDate(clock.date, "dddd") + " " + Qt.formatTime(clock.date, "HH:mm")
+
+            SystemClock {
+                id: clock
+                precision: SystemClock.Minutes
             }
         }
     }
