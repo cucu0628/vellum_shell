@@ -109,6 +109,8 @@ Item {
         ListView {
             id: bindingList
 
+            SharedUi.WheelScroll { flickable: bindingList }
+
             anchors.fill: parent
             anchors.leftMargin: 16
             anchors.rightMargin: 16

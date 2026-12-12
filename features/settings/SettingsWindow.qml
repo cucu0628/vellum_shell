@@ -22,6 +22,9 @@ FloatingWindow {
     property var networkStatus: null
     property var bluetoothStatus: null
     property string networkFocus: ""
+    // core/PluginRegistry.qml, es a Plugins oldalon lenyitando plugin.
+    property var plugins: null
+    property string pluginFocus: ""
     required property string shellDir
     property alias activePage: settingsController.activePage
 
@@ -96,6 +99,13 @@ FloatingWindow {
         "description": "Every shortcut Hyprland currently has bound.",
         "keywords": "shortcuts hotkeys keys binds"
     }, {
+        "id": "plugins",
+        "label": "Plugins",
+        "icon": "󰐱",
+        "group": "Shell",
+        "description": "Turn installed plugins on or off and adjust their settings.",
+        "keywords": "plugin plugins extensions addons add-ons widgets modules manifest third party"
+    }, {
         "id": "defaults",
         "label": "Default apps",
         "icon": "󰏖",
@@ -126,6 +136,7 @@ FloatingWindow {
     }
     signal closeRequested()
     signal networkFocusConsumed()
+    signal pluginFocusConsumed()
 
     // A `settingsController` sajat `opened` bindingjere ujratolt, a tobbi
     // controller viszont nem figyeli az ablakot -- azokat itt inditjuk. Igy a
@@ -401,6 +412,8 @@ FloatingWindow {
                             return autostartPage;
                         case "keybindings":
                             return keybindingsPage;
+                        case "plugins":
+                            return pluginsPage;
                         default:
                             return displayPage;
                         }
@@ -522,6 +535,18 @@ FloatingWindow {
         AutostartPage {
             controller: autostartState
             theme: window.theme
+        }
+
+    }
+
+    Component {
+        id: pluginsPage
+
+        PluginsPage {
+            registry: window.plugins
+            focusPlugin: window.pluginFocus
+            theme: window.theme
+            onFocusConsumed: window.pluginFocusConsumed()
         }
 
     }

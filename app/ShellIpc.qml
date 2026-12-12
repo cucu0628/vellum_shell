@@ -20,6 +20,8 @@ Item {
     property var brightnessController: null
     // A jatek mod: core/GameModeController.
     property var gameMode: null
+    // A pluginok: core/PluginRegistry.
+    property var plugins: null
     property string pendingAboutAction: ""
 
     width: 0
@@ -263,6 +265,30 @@ Item {
             root.pendingAboutAction = ""
             coordinator.setAboutOpen(false)
         }
+    }
+
+    // A plugin-fejleszteshez es a scriptekhez: a lista soronkent
+    // "id<TAB>on|off|invalid<TAB>version<TAB>hiba".
+    IpcHandler {
+        target: "plugins"
+
+        function list(): string {
+            if (!root.plugins) return ""
+            return root.plugins.plugins.map(entry => [
+                entry.id,
+                entry.valid ? (entry.enabled ? "on" : "off") : "invalid",
+                entry.version,
+                entry.error || entry.runtimeError
+            ].join("\t")).join("\n")
+        }
+        function enable(id: string): bool { return root.plugins ? root.plugins.setEnabled(id, true) : false }
+        function disable(id: string): bool { return root.plugins ? root.plugins.setEnabled(id, false) : false }
+        function toggle(id: string): bool {
+            return root.plugins ? root.plugins.setEnabled(id, !root.plugins.isActive(id)) : false
+        }
+        // A manifestek ujraolvasasa (a QML fajlokat a Quickshell maga figyeli).
+        function rescan(): void { if (root.plugins) root.plugins.rescan() }
+        function settings(id: string): void { if (root.plugins) root.plugins.openSettings(id) }
     }
 
     IpcHandler {

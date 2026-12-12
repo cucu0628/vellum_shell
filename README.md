@@ -66,6 +66,10 @@ terminal helpers.
   center and right zones, or hidden.
 - Searchable Launcher actions for guided package, AUR/COPR, web app, and terminal
   app installation and removal.
+- Plugins: folders in `plugins/` with a `plugin.json` manifest (id, name,
+  version, author, description) and QML entry points for background work, a
+  top-bar module, and their own settings. Settings > Plugins turns each one on
+  or off; new plugins start off. See [`plugins/README.md`](plugins/README.md).
 
 Popups are loaded on demand and coordinated so that overlapping shell surfaces
 do not remain open at the same time.
@@ -296,6 +300,7 @@ quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call TARGET ME
 | `screenshot` | `capture`, `window`, `workspace`, `region` |
 | `screensaver` | `start`, `stop`, `toggle` |
 | `gameMode` | `toggle`, `on`, `off`, `auto` (drop the manual choice), `status` |
+| `plugins` | `list` (one `id<TAB>on/off/invalid<TAB>version<TAB>error` line per plugin), `enable ID`, `disable ID`, `toggle ID`, `rescan`, `settings ID` |
 
 Every overlay opens on the focused monitor and closes the others, because they
 all go through `app/PopupCoordinator.qml`. `about` is the one exception: it is
@@ -862,6 +867,7 @@ vellum_shell/
 ├── core/                  Platform and shared state controllers
 ├── features/              Self-contained shell features and surfaces
 ├── ui/                    Reusable feature-independent QML components
+├── plugins/               Optional plugins (plugin.json + QML), off until enabled
 ├── backend/               Rust backend: theme engine and state daemon
 │   ├── src/modules/       One file per capability (theme, network, vpn, ...)
 │   ├── templates/         Theme output templates, editable without rebuilding
@@ -990,7 +996,7 @@ The same gates run in CI (`.github/workflows/checks.yml`). To run a single piece
 cargo fmt --manifest-path backend/Cargo.toml --check
 cargo clippy --manifest-path backend/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path backend/Cargo.toml
-qmllint shell.qml LockShell.qml GreeterShell.qml SplashShell.qml app/*.qml core/*.qml ui/*.qml features/*/*.qml
+qmllint shell.qml LockShell.qml GreeterShell.qml SplashShell.qml app/*.qml core/*.qml ui/*.qml features/*/*.qml plugins/*/*.qml
 shellcheck setup.sh install.sh scripts/*
 python3 -B -m unittest discover -s tests -p 'test_*.py'
 node tests/notifications.js

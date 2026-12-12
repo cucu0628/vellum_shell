@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import "../../core" as Core
 
 PanelWindow {
     id: root
@@ -14,6 +15,8 @@ PanelWindow {
     required property var visibleWorkspaceIds
     required property var occupiedWorkspaceIds
     required property var layoutController
+    // core/PluginRegistry.qml: a `plugin:<id>` modulok forrasa.
+    property var pluginRegistry: null
     property var activePlayer: null
     property bool hasMediaSource: false
     property var cavaValues: [0, 0, 0, 0, 0, 0]
@@ -81,6 +84,8 @@ PanelWindow {
 
                 Loader {
                     required property string modelData
+                    // A plugin-modul innen olvassa ki, melyik pluginhoz tartozik.
+                    readonly property string moduleId: modelData
 
                     height: leftZone.height
                     sourceComponent: root.componentFor(modelData)
@@ -100,6 +105,8 @@ PanelWindow {
 
                 Loader {
                     required property string modelData
+                    // A plugin-modul innen olvassa ki, melyik pluginhoz tartozik.
+                    readonly property string moduleId: modelData
 
                     height: centerZone.height
                     sourceComponent: root.componentFor(modelData)
@@ -120,6 +127,8 @@ PanelWindow {
 
                 Loader {
                     required property string modelData
+                    // A plugin-modul innen olvassa ki, melyik pluginhoz tartozik.
+                    readonly property string moduleId: modelData
 
                     height: rightZone.height
                     sourceComponent: root.componentFor(modelData)
@@ -142,7 +151,7 @@ PanelWindow {
         case "ai": return aiComponent;
         case "system-monitor": return systemMonitorComponent;
         case "battery": return batteryComponent;
-        default: return null;
+        default: return moduleId.indexOf("plugin:") === 0 ? pluginComponent : null;
         }
     }
 
@@ -278,6 +287,21 @@ PanelWindow {
         BtopStatusItem {
             theme: root.theme
             onClicked: root.launchCommand([root.shellDir + "/scripts/floating-terminal", "btop"])
+        }
+    }
+
+    // Egy bekapcsolt plugin `barWidget` belepesi pontja. A widget `api`-t es
+    // `barScreen`-t kap; ha a plugin kikapcsol, a slot kiurul.
+    Component {
+        id: pluginComponent
+
+        Core.PluginSlot {
+            registry: root.pluginRegistry
+            pluginId: root.pluginRegistry && parent && parent.moduleId !== undefined
+                ? root.pluginRegistry.pluginIdOfModule(parent.moduleId)
+                : ""
+            kind: "barWidget"
+            properties: ({ "barScreen": root.targetScreen })
         }
     }
 

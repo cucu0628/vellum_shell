@@ -13,6 +13,8 @@ import "../../ui" as SharedUi
 Flickable {
     id: page
 
+    SharedUi.WheelScroll { flickable: page }
+
     property var backend: null
     property var theme: null
 

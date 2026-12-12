@@ -153,6 +153,8 @@ Item {
         ListView {
             id: entryList
 
+            SharedUi.WheelScroll { flickable: entryList }
+
             anchors.fill: parent
             anchors.leftMargin: 16
             anchors.rightMargin: 16

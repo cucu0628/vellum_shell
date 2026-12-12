@@ -7,6 +7,8 @@ import "../../ui" as SharedUi
 Flickable {
     id: page
 
+    SharedUi.WheelScroll { flickable: page }
+
     required property var controller
     property var theme: null
 

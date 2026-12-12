@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import "../../ui" as SharedUi
 
 Item {
     id: lane
@@ -77,6 +78,8 @@ Item {
 
         Flickable {
             id: laneScroll
+
+            SharedUi.WheelScroll { flickable: laneScroll }
 
             anchors.fill: parent
             anchors.margins: 2

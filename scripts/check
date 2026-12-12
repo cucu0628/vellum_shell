@@ -146,7 +146,7 @@ if wants qml; then
     # figyelmeztetest (uncreatable-type, unqualified access). Csak a hibakon
     # bukunk el; a figyelmeztetesek szamat kiirjuk, hogy a novekedes latszodjon.
     qml_output=$("$qmllint_bin" shell.qml LockShell.qml GreeterShell.qml SplashShell.qml app/*.qml core/*.qml ui/*.qml \
-      features/*/*.qml 2>&1 || true)
+      features/*/*.qml plugins/*/*.qml 2>&1 || true)
 
     if grep -q '^Error:' <<<"$qml_output"; then
       grep '^Error:' <<<"$qml_output"

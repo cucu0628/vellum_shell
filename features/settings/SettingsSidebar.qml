@@ -137,6 +137,8 @@ Rectangle {
     Flickable {
         id: navigationScroll
 
+        SharedUi.WheelScroll { flickable: navigationScroll }
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: searchField.bottom

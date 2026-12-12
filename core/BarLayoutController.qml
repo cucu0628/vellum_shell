@@ -10,6 +10,9 @@ Item {
 
     // A kozos `settings.json` (core/SettingsStore.qml).
     property var settings: null
+    // A bekapcsolt pluginok sav-moduljai (core/PluginRegistry.qml
+    // `barModules`), `plugin:<id>` azonositoval. A katalogus vegere kerulnek.
+    property var extraModules: []
 
     readonly property var moduleCatalog: [{
         "id": "workspaces",
@@ -72,6 +75,7 @@ Item {
         "icon": "󰁹",
         "defaultZone": "right"
     }]
+    readonly property var catalog: moduleCatalog.concat(extraModules)
     readonly property var zoneNames: ["left", "center", "right", "hidden"]
 
     property var leftModules: ["workspaces", "privacy"]
@@ -92,23 +96,23 @@ Item {
             "right": [],
             "hidden": []
         };
-        for (var i = 0; i < moduleCatalog.length; i++)
-            result[moduleCatalog[i].defaultZone].push(moduleCatalog[i].id);
+        for (var i = 0; i < catalog.length; i++)
+            result[catalog[i].defaultZone].push(catalog[i].id);
         return result;
     }
 
     function knownModule(id) {
-        for (var i = 0; i < moduleCatalog.length; i++) {
-            if (moduleCatalog[i].id === id)
+        for (var i = 0; i < catalog.length; i++) {
+            if (catalog[i].id === id)
                 return true;
         }
         return false;
     }
 
     function moduleInfo(id) {
-        for (var i = 0; i < moduleCatalog.length; i++) {
-            if (moduleCatalog[i].id === id)
-                return moduleCatalog[i];
+        for (var i = 0; i < catalog.length; i++) {
+            if (catalog[i].id === id)
+                return catalog[i];
         }
         return {
             "id": id,
@@ -146,8 +150,8 @@ Item {
         }
 
         // Egy uj Vellum-verzio uj modulja regi config mellett se tunjon el.
-        for (var j = 0; j < moduleCatalog.length; j++) {
-            var module = moduleCatalog[j];
+        for (var j = 0; j < catalog.length; j++) {
+            var module = catalog[j];
             if (!seen[module.id])
                 result[module.defaultZone].push(module.id);
         }
@@ -235,11 +239,27 @@ Item {
         }
         var layout = currentLayout();
         settings.setSection("bar", {
-            "left": layout.left.slice(),
-            "center": layout.center.slice(),
-            "right": layout.right.slice(),
-            "hidden": layout.hidden.slice()
+            "left": withStoredPluginModules("left", layout.left),
+            "center": withStoredPluginModules("center", layout.center),
+            "right": withStoredPluginModules("right", layout.right),
+            "hidden": withStoredPluginModules("hidden", layout.hidden)
         });
+    }
+
+    // Egy eppen kikapcsolt (vagy meg be nem toltott) plugin mentett helye ne
+    // vesszen el, amikor a felhasznalo kozben atrendezi a savot: a regi
+    // indexere kerul vissza.
+    function withStoredPluginModules(zone, modules) {
+        var result = modules.slice();
+        var stored = settings ? settings.section("bar")[zone] : null;
+        if (!Array.isArray(stored))
+            return result;
+        for (var i = 0; i < stored.length; i++) {
+            var id = stored[i];
+            if (typeof id === "string" && id.indexOf("plugin:") === 0 && !knownModule(id) && result.indexOf(id) < 0)
+                result.splice(Math.min(i, result.length), 0, id);
+        }
+        return result;
     }
 
     Timer {
@@ -269,6 +289,9 @@ Item {
         }
     }
 
+    // A pluginok a beallitasok utan, aszinkron toltodnek be: a mentett
+    // helyuket ilyenkor kell visszaallitani.
+    onExtraModulesChanged: syncFromSettings()
     onSettingsChanged: syncFromSettings()
     Component.onCompleted: syncFromSettings()
 }

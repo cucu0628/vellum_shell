@@ -14,6 +14,8 @@ vellum_shell/
 ├── README.md                         # Telepítés, használat és IPC dokumentáció
 ├── AGENTS.md                         # Közreműködői útmutató (a CLAUDE.md ide mutat)
 ├── CLAUDE.md                         # Az AGENTS.md betöltése Claude Code alatt
+├── .agents/skills/vellum-plugin-dev/ # Agent skill: pluginírás (SKILL.md)
+├── .claude/skills/vellum-plugin-dev  # Symlink a fenti skillre Claude Code-nak
 ├── app/                              # Alkalmazásszintű összekötés
 │   ├── LazyPopup.qml                 # Popup héj: az objektumfa csak nyitáskor épül fel
 │   ├── PopupCoordinator.qml          # Popup kizárás, monitor és nyitási szabályok
@@ -118,6 +120,10 @@ vellum_shell/
 │   ├── MprisController.qml           # Aktív médialejátszó kiválasztása
 │   ├── NetworkStatusController.qml   # Aktív kapcsolat a backend `network` topicjából
 │   ├── Paths.qml                     # XDG- és shell-útvonalak egyetlen forrásból
+│   ├── PluginApi.qml                 # A pluginok `api` objektuma (plugin API 1)
+│   ├── PluginManifest.js             # A `plugin.json` ellenőrzése (tiszta JS, tesztelt)
+│   ├── PluginRegistry.qml            # Pluginok felfedezése, ki/be kapcsolás, példányosítás
+│   ├── PluginSlot.qml                # Egy plugin bar- vagy settings-példányának helye
 │   ├── PrivacyController.qml         # Mikrofon- és kamerahasználat figyelése
 │   ├── RemovableDeviceController.qml # Cserélhető kötetek és mount műveletek
 │   ├── SettingsStore.qml             # Felhasználói beállítások egyetlen `settings.json`-ban
@@ -255,6 +261,7 @@ vellum_shell/
 │   │   ├── KeybindingsController.qml # Gyorsbillentyűk beolvasása
 │   │   ├── KeybindingsPage.qml       # Kereshető gyorsbillentyű-jegyzék
 │   │   ├── MonitorCanvas.qml         # Monitor-elrendezés vászon
+│   │   ├── PluginsPage.qml           # Pluginok kapcsolói és saját beállításaik
 │   │   ├── SegmentedTabs.qml         # Nézetváltó (pl. Login apps / User services)
 │   │   ├── SettingsController.qml    # A settings állapota és backend-hívásai
 │   │   ├── SettingsSection.qml       # Szekció: cím, leírás, műveletek, sorok kártyában
@@ -292,6 +299,9 @@ vellum_shell/
 │   └── vellum.lua                    # LazyVim spec: colorscheme és élő újratöltés
 ├── pam/                              # PAM profil a zárolóképernyőhöz
 │   └── vellum-shell
+├── plugins/                          # Opcionális pluginok, bekapcsolásig nem futnak
+│   ├── README.md                     # Rövid útmutató; a teljes leírás a skill
+│   └── uptime/                       # Referencia-plugin: main, barWidget, settings
 ├── scripts/                          # Külső shell műveletek
 │   ├── ai-usage-claude
 │   ├── ai-usage-codex
@@ -365,7 +375,8 @@ vellum_shell/
 │   ├── SettingSlider.qml             # Csúszka vezérlő
 │   ├── SettingToggle.qml             # Kapcsoló vezérlő
 │   ├── StatusCard.qml                # Állapotkártya a lenyíló panelek tetején
-│   └── ShellLogo.qml                 # Shell embléma (kalligrafikus V), témaszínt vesz fel
+│   ├── ShellLogo.qml                 # Shell embléma (kalligrafikus V), témaszínt vesz fel
+│   └── WheelScroll.qml               # Lendület nélküli görgős görgetés: utána az első kattintás is átmegy
 ├── .gitignore
 ├── install.sh                        # Interaktív (gum) telepítő; `curl | bash` bootstrap is
 └── setup.sh                          # Kompatibilitási alias: exec install.sh
@@ -413,6 +424,20 @@ vellum_shell/
 - Nem hivatkozik shell feature ID-kra vagy core singletonokra.
 - Az adatokat property-ken, a műveleteket signalokon keresztül kapja.
 
+### `plugins/`
+
+- Egy mappa egy plugin: `plugin.json` (id, name, version, author, description,
+  `vellumApi`, `entryPoints`) és QML belépési pontok (`main`, `barWidget`,
+  `settings`).
+- A `core/PluginRegistry.qml` esemény-vezérelten fedezi fel őket; a ki/be
+  kapcsolt állapot és a pluginok saját beállításai a `settings.json` `plugins`
+  szekciójában vannak. Új plugin alapból ki van kapcsolva.
+- A plugin csak a `ui/` réteget importálja, a shell állapotát a kapott `api`
+  objektumon (`core/PluginApi.qml`) keresztül éri el. Egy hibás plugin csak
+  önmagát tiltja le.
+- Bekapcsolt plugin QML-fájljának mentése az egész shellt újratölti (a QML motor
+  gyorsítótárazza a lefordított komponenst); a manifest változása élőben hat.
+
 ### `features/`
 
 - Egy mappa egy felhasználói funkció.
@@ -449,6 +474,10 @@ Az alsóbb réteg nem importálhat magasabb réteget. A `core/` nem importál `f
 - A backend socketje (`$XDG_RUNTIME_DIR/vellum-shell.sock`), a protokoll `v: 1`
   verziója, valamint a topicok és metódusok nevei kompatibilisek maradnak: ezekre
   épül a QML kliens, a CLI és a settings app is.
+- A plugin API 1 (`core/PluginApi.qml` tagjai, a `plugin.json` mezői és a
+  belépési pontok kezdőértékei: `api`, `barScreen`) csak bővülhet; a `plugins`
+  IPC target (`list`, `enable`, `disable`, `toggle`, `rescan`, `settings`)
+  kompatibilis marad.
 - A `themes/<slug>/theme.conf` kulcsai kompatibilisek maradnak; a generátorok
   kimenetét golden teszt védi a korábbi bash scriptek rögzített kimenetével.
 
