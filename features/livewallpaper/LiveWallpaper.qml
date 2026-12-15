@@ -57,8 +57,9 @@ Item {
     }
 
     readonly property bool tracking: pointer.enabled && pointer.hovered
-    property real panX: tracking ? 2 * pointer.point.position.x / Math.max(1, width) - 1 : 0
-    property real panY: tracking ? 2 * pointer.point.position.y / Math.max(1, height) - 1 : 0
+    readonly property real parallaxStrength: 0.25
+    property real panX: tracking ? parallaxStrength * (2 * pointer.point.position.x / Math.max(1, width) - 1) : 0
+    property real panY: tracking ? parallaxStrength * (2 * pointer.point.position.y / Math.max(1, height) - 1) : 0
     Behavior on panX { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
     Behavior on panY { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
 
