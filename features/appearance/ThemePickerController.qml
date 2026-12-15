@@ -145,12 +145,6 @@ Item {
         }
     }
 
-    // Amit a felulet egy bejegyzeshez mutat: a dinamikusnal a friss szinek.
-    function displayEntry(entry) {
-        if (entry && entry.kind === "dynamic" && dynamicSummary) return dynamicSummary
-        return entry
-    }
-
     function applyItems(list) {
         var index = 0
         for (var i = 0; i < list.length; i++) {

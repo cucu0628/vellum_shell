@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Bluetooth
 import Quickshell.Wayland
 import "../../core" as Core
 import "../../ui" as SharedUi

@@ -121,18 +121,9 @@ Item {
         return result
     }
 
-    function entryTypeLabel(item) {
-        if (!item) return ""
-        if (item.pinned) return qsTr("Pinned")
-        return item.isImage ? qsTr("Image") : qsTr("Text")
-    }
-
     function previewSource(item) {
         return item && item.isImage ? item.preview : ""
     }
-
-    // Az elonezetet a backend mar elkeszitette.
-    function ensurePreview(item) {}
 
     function activate(item) {
         if (item && backend) backend.call("clipboard", "copy", { id: item.identifier }, null)

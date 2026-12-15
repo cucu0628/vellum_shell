@@ -38,10 +38,6 @@ PanelWindow {
         controller.setAllGroupsExpanded(expanded)
     }
 
-    function toggleMenu(targetScreen) {
-        setMenuOpen(!(menuOpened && (!targetScreen || screen === targetScreen)), targetScreen)
-    }
-
     visible: menuExpanded || controller.toastVisible || toast.reveal > 0
     implicitWidth: toast.width
     implicitHeight: toast.height

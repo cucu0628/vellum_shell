@@ -491,10 +491,6 @@ PanelWindow {
         pendingConfirmIndex = -1;
     }
 
-    function shellQuote(value) {
-        return "'" + value.replace(/'/g, "'\\''") + "'";
-    }
-
     function modeActive(prefix) {
         return prefix === ">" ? projectMode : !projectMode;
     }
