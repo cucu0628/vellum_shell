@@ -38,7 +38,7 @@ QtObject {
         submittedPassword = password
         unlockInProgress = true
         failed = false
-        statusText = "Checking..."
+        statusText = "Checking…"
         if (!pam.start() && !retryWithSystemLogin()) {
             unlockInProgress = false
             submittedPassword = ""
@@ -73,7 +73,7 @@ QtObject {
                 root.submittedPassword = ""
                 root.password = ""
                 root.failed = true
-                root.statusText = result === PamResult.MaxTries ? "Too many attempts" : "Wrong password"
+                root.statusText = result === PamResult.MaxTries ? "Too many attempts. Wait a moment, then try again." : "Wrong password. Type it again."
             }
         }
 

@@ -197,15 +197,18 @@ vellum_shell/
 │   │   ├── GreeterRoot.qml           # GreeterShell.qml belső implementációja
 │   │   ├── GreeterSessionController.qml # greetd hitelesítés és indítás
 │   │   ├── GreeterThemeController.qml # Paletta, háttérkép, kiosztás /var/lib/vellum-greeter-ből
-│   │   ├── LockBackground.qml        # Elhomályosuló asztali háttérkép, fátyol, ensō vízjel
-│   │   ├── InputLockView.qml         # Beviteli monitor: óra, felhasználó, jelszómező
-│   │   ├── LockClock.qml             # Serif óra a hét napjával és a dátummal
+│   │   ├── ExposureLine.qml          # Fénycsík: jelszóvonások utófénnyel, ellenőrzés, hiba, feloldás
+│   │   ├── LockBackground.qml        # Befagyott háttérkép; gépeléskor 2,39:1 sávok, homály, árnyék
+│   │   ├── InputLockView.qml         # Beviteli monitor: óra a sávban, felhasználó, fénycsík
+│   │   ├── LockClock.qml             # Kis óra és dátum az alsó sáv középvonalán
+│   │   ├── LockFrame.qml             # Közös geometria: sávmagasság, margó, a csík helye
 │   │   ├── LockReveal.qml            # Közös fokozatos megjelenés
 │   │   ├── LockRoot.qml              # LockShell.qml belső implementációja
 │   │   ├── LockScreenSettingsController.qml
 │   │   ├── LockStatusLine.qml        # Hitelesítési állapot a mező alatt
 │   │   ├── LockThemeController.qml   # Paletta és háttérkép a `theme` topicból
-│   │   ├── PasswordField.qml
+│   │   ├── PasswordField.qml         # Láthatatlan TextInput a fénycsíkon
+│   │   ├── lockkeys.js               # Caps Lock a begépelt betűből
 │   │   └── PowerStatusController.qml
 │   ├── connectivity/
 │   │   ├── ConnectivityPopup.qml     # Közös Wi-Fi/VPN panel fülekkel
@@ -508,6 +511,12 @@ Az alsóbb réteg nem importálhat magasabb réteget. A `core/` nem importál `f
   enged fel a homály, a fátyol, a vignetta és a vízjel. A `WlSessionLock`-ot csak
   akkor engedjük el, amikor a felület már pontosan az asztali háttérkép, így az
   utolsó képkocka és az asztal között nincs ugrás.
+- „Afterimage” lockscreen és greeter: nyugalomban csak az éles háttérkép és egy
+  kis óra; az első billentyűre 2,39:1-es filmsávok, enyhe homály és egy fénycsík,
+  amelyen a jelszó karakterei utófénnyel felvillanó vonások. A csík színe az
+  állapot (akcent, Caps Lock sárga, hiba piros, feloldáskor felvillan). A greeter
+  mindig ebben az állapotban van; a munkamenet, a kiosztás és az energia az alsó
+  sávba került.
 - A bejelentkező képernyő SDDM helyett greetd + Quickshell egy minimális
   Hyprlandben (`greeter/hyprland.lua`): ugyanazok a lock-komponensek, plusz
   felhasználó- és munkamenet-választó, kiosztás, energia. X szerver nincs, a
