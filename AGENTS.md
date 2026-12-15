@@ -78,7 +78,7 @@ For executable Python helpers, first use a temporary cache/config directory and 
 
 The QML shell has no nested-Wayland integration suite. For changes involving session lock, authentication, display management, package installation, or power operations, report the manual test still required instead of exercising it on the user's active session.
 
-Theme generator changes must keep `cargo test --manifest-path backend/Cargo.toml` green. Do not regenerate `backend/tests/golden/` casually; `backend/tests/capture-golden.sh` is historical and depends on removed Bash generators.
+Theme generator changes must keep `cargo test --manifest-path backend/Cargo.toml` green. Do not regenerate `backend/tests/golden/` casually; it was captured from the removed Bash generators.
 
 `backend/tests/ipc_contract.rs` records the `vellum describe` surface. Changing a
 topic, a method name, or a required parameter fails that test on purpose: update

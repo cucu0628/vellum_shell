@@ -97,7 +97,6 @@ vellum_shell/
 │   │   └── zen-theme.css.tmpl
 │   ├── tests/
 │   │   ├── golden/                   # A régi bash generátorok rögzített kimenete
-│   │   ├── capture-golden.sh         # Történeti: a törölt bash generátorokra épül
 │   │   ├── golden.rs                 # Golden teszt a bash baseline ellen
 │   │   ├── greeter_background.rs     # A greeter háttérkép-másolata
 │   │   ├── ipc_contract.rs           # A `vellum describe` szerződés pillanatképe
@@ -324,7 +323,6 @@ vellum_shell/
 │   ├── settings-migrate              # Régi beállításfájlok átemelése a `settings.json`-ba
 │   ├── shell-run                     # Felügyelt Quickshell: összeomlás után újraindítja
 │   ├── shell-start
-│   ├── theme-current
 │   ├── theme-refresh
 │   ├── tui-install
 │   ├── tui-remove
