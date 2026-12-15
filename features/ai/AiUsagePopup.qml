@@ -1,74 +1,44 @@
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import Quickshell.Wayland
+import "../../core" as Core
 import "../../ui" as SharedUi
 
+// Az AI-elofizetesek limitjei. Hogy mely szolgaltatok latszanak, a lekerdezes
+// es a megjelenitett szovegek (szazalek, visszaallas helyi ideje) mind a daemon
+// `ai` moduljaban keszulnek; ez a panel csak kot.
+//
+// Limitenkent egyetlen sor: cimke, csik, maradek, visszaallas. Igy sok
+// szolgaltato is egy pillantasra atlathato, es oszloponkent ossze lehet vetni.
 PanelWindow {
     id: aiWindow
 
     property var theme: null
-    required property string shellDir
+    property var backend: null
     property bool opened: false
     property int barHeight: 26
-    property bool refreshing: false
-    property var claude: emptyProvider("claude", "Claude Code")
-    property var codex: emptyProvider("codex", "Codex")
-    readonly property string panelFg: theme ? theme.foreground : "#f1e7d0"
-    readonly property string panelAccent: theme ? theme.accent : "#d7472f"
-    readonly property string mutedFg: theme && theme.muted ? theme.muted : "#9f8f7c"
+    readonly property bool refreshing: usage.refreshing
+    readonly property color panelFg: theme ? theme.foreground : "#f1e7d0"
+    readonly property color panelAccent: theme ? theme.accent : "#d7472f"
+    readonly property color mutedFg: theme && theme.muted ? theme.muted : "#9f8f7c"
+    readonly property color warningFg: theme && theme.warning ? theme.warning : "#c9693f"
+    // A limitsor oszlopai: minden szolgaltatonal ugyanott all a csik es a szam.
+    readonly property int labelWidth: 84
+    readonly property int percentWidth: 40
+    readonly property int resetWidth: 64
+    readonly property int segmentCount: 14
 
-    function emptyProvider(id, name) {
-        return { "id": id, "name": name, "plan": "", "ready": false, "status": "Not loaded", "limits": [] }
-    }
+    signal settingsRequested()
 
-    function refresh(force) {
-        if (claudeProcess.running || codexProcess.running)
-            return
-        refreshing = true
-        claudeProcess.command = [shellDir + "/scripts/ai-usage-claude"]
-        codexProcess.command = [shellDir + "/scripts/ai-usage-codex"]
-        if (force) {
-            claudeProcess.command.push("--force")
-            codexProcess.command.push("--force")
-        }
-        claudeProcess.running = true
-        codexProcess.running = true
-    }
+    Core.AiUsageController {
+        id: usage
 
-    function parseProvider(text, fallback) {
-        try {
-            return JSON.parse((text || "").trim())
-        } catch (error) {
-            return { "id": fallback.id, "name": fallback.name, "plan": "", "ready": false, "status": "Invalid usage response", "limits": [] }
-        }
-    }
-
-    function processFinished() {
-        refreshing = claudeProcess.running || codexProcess.running
-    }
-
-    function percent(value) {
-        return Math.round(Math.max(0, Math.min(1, Number(value) || 0)) * 100)
-    }
-
-    function resetText(value) {
-        if (!value)
-            return "Reset time unavailable"
-        var date = new Date(value)
-        if (isNaN(date.getTime()))
-            return "Reset " + value
-        return "Resets " + Qt.formatDateTime(date, "MMM d, HH:mm")
-    }
-
-    function planText(plan) {
-        var text = plan ? String(plan) : ""
-        return text === "" ? "" : text.charAt(0).toUpperCase() + text.slice(1)
+        backend: aiWindow.backend
+        active: aiWindow.opened
     }
 
     readonly property real panelContentHeight: panelColumn.implicitHeight + 32
 
-    onOpenedChanged: if (opened) refresh(false)
     visible: opened || sheet.reveal > 0
     color: "transparent"
     WlrLayershell.layer: WlrLayershell.Overlay
@@ -116,17 +86,17 @@ PanelWindow {
                     width: parent.width
                     theme: aiWindow.theme
                     title: "AI Allowances"
-                    subtitle: refreshing ? "Updating provider limits…" : ""
+                    subtitle: aiWindow.refreshing ? "Updating provider limits…" : ""
                     trailingWidth: 76
 
                     SharedUi.HeaderChip {
                         anchors.fill: parent
                         anchors.bottomMargin: 6
                         theme: aiWindow.theme
-                        enabled: !refreshing
+                        enabled: !aiWindow.refreshing && usage.available
                         label: "Refresh"
                         accessibleName: qsTr("Refresh AI usage")
-                        onClicked: refresh(true)
+                        onClicked: usage.refresh()
                     }
                 }
 
@@ -135,242 +105,212 @@ PanelWindow {
                     height: 8
                 }
 
-                // Szolgaltatonkent egy szakasz kartya nelkul: a nev es a csomag
-                // egy sorban, alatta a ket limit merceje; koztuk hajszalvonal.
+                Text {
+                    font.family: "OpenMono Kinky"
+                    width: parent.width
+                    visible: usage.shown.length === 0
+                    bottomPadding: 12
+                    text: usage.available
+                        ? "No AI providers are selected."
+                        : "The Vellum daemon is not running, so usage cannot be checked."
+                    textFormat: Text.PlainText
+                    color: aiWindow.mutedFg
+                    font.pixelSize: 11
+                    wrapMode: Text.WordWrap
+                }
+
+                // Szolgaltatonkent: nev es csomag egy sorban, alatta a limitek
+                // soronkent; a szolgaltatok kozott hajszalvonal.
                 Repeater {
-                    model: 2
+                    model: usage.shown
+
                     delegate: Column {
-                        id: providerCard
+                        id: providerBlock
 
                         required property int index
-                        readonly property var provider: index === 0 ? aiWindow.claude : aiWindow.codex
+                        required property var modelData
+
                         width: parent.width
-                        spacing: 12
+                        spacing: 4
                         topPadding: index > 0 ? 12 : 0
+                        bottomPadding: 12
 
                         SharedUi.GroupDivider {
                             width: parent.width
                             height: 1
-                            visible: providerCard.index > 0
+                            visible: providerBlock.index > 0
                             theme: aiWindow.theme
                         }
 
                         Item {
                             width: parent.width
-                            height: 20
+                            height: 24
 
                             Text {
                                 font.family: "OpenMono Kinky"
                                 anchors.left: parent.left
-                                anchors.right: planText.left
+                                anchors.right: planLabel.left
                                 anchors.rightMargin: 12
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: providerCard.provider.name
+                                text: providerBlock.modelData.name
                                 textFormat: Text.PlainText
-                                color: panelFg
+                                color: aiWindow.panelFg
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
                             }
 
                             Text {
-                                id: planText
+                                id: planLabel
                                 font.family: "OpenMono Kinky"
-
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
-                                text: aiWindow.planText(providerCard.provider.plan)
+                                text: providerBlock.modelData.plan || ""
                                 textFormat: Text.PlainText
-                                color: mutedFg
-                                font.pixelSize: 11
-                            }
-                        }
-
-                        Repeater {
-                            model: (providerCard.provider.limits || []).slice(0, 2)
-                            delegate: Column {
-                                id: usageRow
-
-                                required property var modelData
-                                property real displayedRemaining: 0
-                                property bool initialized: false
-                                readonly property int segmentCount: 18
-                                readonly property real targetRemaining: Math.max(0, Math.min(1, Number(modelData.remaining) || 0))
-                                width: parent.width
-                                height: 50
-                                spacing: 4
-
-                                Component.onCompleted: {
-                                    initialized = true
-                                    fillAnimation.restart()
-                                }
-                                onTargetRemainingChanged: {
-                                    if (initialized)
-                                        fillAnimation.restart()
-                                }
-
-                                SequentialAnimation {
-                                    id: fillAnimation
-
-                                    PauseAnimation { duration: 100 }
-                                    NumberAnimation {
-                                        target: usageRow
-                                        property: "displayedRemaining"
-                                        from: 0
-                                        to: usageRow.targetRemaining
-                                        duration: 720
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
-
-                                Item {
-                                    width: parent.width
-                                    height: 20
-
-                                    Text {
-                                        font.family: "OpenMono Kinky"
-                                        anchors.left: parent.left
-                                        anchors.right: remainingRow.left
-                                        anchors.rightMargin: 12
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: usageRow.modelData.label || "Limit"
-                                        textFormat: Text.PlainText
-                                        color: panelFg
-                                        font.pixelSize: 12
-                                        elide: Text.ElideRight
-                                    }
-
-                                    Row {
-                                        id: remainingRow
-
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        spacing: 4
-
-                                        Text {
-                                            anchors.baseline: leftLabel.baseline
-                                            text: percent(usageRow.modelData.remaining) + "%"
-                                            color: panelFg
-                                            font.family: "OpenMono Kinky"
-                                            font.pixelSize: 16
-                                            font.weight: Font.Medium
-                                            font.features: { "tnum": 1 }
-                                        }
-
-                                        Text {
-                                            id: leftLabel
-                                            font.family: "OpenMono Kinky"
-
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: "left"
-                                            color: mutedFg
-                                            font.pixelSize: 10
-                                        }
-                                    }
-                                }
-
-                                Row {
-                                    id: usageRuler
-
-                                    width: parent.width
-                                    height: 8
-                                    spacing: 3
-
-                                    Repeater {
-                                        model: usageRow.segmentCount
-
-                                        Rectangle {
-                                            required property int index
-
-                                            width: (usageRuler.width - usageRuler.spacing * (usageRow.segmentCount - 1)) / usageRow.segmentCount
-                                            height: index % 6 === 5 ? 8 : 6
-                                            radius: 1.5
-                                            anchors.bottom: parent.bottom
-                                            color: panelAccent
-                                            opacity: usageRow.displayedRemaining * usageRow.segmentCount >= index + 1 ? 0.92 : 0.14
-
-                                            Behavior on opacity {
-                                                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                Item {
-                                    width: parent.width
-                                    height: 14
-
-                                    Text {
-                                        id: usedText
-                                        font.family: "OpenMono Kinky"
-
-                                        anchors.left: parent.left
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: "Used " + percent(usageRow.modelData.used) + "%"
-                                        color: mutedFg
-                                        font.pixelSize: 10
-                                    }
-
-                                    Text {
-                                        font.family: "OpenMono Kinky"
-                                        anchors.left: usedText.right
-                                        anchors.leftMargin: 12
-                                        anchors.right: parent.right
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        text: resetText(usageRow.modelData.resetsAt)
-                                        color: mutedFg
-                                        horizontalAlignment: Text.AlignRight
-                                        font.pixelSize: 10
-                                        elide: Text.ElideRight
-                                    }
-                                }
+                                color: aiWindow.mutedFg
+                                font.pixelSize: 10
                             }
                         }
 
                         Text {
                             font.family: "OpenMono Kinky"
                             width: parent.width
-                            visible: !providerCard.provider.limits || providerCard.provider.limits.length === 0
-                            text: providerCard.provider.status || "No limit data returned"
+                            visible: text !== ""
+                            text: providerBlock.modelData.status || ""
                             textFormat: Text.PlainText
-                            color: mutedFg
+                            color: aiWindow.mutedFg
                             font.pixelSize: 11
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
                             elide: Text.ElideRight
+                        }
+
+                        Repeater {
+                            model: providerBlock.modelData.limits
+
+                            delegate: Item {
+                                id: limitRow
+
+                                required property var modelData
+                                readonly property int remaining: modelData.remainingPercent || 0
+                                readonly property color tone: modelData.low ? aiWindow.warningFg : aiWindow.panelAccent
+
+                                width: parent.width
+                                height: 24
+
+                                Text {
+                                    id: limitLabel
+                                    font.family: "OpenMono Kinky"
+                                    anchors.left: parent.left
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: aiWindow.labelWidth
+                                    text: limitRow.modelData.label || "Limit"
+                                    textFormat: Text.PlainText
+                                    color: aiWindow.panelFg
+                                    font.pixelSize: 11
+                                    elide: Text.ElideRight
+                                }
+
+                                Row {
+                                    id: ruler
+
+                                    anchors.left: limitLabel.right
+                                    anchors.leftMargin: 8
+                                    anchors.right: percentLabel.left
+                                    anchors.rightMargin: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: 6
+                                    spacing: 2
+
+                                    Repeater {
+                                        model: aiWindow.segmentCount
+
+                                        Rectangle {
+                                            required property int index
+
+                                            width: (ruler.width - ruler.spacing * (aiWindow.segmentCount - 1)) / aiWindow.segmentCount
+                                            height: ruler.height
+                                            radius: 1.5
+                                            color: limitRow.tone
+                                            // Ugyanabbol az egesz szazalekbol, mint a felirat:
+                                            // 100% mindig a teljes csik.
+                                            opacity: (index + 1) * 100 <= limitRow.remaining * aiWindow.segmentCount ? 0.92 : 0.14
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    id: percentLabel
+                                    font.family: "OpenMono Kinky"
+                                    anchors.right: resetLabel.left
+                                    anchors.rightMargin: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: aiWindow.percentWidth
+                                    horizontalAlignment: Text.AlignRight
+                                    text: limitRow.remaining + "%"
+                                    color: limitRow.modelData.low ? aiWindow.warningFg : aiWindow.panelFg
+                                    font.pixelSize: 12
+                                    font.weight: Font.Medium
+                                    font.features: { "tnum": 1 }
+                                }
+
+                                Text {
+                                    id: resetLabel
+                                    font.family: "OpenMono Kinky"
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: aiWindow.resetWidth
+                                    horizontalAlignment: Text.AlignRight
+                                    text: limitRow.modelData.resets || ""
+                                    textFormat: Text.PlainText
+                                    color: aiWindow.mutedFg
+                                    font.pixelSize: 10
+                                    font.features: { "tnum": 1 }
+                                    elide: Text.ElideRight
+                                }
+                            }
                         }
                     }
                 }
 
                 SharedUi.GroupDivider {
                     width: parent.width
+                    visible: usage.shown.length > 0
                     theme: aiWindow.theme
                 }
 
-                Text {
-                    font.family: "OpenMono Kinky"
+                Item {
                     width: parent.width
-                    height: 14
-                    text: "Values are reported by Anthropic and the Codex app server."
-                    color: mutedFg
-                    font.pixelSize: 10
-                    elide: Text.ElideRight
+                    height: 36
+
+                    Text {
+                        font.family: "OpenMono Kinky"
+                        anchors.left: parent.left
+                        anchors.right: providersChip.left
+                        anchors.rightMargin: 12
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Resets in local time"
+                        color: aiWindow.mutedFg
+                        font.pixelSize: 10
+                        elide: Text.ElideRight
+                    }
+
+                    SharedUi.HeaderChip {
+                        id: providersChip
+
+                        anchors.right: parent.right
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 88
+                        height: 28
+                        theme: aiWindow.theme
+                        label: "Providers"
+                        accessibleName: qsTr("Choose AI providers")
+                        onClicked: aiWindow.settingsRequested()
+                    }
                 }
             }
         }
 
         Behavior on height { NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
-    }
-
-    Process {
-        id: claudeProcess
-        stdout: StdioCollector { onStreamFinished: aiWindow.claude = aiWindow.parseProvider(text, aiWindow.emptyProvider("claude", "Claude Code")) }
-        onExited: aiWindow.processFinished()
-    }
-
-    Process {
-        id: codexProcess
-        stdout: StdioCollector { onStreamFinished: aiWindow.codex = aiWindow.parseProvider(text, aiWindow.emptyProvider("codex", "Codex")) }
-        onExited: aiWindow.processFinished()
     }
 }

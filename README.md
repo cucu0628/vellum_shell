@@ -108,7 +108,7 @@ require the corresponding command:
 | VPN plugin password prompts (OpenVPN, OpenConnect) | `nm-applet` (optional, not started by default) |
 | Audio visualization | `cava` (optional) |
 | Battery status | UPower daemon (optional) |
-| AI usage panel | `codex` and/or `claude` CLI with an active subscription login |
+| AI usage panel | The signed-in CLI of each provider shown: `claude`, `codex`, `agy` (Antigravity), `gh` (GitHub Copilot); custom providers need only their own command |
 | Weather | Internet access to Open-Meteo (the backend does the request) |
 | Google Calendar | A browser for sign-in and a one-time Desktop OAuth client from Google Cloud Console |
 | Screenshot capture | `grim`, `slurp`, `magick`, `hyprctl`, `jq`; the selection freezes the screen with `wayfreeze` or, failing that, `hyprpicker`, and still works without either |
@@ -769,6 +769,36 @@ The client can also come from `VELLUM_GOOGLE_CLIENT_ID` and
 time, which bakes it into the binary. The downloaded `client_secret_*.json`
 file is accepted as `google-oauth.json` too.
 
+### AI usage panel
+
+The AI icon in the top bar opens the remaining session, weekly or monthly
+allowance of your AI subscriptions. Settings → AI usage chooses which ones it
+shows. Four providers are built in and need no setup beyond their own CLI
+sign-in:
+
+| Provider | Source |
+| --- | --- |
+| Claude Code | The usage API with the token from `claude auth login` |
+| Codex | `codex app-server`, after `codex login` |
+| Antigravity | `agy usage`, after `agy login` |
+| GitHub Copilot | The Copilot API with the `gh auth login` token |
+
+Claude Code and Codex are shown by default. **Add provider** takes a name and
+any shell command that prints one JSON object; `remaining` or `used` can be a
+fraction or a percentage, and the panel shows the first two limits:
+
+```json
+{"plan": "Pro", "status": "", "limits": [
+  {"label": "Monthly", "remaining": 42, "resetsAt": "2027-01-01T00:00:00Z"}]}
+```
+
+The daemon runs the checks while the panel or the settings page is open, at
+most once a minute and every five minutes after that. The CLIs run in their
+own transient systemd scope, so they do not count against the daemon's memory
+limit. The choices are stored in
+`$XDG_CONFIG_HOME/vellum-shell/ai-providers.json` (`0600`, because a custom
+command may carry an API key).
+
 ### Themes
 
 Each `themes/<slug>/theme.conf` defines six values:
@@ -939,6 +969,7 @@ the daemon keeps that module running from start-up.
 | `sysstats` | `/proc`, `statvfs` | `df -P /` |
 | `weather` | Open-Meteo | three `curl` calls per panel open |
 | `calendar` | Google Calendar API, OAuth sign-in through the browser | — |
+| `ai` | Claude usage API, `codex app-server`, `agy usage`, GitHub Copilot API through the `gh` token, custom commands; choices in `$XDG_CONFIG_HOME/vellum-shell/ai-providers.json` | `scripts/ai-usage-claude`, `scripts/ai-usage-codex` |
 | `hypr` | `hyprctl`, `/sys/class/drm` EDID | hand-edited Hyprland config files |
 | `audio` (calls only) | `pw-dump` for sound card profiles, `wpctl set-profile`, `pactl move-sink-input` | `pavucontrol` |
 

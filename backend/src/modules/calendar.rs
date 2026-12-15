@@ -1183,7 +1183,7 @@ pub(crate) fn format_rfc3339_utc(epoch_seconds: i64) -> String {
 }
 
 /// "2026-10-15T09:30:00+02:00" / "...Z" / tortmasodperccel -> epoch ms.
-fn parse_rfc3339_ms(text: &str) -> Option<i64> {
+pub(crate) fn parse_rfc3339_ms(text: &str) -> Option<i64> {
     let (date, rest) = text.split_once(['T', 't'])?;
     let days = parse_date(date)?;
 
@@ -1302,7 +1302,7 @@ fn save_client(client: &OAuthClient) -> Result<()> {
 }
 
 /// Atomikus iras csak a tulajdonos szamara olvashato fajlba (0600, mappa 0700).
-fn write_private(path: &Path, data: &[u8]) -> Result<()> {
+pub(crate) fn write_private(path: &Path, data: &[u8]) -> Result<()> {
     let parent = path.parent().context("ervenytelen fajlutvonal")?;
     std::fs::DirBuilder::new()
         .recursive(true)

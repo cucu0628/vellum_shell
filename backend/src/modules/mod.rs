@@ -6,6 +6,7 @@
 //!
 //! Semmi mas -- a hub, a protokoll es a QML kliens valtozatlan marad.
 
+pub mod ai;
 pub mod audio;
 pub mod brightness;
 pub mod calendar;
@@ -42,5 +43,6 @@ pub fn registry() -> Vec<Arc<dyn Module>> {
         Arc::new(vpn::Vpn::new()),
         Arc::new(weather::Weather::new()),
         Arc::new(calendar::Calendar::new()),
+        Arc::new(ai::Ai::new()),
     ]
 }

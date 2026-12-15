@@ -14,6 +14,16 @@ use vellum_shell_backend::modules;
 /// IPC szakaszat is at kell nezni, majd ezt a listat frissiteni.
 const CONTRACT: &[(&str, &[&str])] = &[
     (
+        "ai",
+        &[
+            "addCustom(name,command)",
+            "refresh()",
+            "removeCustom(id)",
+            "setEnabled(id,enabled)",
+            "updateCustom(id,name,command)",
+        ],
+    ),
+    (
         "audio",
         &["devices()", "moveStream(stream,target)", "position(player)", "setProfile(device,index)"],
     ),
@@ -158,5 +168,32 @@ fn every_method_is_documented() {
                 );
             }
         }
+    }
+}
+
+/// A QML kliens csak a `core/Backend.qml`-ben felsorolt topicokat fogadja el;
+/// egy ott hianyzo uj topic allapotat csendben eldobja ("ismeretlen topic").
+#[test]
+fn every_streaming_topic_is_known_to_the_qml_client() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/Backend.qml");
+    let source = std::fs::read_to_string(&path).expect("core/Backend.qml olvashato");
+    let names = source
+        .lines()
+        .find(|line| line.contains("property var topicNames:"))
+        .expect("a Backend.qml-ben van topicNames");
+    for module in modules::registry() {
+        let description = module.describe();
+        if !description.streams {
+            continue;
+        }
+        let topic = description.topic;
+        assert!(
+            names.contains(&format!("\"{topic}\"")),
+            "a(z) `{topic}` topic hianyzik a core/Backend.qml topicNames listajabol"
+        );
+        assert!(
+            source.contains(&format!("property var {topic}\n")),
+            "a(z) `{topic}` topicnak nincs propertyje a core/Backend.qml topics objektumaban"
+        );
     }
 }

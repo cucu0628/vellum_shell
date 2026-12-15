@@ -92,6 +92,13 @@ FloatingWindow {
         "description": "Connect Google Calendar to show your events in the calendar panel.",
         "keywords": "google events oauth sign in account sync"
     }, {
+        "id": "ai",
+        "label": "AI usage",
+        "icon": "󰚩",
+        "group": "Shell",
+        "description": "Choose which AI subscriptions the AI panel shows, or add your own.",
+        "keywords": "ai claude codex antigravity gemini copilot github cursor provider limits quota subscription custom command"
+    }, {
         "id": "keybindings",
         "label": "Keybindings",
         "icon": "󰌆",
@@ -404,6 +411,8 @@ FloatingWindow {
                             return defaultAppsPage;
                         case "calendar":
                             return calendarPage;
+                        case "ai":
+                            return aiPage;
                         case "system":
                             return systemPage;
                         case "autostart":
@@ -510,6 +519,16 @@ FloatingWindow {
         id: calendarPage
 
         CalendarPage {
+            backend: window.backend
+            theme: window.theme
+        }
+
+    }
+
+    Component {
+        id: aiPage
+
+        AiPage {
             backend: window.backend
             theme: window.theme
         }

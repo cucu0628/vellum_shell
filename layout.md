@@ -33,6 +33,7 @@ vellum_shell/
 │   │   │   ├── protocol.rs           # Newline-delimited JSON protokoll
 │   │   │   └── server.rs             # Unix socket szerver
 │   │   ├── modules/
+│   │   │   ├── ai.rs                 # AI-előfizetések limitjei: beépített és saját szolgáltatók
 │   │   │   ├── audio.rs              # Hangkártya-profilok (pw-dump, wpctl), stream-áthelyezés
 │   │   │   ├── brightness.rs         # Háttérvilágítás: sysfs értesítés, logind SetBrightness
 │   │   │   ├── calendar.rs           # Google Naptár: OAuth (loopback + PKCE) és események
@@ -106,6 +107,7 @@ vellum_shell/
 │   ├── Cargo.toml
 │   └── rustfmt.toml                  # A fa stílusához rögzített formázás
 ├── core/                             # UI-független shell szolgáltatások
+│   ├── AiUsageController.qml         # AI-használat a backend `ai` topicjából
 │   ├── AudioSummaryController.qml    # Panel hangerőállapot, 100%-os felső korlát
 │   ├── BrightnessController.qml      # Beépített kijelző fényereje a `brightness` topicból
 │   ├── BarLayoutController.qml       # Topbar modulzónák és perzisztens sorrend
@@ -137,7 +139,7 @@ vellum_shell/
 │   ├── about/
 │   │   └── FastfetchTerminal.qml     # Lebego kitty ablak fastfetch-csel
 │   ├── ai/
-│   │   └── AiUsagePopup.qml          # Codex/Claude előfizetés-használat panel
+│   │   └── AiUsagePopup.qml          # AI-előfizetések limitjei (a daemon `ai` topicja)
 │   ├── appearance/
 │   │   ├── AppearanceStudio.qml      # Teljes képernyős ablak: háttérkép- és témanézet
 │   │   ├── BrushStroke.qml           # Ecsetvonás a kijelölt nézet neve alatt
@@ -247,6 +249,7 @@ vellum_shell/
 │   ├── screenshot/
 │   │   └── ScreenshotController.qml  # Képernyőkép-módok indítása
 │   ├── settings/
+│   │   ├── AiPage.qml                # AI panel szolgáltatói: be/ki, saját parancsok
 │   │   ├── AutostartController.qml   # XDG autostart és systemd user service állapot
 │   │   ├── AutostartPage.qml         # Autostart és szolgáltatáskezelő
 │   │   ├── BarLayoutLane.qml         # Drag-and-drop célzóna
@@ -302,8 +305,6 @@ vellum_shell/
 │   ├── README.md                     # Rövid útmutató; a teljes leírás a skill
 │   └── uptime/                       # Referencia-plugin: main, barWidget, settings
 ├── scripts/                          # Külső shell műveletek
-│   ├── ai-usage-claude
-│   ├── ai-usage-codex
 │   ├── aur-install
 │   ├── backend-install
 │   ├── community-install             # AUR (Arch) vagy COPR (Fedora)
@@ -545,4 +546,3 @@ Az alsóbb réteg nem importálhat magasabb réteget. A `core/` nem importál `f
 ### Következő
 
 - Integrációs teszt külön vagy nested Wayland sessionben.
-- `ai-usage-claude` / `ai-usage-codex` portolása, ha megéri.

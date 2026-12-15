@@ -663,9 +663,10 @@ ShellRoot {
         popupComponent: Component {
             AiFeature.AiUsagePopup {
                 theme: shellRoot.shellTheme
+                backend: shellRoot.shellBackend
                 barHeight: shellRoot.barHeight
                 screen: aiPopup.screen
-                shellDir: shellRoot.shellDir
+                onSettingsRequested: popupCoordinator.openSettingsPage("ai")
             }
         }
     }
