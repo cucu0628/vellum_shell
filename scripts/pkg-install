@@ -15,9 +15,12 @@ else
     arch)
       mapfile -t packages < <(pacman -Slq | sort -u | fzf_many "pacman install" "pacman -Si {} 2>/dev/null || true")
       ;;
+    # A dnf csendben (2>/dev/null) kerdezhetne, pl. egy repo kulcsanak importjarol:
+    # az fzf mogott soha nem jonne valasz. --assumeno + </dev/null: a kerdes "nem",
+    # a kulcs nelkuli repo kimarad. A telepito `sudo dnf install` lathatoan kerdez.
     fedora)
-      mapfile -t packages < <(dnf repoquery --available --queryformat '%{name}' 2>/dev/null \
-        | sort -u | fzf_many "dnf install" "dnf info {} 2>/dev/null || true")
+      mapfile -t packages < <(dnf repoquery --assumeno --setopt=skip_if_unavailable=True --available --queryformat '%{name}\n' </dev/null 2>/dev/null \
+        | awk 'NF' | sort -u | fzf_many "dnf install" "dnf info --assumeno {} </dev/null 2>/dev/null || true")
       ;;
   esac
 fi
