@@ -207,6 +207,7 @@ FloatingWindow {
     KeybindingsController {
         id: keybindingsState
         shellDir: window.shellDir
+        backend: window.backend
     }
 
     // Oldalvaltas a tartalombol is: Ctrl+Tab / Ctrl+Shift+Tab es

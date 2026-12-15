@@ -982,8 +982,18 @@ is visible without a reload:
 
 ```text
 ~/.config/hypr/vellum_display.lua   hl.monitor() per configured display
-~/.config/hypr/vellum_tuning.lua    hl.config() for gaps, decoration, input
+~/.config/hypr/vellum_tuning.lua    hl.config() for gaps, decoration, input,
+                                    plus your custom keybinds
 ```
+
+Settings > Keybindings > My shortcuts adds your own keybinds. Each one runs a
+command through `hl.dsp.exec_cmd` and can carry window rules for the window it
+opens: floating with a size in pixels or percent of the screen, centred,
+pinned, tiled, maximized or fullscreen, a target workspace (optionally in the
+background) and no initial focus. A custom bind `hl.unbind`s the keys first, so
+it replaces whatever Hyprland had there; switching it off or deleting it reloads
+Hyprland so the original binding returns. `hypr.setBind` and `hypr.removeBind`
+are the IPC calls behind the page, and `hypr.reset` takes `binds` as a scope.
 
 `install.sh` appends both to the `require` list in `hyprland.lua`, after your own
 modules, so their values win. Deleting the JSON store (or the System page's

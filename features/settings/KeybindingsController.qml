@@ -8,15 +8,26 @@ Item {
     id: controller
 
     required property string shellDir
+    // A sajat kotesek a backend `hypr` moduljaban elnek (vellum-settings.json
+    // -> vellum_tuning.lua). Backend nelkul a lista csak olvashato.
+    property var backend: null
 
     property var bindings: []
     property bool loading: false
+    property var customBinds: []
+    property bool customLoading: false
+    property bool customAvailable: false
 
     width: 0
     height: 0
     visible: false
 
     function reload() {
+        reloadCustom();
+        reloadRuntime();
+    }
+
+    function reloadRuntime() {
         if (fetcher.running)
             return ;
 
@@ -96,6 +107,18 @@ Item {
         "semicolon": ";",
         "apostrophe": "'",
         "grave": "`",
+        "less": "<",
+        "asterisk": "*",
+        "numbersign": "#",
+        "odiaeresis": "Ö",
+        "udiaeresis": "Ü",
+        "oacute": "Ó",
+        "odoubleacute": "Ő",
+        "uacute": "Ú",
+        "eacute": "É",
+        "aacute": "Á",
+        "udoubleacute": "Ű",
+        "iacute": "Í",
         "mouse:272": "Left click",
         "mouse:273": "Right click",
         "mouse:274": "Middle click",
@@ -291,6 +314,250 @@ Item {
             });
         }
         return result;
+    }
+
+    function reloadCustom() {
+        if (!backend) {
+            customAvailable = false;
+            return ;
+        }
+        customLoading = true;
+        backend.call("hypr", "stored", {}, (result, error) => {
+            controller.customLoading = false;
+            controller.customAvailable = !error;
+            if (error) {
+                console.warn("Keybindings: a sajat kotesek nem olvashatoak:", error.message);
+                return ;
+            }
+            controller.customBinds = result && result.binds ? result.binds : [];
+        });
+    }
+
+    // done(errorMessage): ures szoveg, ha sikerult. A futo kotesek listaja egy
+    // kis kesessel frissul, mert egy `hyprctl reload` utan kell egy pillanat.
+    function saveBind(bind, done) {
+        if (!backend) {
+            done("The Vellum backend is not running.");
+            return ;
+        }
+        backend.call("hypr", "setBind", {
+            "bind": bind
+        }, (result, error) => {
+            if (error) {
+                done(error.message || "Could not save the shortcut.");
+                return ;
+            }
+            controller.customBinds = result.binds || [];
+            runtimeRefresh.restart();
+            done("");
+        });
+    }
+
+    function removeBind(id, done) {
+        if (!backend)
+            return ;
+
+        backend.call("hypr", "removeBind", {
+            "id": id
+        }, (result, error) => {
+            if (!error) {
+                controller.customBinds = result.binds || [];
+                runtimeRefresh.restart();
+            }
+            if (done)
+                done(error ? (error.message || "Could not delete the shortcut.") : "");
+
+        });
+    }
+
+    function setBindEnabled(bind, enabled) {
+        var copy = JSON.parse(JSON.stringify(bind));
+        copy.disabled = !enabled;
+        saveBind(copy, (message) => {
+            if (message !== "")
+                console.warn("Keybindings:", message);
+
+        });
+    }
+
+    // Egy tarolt kotes "SUPER + SHIFT + T" alakja a lista billentyusapkaihoz.
+    function bindLabel(keys) {
+        var parts = splitShortcut(keys || "");
+        return formatShortcut(parts.modifiers, parts.key);
+    }
+
+    // A futo Hyprland mit csinal most ezen a kombinacion. A sajat kotesunk
+    // a leirasaval szerepel a listaban, azt `ownAction` kiszuri.
+    function runtimeActionFor(modifiers, key, ownAction) {
+        if (key === "")
+            return "";
+
+        var label = formatShortcut(modifiers, key).toLowerCase();
+        for (var i = 0; i < bindings.length; i++) {
+            if (bindings[i].shortcut.toLowerCase() === label && bindings[i].action !== ownAction)
+                return bindings[i].action;
+
+        }
+        return "";
+    }
+
+    function customBindFor(modifiers, key, ownId) {
+        var id = shortcutId(modifiers, key);
+        for (var i = 0; i < customBinds.length; i++) {
+            var bind = customBinds[i];
+            if (bind.id === ownId || bind.disabled)
+                continue;
+
+            var parts = splitShortcut(bind.keys);
+            if (shortcutId(parts.modifiers, parts.key) === id)
+                return bind;
+
+        }
+        return null;
+    }
+
+    // Leutott billentyu -> xkb keysym nev, ahogy a Hyprland varja. A Hyprland
+    // a modosito nelkuli szintet illeszti, ezert Shifttel lenyomott szamnal
+    // vagy irasjelnel (ahol a Qt mar az eltolt jelet adja) es minden
+    // ismeretlen billentyunel a fizikai `code:NN` a biztos valasztas.
+    function keyNameForEvent(event) {
+        var key = event.key;
+        var shifted = (event.modifiers & Qt.ShiftModifier) !== 0;
+        if (key >= Qt.Key_A && key <= Qt.Key_Z)
+            return String.fromCharCode(key);
+
+        if (key >= Qt.Key_0 && key <= Qt.Key_9 && !shifted)
+            return String.fromCharCode(key);
+
+        if (key >= Qt.Key_F1 && key <= Qt.Key_F35)
+            return "F" + (key - Qt.Key_F1 + 1);
+
+        switch (key) {
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+            return "Return";
+        case Qt.Key_Space:
+            return "space";
+        case Qt.Key_Tab:
+        case Qt.Key_Backtab:
+            return "Tab";
+        case Qt.Key_Backspace:
+            return "BackSpace";
+        case Qt.Key_Delete:
+            return "Delete";
+        case Qt.Key_Insert:
+            return "Insert";
+        case Qt.Key_Home:
+            return "Home";
+        case Qt.Key_End:
+            return "End";
+        case Qt.Key_PageUp:
+            return "Page_Up";
+        case Qt.Key_PageDown:
+            return "Page_Down";
+        case Qt.Key_Left:
+            return "left";
+        case Qt.Key_Right:
+            return "right";
+        case Qt.Key_Up:
+            return "up";
+        case Qt.Key_Down:
+            return "down";
+        case Qt.Key_Print:
+            return "Print";
+        case Qt.Key_Pause:
+            return "Pause";
+        case Qt.Key_VolumeUp:
+            return "XF86AudioRaiseVolume";
+        case Qt.Key_VolumeDown:
+            return "XF86AudioLowerVolume";
+        case Qt.Key_VolumeMute:
+            return "XF86AudioMute";
+        case Qt.Key_MicMute:
+            return "XF86AudioMicMute";
+        case Qt.Key_MediaPlay:
+        case Qt.Key_MediaTogglePlayPause:
+            return "XF86AudioPlay";
+        case Qt.Key_MediaPause:
+            return "XF86AudioPause";
+        case Qt.Key_MediaNext:
+            return "XF86AudioNext";
+        case Qt.Key_MediaPrevious:
+            return "XF86AudioPrev";
+        case Qt.Key_MediaStop:
+            return "XF86AudioStop";
+        case Qt.Key_Calculator:
+            return "XF86Calculator";
+        case Qt.Key_HomePage:
+            return "XF86HomePage";
+        case Qt.Key_LaunchMail:
+            return "XF86Mail";
+        }
+        var text = event.text || "";
+        if (!shifted && text.length === 1) {
+            var symbol = textKeysyms[text.toLowerCase()];
+            if (symbol !== undefined)
+                return symbol;
+
+        }
+        return event.nativeScanCode > 0 ? "code:" + event.nativeScanCode : "";
+    }
+
+    function isModifierKey(key) {
+        return key === Qt.Key_Shift || key === Qt.Key_Control || key === Qt.Key_Meta || key === Qt.Key_Alt || key === Qt.Key_AltGr || key === Qt.Key_Super_L || key === Qt.Key_Super_R || key === Qt.Key_Hyper_L || key === Qt.Key_Hyper_R || key === Qt.Key_CapsLock || key === Qt.Key_NumLock;
+    }
+
+    function modifiersForEvent(event) {
+        var result = [];
+        if (event.modifiers & Qt.MetaModifier)
+            result.push("SUPER");
+
+        if (event.modifiers & Qt.ControlModifier)
+            result.push("CTRL");
+
+        if (event.modifiers & Qt.AltModifier)
+            result.push("ALT");
+
+        if (event.modifiers & Qt.ShiftModifier)
+            result.push("SHIFT");
+
+        return result;
+    }
+
+    // Egykarakteres, modosito nelkuli irasjelek es a magyar ekezetes betuk
+    // keysym-neve.
+    readonly property var textKeysyms: ({
+        ",": "comma",
+        ".": "period",
+        "-": "minus",
+        "=": "equal",
+        "+": "plus",
+        "*": "asterisk",
+        "/": "slash",
+        "\\": "backslash",
+        ";": "semicolon",
+        "'": "apostrophe",
+        "`": "grave",
+        "[": "bracketleft",
+        "]": "bracketright",
+        "<": "less",
+        "#": "numbersign",
+        "ö": "odiaeresis",
+        "ü": "udiaeresis",
+        "ó": "oacute",
+        "ő": "odoubleacute",
+        "ú": "uacute",
+        "é": "eacute",
+        "á": "aacute",
+        "ű": "udoubleacute",
+        "í": "iacute"
+    })
+
+    Timer {
+        id: runtimeRefresh
+
+        interval: 450
+        onTriggered: controller.reloadRuntime()
     }
 
     Timer {
