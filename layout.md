@@ -14,6 +14,8 @@ vellum_shell/
 ├── README.md                         # Telepítés, használat és IPC dokumentáció
 ├── AGENTS.md                         # Közreműködői útmutató (a CLAUDE.md ide mutat)
 ├── CLAUDE.md                         # Az AGENTS.md betöltése Claude Code alatt
+├── .agents/skills/vellum-plugin-dev/ # Agent skill: pluginírás (SKILL.md)
+├── .claude/skills/vellum-plugin-dev  # Symlink a fenti skillre Claude Code-nak
 ├── app/                              # Alkalmazásszintű összekötés
 │   ├── LazyPopup.qml                 # Popup héj: az objektumfa csak nyitáskor épül fel
 │   ├── PopupCoordinator.qml          # Popup kizárás, monitor és nyitási szabályok
@@ -31,6 +33,7 @@ vellum_shell/
 │   │   │   ├── protocol.rs           # Newline-delimited JSON protokoll
 │   │   │   └── server.rs             # Unix socket szerver
 │   │   ├── modules/
+│   │   │   ├── ai.rs                 # AI-előfizetések limitjei: beépített és saját szolgáltatók
 │   │   │   ├── audio.rs              # Hangkártya-profilok (pw-dump, wpctl), stream-áthelyezés
 │   │   │   ├── brightness.rs         # Háttérvilágítás: sysfs értesítés, logind SetBrightness
 │   │   │   ├── calendar.rs           # Google Naptár: OAuth (loopback + PKCE) és események
@@ -95,7 +98,6 @@ vellum_shell/
 │   │   └── zen-theme.css.tmpl
 │   ├── tests/
 │   │   ├── golden/                   # A régi bash generátorok rögzített kimenete
-│   │   ├── capture-golden.sh         # Történeti: a törölt bash generátorokra épül
 │   │   ├── golden.rs                 # Golden teszt a bash baseline ellen
 │   │   ├── greeter_background.rs     # A greeter háttérkép-másolata
 │   │   ├── ipc_contract.rs           # A `vellum describe` szerződés pillanatképe
@@ -105,6 +107,7 @@ vellum_shell/
 │   ├── Cargo.toml
 │   └── rustfmt.toml                  # A fa stílusához rögzített formázás
 ├── core/                             # UI-független shell szolgáltatások
+│   ├── AiUsageController.qml         # AI-használat a backend `ai` topicjából
 │   ├── AudioSummaryController.qml    # Panel hangerőállapot, 100%-os felső korlát
 │   ├── BrightnessController.qml      # Beépített kijelző fényereje a `brightness` topicból
 │   ├── BarLayoutController.qml       # Topbar modulzónák és perzisztens sorrend
@@ -118,6 +121,10 @@ vellum_shell/
 │   ├── MprisController.qml           # Aktív médialejátszó kiválasztása
 │   ├── NetworkStatusController.qml   # Aktív kapcsolat a backend `network` topicjából
 │   ├── Paths.qml                     # XDG- és shell-útvonalak egyetlen forrásból
+│   ├── PluginApi.qml                 # A pluginok `api` objektuma (plugin API 1)
+│   ├── PluginManifest.js             # A `plugin.json` ellenőrzése (tiszta JS, tesztelt)
+│   ├── PluginRegistry.qml            # Pluginok felfedezése, ki/be kapcsolás, példányosítás
+│   ├── PluginSlot.qml                # Egy plugin bar- vagy settings-példányának helye
 │   ├── PrivacyController.qml         # Mikrofon- és kamerahasználat figyelése
 │   ├── RemovableDeviceController.qml # Cserélhető kötetek és mount műveletek
 │   ├── SettingsStore.qml             # Felhasználói beállítások egyetlen `settings.json`-ban
@@ -132,7 +139,7 @@ vellum_shell/
 │   ├── about/
 │   │   └── FastfetchTerminal.qml     # Lebego kitty ablak fastfetch-csel
 │   ├── ai/
-│   │   └── AiUsagePopup.qml          # Codex/Claude előfizetés-használat panel
+│   │   └── AiUsagePopup.qml          # AI-előfizetések limitjei (a daemon `ai` topicja)
 │   ├── appearance/
 │   │   ├── AppearanceStudio.qml      # Teljes képernyős ablak: háttérkép- és témanézet
 │   │   ├── BrushStroke.qml           # Ecsetvonás a kijelölt nézet neve alatt
@@ -190,15 +197,18 @@ vellum_shell/
 │   │   ├── GreeterRoot.qml           # GreeterShell.qml belső implementációja
 │   │   ├── GreeterSessionController.qml # greetd hitelesítés és indítás
 │   │   ├── GreeterThemeController.qml # Paletta, háttérkép, kiosztás /var/lib/vellum-greeter-ből
-│   │   ├── LockBackground.qml        # Elhomályosuló asztali háttérkép, fátyol, ensō vízjel
-│   │   ├── InputLockView.qml         # Beviteli monitor: óra, felhasználó, jelszómező
-│   │   ├── LockClock.qml             # Serif óra a hét napjával és a dátummal
+│   │   ├── ExposureLine.qml          # Fénycsík: jelszóvonások utófénnyel, ellenőrzés, hiba, feloldás
+│   │   ├── LockBackground.qml        # Befagyott háttérkép; gépeléskor 2,39:1 sávok, homály, árnyék
+│   │   ├── InputLockView.qml         # Beviteli monitor: óra a sávban, felhasználó, fénycsík
+│   │   ├── LockClock.qml             # Kis óra és dátum az alsó sáv középvonalán
+│   │   ├── LockFrame.qml             # Közös geometria: sávmagasság, margó, a csík helye
 │   │   ├── LockReveal.qml            # Közös fokozatos megjelenés
 │   │   ├── LockRoot.qml              # LockShell.qml belső implementációja
 │   │   ├── LockScreenSettingsController.qml
 │   │   ├── LockStatusLine.qml        # Hitelesítési állapot a mező alatt
 │   │   ├── LockThemeController.qml   # Paletta és háttérkép a `theme` topicból
-│   │   ├── PasswordField.qml
+│   │   ├── PasswordField.qml         # Láthatatlan TextInput a fénycsíkon
+│   │   ├── lockkeys.js               # Caps Lock a begépelt betűből
 │   │   └── PowerStatusController.qml
 │   ├── connectivity/
 │   │   ├── ConnectivityPopup.qml     # Közös Wi-Fi/VPN panel fülekkel
@@ -242,11 +252,12 @@ vellum_shell/
 │   ├── screenshot/
 │   │   └── ScreenshotController.qml  # Képernyőkép-módok indítása
 │   ├── settings/
+│   │   ├── AiPage.qml                # AI panel szolgáltatói: be/ki, saját parancsok
 │   │   ├── AutostartController.qml   # XDG autostart és systemd user service állapot
 │   │   ├── AutostartPage.qml         # Autostart és szolgáltatáskezelő
-│   │   ├── BarLayoutLane.qml         # Drag-and-drop célzóna
-│   │   ├── BarLayoutPage.qml         # Topbar elrendezésszerkesztő
-│   │   ├── BarModuleCard.qml         # Mozgatható modul-kártya
+│   │   ├── BarLayoutPage.qml         # Topbar-szerkesztő: előnézet, kijelölt modul, rejtett polc
+│   │   ├── BarLayoutPreview.qml      # A sáv vízszintes előnézete bal/közép/jobb zónával
+│   │   ├── BarModuleChip.qml         # Húzható modul: ikon a sávon, felirattal a polcon
 │   │   ├── CalendarPage.qml          # Google Naptár bejelentkezés és naptárválasztás
 │   │   ├── DefaultAppsController.qml # MIME-alapú alapértelmezett alkalmazások és terminál
 │   │   ├── DefaultAppsPage.qml       # Alapértelmezett alkalmazások oldala
@@ -255,6 +266,7 @@ vellum_shell/
 │   │   ├── KeybindingsController.qml # Gyorsbillentyűk beolvasása
 │   │   ├── KeybindingsPage.qml       # Kereshető gyorsbillentyű-jegyzék
 │   │   ├── MonitorCanvas.qml         # Monitor-elrendezés vászon
+│   │   ├── PluginsPage.qml           # Pluginok kapcsolói és saját beállításaik
 │   │   ├── SegmentedTabs.qml         # Nézetváltó (pl. Login apps / User services)
 │   │   ├── SettingsController.qml    # A settings állapota és backend-hívásai
 │   │   ├── SettingsSection.qml       # Szekció: cím, leírás, műveletek, sorok kártyában
@@ -292,9 +304,10 @@ vellum_shell/
 │   └── vellum.lua                    # LazyVim spec: colorscheme és élő újratöltés
 ├── pam/                              # PAM profil a zárolóképernyőhöz
 │   └── vellum-shell
+├── plugins/                          # Opcionális pluginok, bekapcsolásig nem futnak
+│   ├── README.md                     # Rövid útmutató; a teljes leírás a skill
+│   └── uptime/                       # Referencia-plugin: main, barWidget, settings
 ├── scripts/                          # Külső shell műveletek
-│   ├── ai-usage-claude
-│   ├── ai-usage-codex
 │   ├── aur-install
 │   ├── backend-install
 │   ├── community-install             # AUR (Arch) vagy COPR (Fedora)
@@ -314,7 +327,6 @@ vellum_shell/
 │   ├── settings-migrate              # Régi beállításfájlok átemelése a `settings.json`-ba
 │   ├── shell-run                     # Felügyelt Quickshell: összeomlás után újraindítja
 │   ├── shell-start
-│   ├── theme-current
 │   ├── theme-refresh
 │   ├── tui-install
 │   ├── tui-remove
@@ -365,7 +377,8 @@ vellum_shell/
 │   ├── SettingSlider.qml             # Csúszka vezérlő
 │   ├── SettingToggle.qml             # Kapcsoló vezérlő
 │   ├── StatusCard.qml                # Állapotkártya a lenyíló panelek tetején
-│   └── ShellLogo.qml                 # Shell embléma (kalligrafikus V), témaszínt vesz fel
+│   ├── ShellLogo.qml                 # Shell embléma (kalligrafikus V), témaszínt vesz fel
+│   └── WheelScroll.qml               # Lendület nélküli görgős görgetés: utána az első kattintás is átmegy
 ├── .gitignore
 ├── install.sh                        # Interaktív (gum) telepítő; `curl | bash` bootstrap is
 └── setup.sh                          # Kompatibilitási alias: exec install.sh
@@ -413,6 +426,20 @@ vellum_shell/
 - Nem hivatkozik shell feature ID-kra vagy core singletonokra.
 - Az adatokat property-ken, a műveleteket signalokon keresztül kapja.
 
+### `plugins/`
+
+- Egy mappa egy plugin: `plugin.json` (id, name, version, author, description,
+  `vellumApi`, `entryPoints`) és QML belépési pontok (`main`, `barWidget`,
+  `settings`).
+- A `core/PluginRegistry.qml` esemény-vezérelten fedezi fel őket; a ki/be
+  kapcsolt állapot és a pluginok saját beállításai a `settings.json` `plugins`
+  szekciójában vannak. Új plugin alapból ki van kapcsolva.
+- A plugin csak a `ui/` réteget importálja, a shell állapotát a kapott `api`
+  objektumon (`core/PluginApi.qml`) keresztül éri el. Egy hibás plugin csak
+  önmagát tiltja le.
+- Bekapcsolt plugin QML-fájljának mentése az egész shellt újratölti (a QML motor
+  gyorsítótárazza a lefordított komponenst); a manifest változása élőben hat.
+
 ### `features/`
 
 - Egy mappa egy felhasználói funkció.
@@ -449,6 +476,10 @@ Az alsóbb réteg nem importálhat magasabb réteget. A `core/` nem importál `f
 - A backend socketje (`$XDG_RUNTIME_DIR/vellum-shell.sock`), a protokoll `v: 1`
   verziója, valamint a topicok és metódusok nevei kompatibilisek maradnak: ezekre
   épül a QML kliens, a CLI és a settings app is.
+- A plugin API 1 (`core/PluginApi.qml` tagjai, a `plugin.json` mezői és a
+  belépési pontok kezdőértékei: `api`, `barScreen`) csak bővülhet; a `plugins`
+  IPC target (`list`, `enable`, `disable`, `toggle`, `rescan`, `settings`)
+  kompatibilis marad.
 - A `themes/<slug>/theme.conf` kulcsai kompatibilisek maradnak; a generátorok
   kimenetét golden teszt védi a korábbi bash scriptek rögzített kimenetével.
 
@@ -480,6 +511,12 @@ Az alsóbb réteg nem importálhat magasabb réteget. A `core/` nem importál `f
   enged fel a homály, a fátyol, a vignetta és a vízjel. A `WlSessionLock`-ot csak
   akkor engedjük el, amikor a felület már pontosan az asztali háttérkép, így az
   utolsó képkocka és az asztal között nincs ugrás.
+- „Afterimage” lockscreen és greeter: nyugalomban csak az éles háttérkép és egy
+  kis óra; az első billentyűre 2,39:1-es filmsávok, enyhe homály és egy fénycsík,
+  amelyen a jelszó karakterei utófénnyel felvillanó vonások. A csík színe az
+  állapot (akcent, Caps Lock sárga, hiba piros, feloldáskor felvillan). A greeter
+  mindig ebben az állapotban van; a munkamenet, a kiosztás és az energia az alsó
+  sávba került.
 - A bejelentkező képernyő SDDM helyett greetd + Quickshell egy minimális
   Hyprlandben (`greeter/hyprland.lua`): ugyanazok a lock-komponensek, plusz
   felhasználó- és munkamenet-választó, kiosztás, energia. X szerver nincs, a
@@ -518,4 +555,3 @@ Az alsóbb réteg nem importálhat magasabb réteget. A `core/` nem importál `f
 ### Következő
 
 - Integrációs teszt külön vagy nested Wayland sessionben.
-- `ai-usage-claude` / `ai-usage-codex` portolása, ha megéri.

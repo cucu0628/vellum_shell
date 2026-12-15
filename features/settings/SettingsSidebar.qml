@@ -137,6 +137,8 @@ Rectangle {
     Flickable {
         id: navigationScroll
 
+        SharedUi.WheelScroll { flickable: navigationScroll }
+
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: searchField.bottom
@@ -212,7 +214,7 @@ Rectangle {
                             scale: entryPress.pressed ? 0.98 : 1
 
                             Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                            Behavior on scale { SpringAnimation { spring: 9; damping: 0.55; epsilon: 0.0005 } }
+                            Behavior on scale { SharedUi.PressMotion { pressed: entryPress.pressed } }
 
                             SharedUi.IconGlyph {
                                 id: glyph

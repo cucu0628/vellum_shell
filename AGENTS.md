@@ -17,6 +17,7 @@ ui        -> QtQuick only
 - `core/` contains shared platform controllers and the Rust-backend client.
 - `features/<name>/` owns one user-facing feature. Keep feature-specific UI and state here.
 - `ui/` is for reusable, feature-independent QML components.
+- `plugins/<id>/` holds optional plugins: a `plugin.json` manifest plus QML entry points, loaded by `core/PluginRegistry.qml` and toggled in Settings > Plugins. To write or debug a plugin, follow the `vellum-plugin-dev` skill in `.agents/skills/vellum-plugin-dev/SKILL.md` (also linked as `.claude/skills/vellum-plugin-dev`). Plugins import only `ui/` and reach shell state through their `api` object; extend `core/PluginApi.qml` instead of importing `core/` or `features/` from a plugin, and treat plugin API 1 as a compatibility contract (add members, never remove or change them).
 - `backend/` is the Rust daemon, IPC implementation, and theme engine.
 - `scripts/` contains small installers and interactive helpers; do not move daemon-owned state polling back into scripts.
 
@@ -67,7 +68,7 @@ cargo clippy --manifest-path backend/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path backend/Cargo.toml
 
 # QML (from the repository root)
-qmllint shell.qml LockShell.qml GreeterShell.qml SplashShell.qml app/*.qml core/*.qml ui/*.qml features/*/*.qml
+qmllint shell.qml LockShell.qml GreeterShell.qml SplashShell.qml app/*.qml core/*.qml ui/*.qml features/*/*.qml plugins/*/*.qml
 
 # Bash, when ShellCheck is installed
 shellcheck setup.sh install.sh scripts/*
@@ -77,7 +78,7 @@ For executable Python helpers, first use a temporary cache/config directory and 
 
 The QML shell has no nested-Wayland integration suite. For changes involving session lock, authentication, display management, package installation, or power operations, report the manual test still required instead of exercising it on the user's active session.
 
-Theme generator changes must keep `cargo test --manifest-path backend/Cargo.toml` green. Do not regenerate `backend/tests/golden/` casually; `backend/tests/capture-golden.sh` is historical and depends on removed Bash generators.
+Theme generator changes must keep `cargo test --manifest-path backend/Cargo.toml` green. Do not regenerate `backend/tests/golden/` casually; it was captured from the removed Bash generators.
 
 `backend/tests/ipc_contract.rs` records the `vellum describe` surface. Changing a
 topic, a method name, or a required parameter fails that test on purpose: update

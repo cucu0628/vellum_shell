@@ -7,3 +7,12 @@ current-theme
 gtk-theme.css
 push-both.sh
 backend/target/
+
+# Pluginok: csak a beepitett minta es a leiras kerul a repoba; a kulon
+# telepitett pluginok (sajat git repoval vagy anelkul) helyiek maradnak.
+/plugins/*
+!/plugins/README.md
+!/plugins/uptime/
+
+# Claude Code helyi beallitasai
+/.claude/settings.local.json

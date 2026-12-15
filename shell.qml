@@ -103,10 +103,31 @@ ShellRoot {
     }
     readonly property var shellSettings: settingsStore
 
+    // Pluginok: `plugins/<id>/plugin.json` + QML belepesi pontok. A
+    // bekapcsolt allapot a settings.json `plugins` szekcioja; egy hibas
+    // plugin csak magat tiltja le, a shell tovabb fut.
+    Core.PluginRegistry {
+        id: pluginRegistry
+
+        shellDir: shellRoot.shellDir
+        settings: shellRoot.shellSettings
+        theme: shellRoot.shellTheme
+        backend: shellRoot.shellBackend
+        barHeight: shellRoot.barHeight
+        gameMode: shellRoot.gameModeState
+        focusedScreenProvider: function() { return shellRoot.focusedScreen() }
+        openSettingsProvider: function(pluginId) {
+            settingsApp.pluginFocus = pluginId
+            popupCoordinator.openSettingsPage("plugins")
+        }
+    }
+    readonly property var shellPlugins: pluginRegistry
+
     Core.BarLayoutController {
         id: barLayoutController
 
         settings: shellRoot.shellSettings
+        extraModules: pluginRegistry.barModules
     }
     readonly property var barLayoutState: barLayoutController
 
@@ -137,7 +158,7 @@ ShellRoot {
 
     LiveWallpaperFeature.LiveAudio {
         id: liveAudio
-        spectrum: cavaController.spectrum
+        spectrum: running ? cavaController.spectrum : []
         // Jatek kozben a hatter ugyis takarasban van: a kepkockankenti
         // elemzes all, a jelenet a nyugalmi helyzeteben marad.
         running: (liveScenes.reactsToMusic(wallpaperStore.shownScene) && !gameMode.active) || themeSwitcher.opened
@@ -356,6 +377,8 @@ ShellRoot {
         property string requestedPage: ""
         // A Network oldalon rogton megnyitando 802.1X bejelentkezes halozata.
         property string networkFocus: ""
+        // A Plugins oldalon lenyitando plugin (egy plugin `api.openSettings()`-e).
+        property string pluginFocus: ""
 
         function showPage(page) {
             requestedPage = page
@@ -382,6 +405,9 @@ ShellRoot {
                     bluetoothStatus: bluetoothStatusController
                     networkFocus: settingsApp.networkFocus
                     onNetworkFocusConsumed: settingsApp.networkFocus = ""
+                    plugins: shellRoot.shellPlugins
+                    pluginFocus: settingsApp.pluginFocus
+                    onPluginFocusConsumed: settingsApp.pluginFocus = ""
                     shellDir: shellRoot.shellDir
                     visible: settingsApp.opened
                     Component.onCompleted: if (settingsApp.requestedPage !== "") activePage = settingsApp.requestedPage
@@ -556,11 +582,12 @@ ShellRoot {
 
     App.LazyPopup {
         id: audioPopup
+        unloadDelay: 2000
         popupComponent: Component {
             AudioFeature.AudioPopup {
                 theme: shellRoot.shellTheme
                 barHeight: shellRoot.barHeight
-                cavaSpectrum: cavaController.spectrum
+                cavaSpectrum: visible ? cavaController.spectrum : []
                 screen: audioPopup.screen
                 onAdvancedRequested: popupCoordinator.openSettingsPage("sound")
             }
@@ -636,9 +663,10 @@ ShellRoot {
         popupComponent: Component {
             AiFeature.AiUsagePopup {
                 theme: shellRoot.shellTheme
+                backend: shellRoot.shellBackend
                 barHeight: shellRoot.barHeight
                 screen: aiPopup.screen
-                shellDir: shellRoot.shellDir
+                onSettingsRequested: popupCoordinator.openSettingsPage("ai")
             }
         }
     }
@@ -740,6 +768,7 @@ ShellRoot {
         audioController: audioSummaryController
         brightnessController: brightnessController
         gameMode: gameMode
+        plugins: shellRoot.shellPlugins
     }
 
     // AGRESSZÍV MONITOR SZŰRÉS (Csak egyedi nevű monitorok)
@@ -770,6 +799,7 @@ ShellRoot {
             visibleWorkspaceIds: shellRoot.visibleWorkspaceIds
             occupiedWorkspaceIds: shellRoot.occupiedWorkspaceIds
             layoutController: shellRoot.barLayoutState
+            pluginRegistry: shellRoot.shellPlugins
             activePlayer: shellRoot.activePlayer
             hasMediaSource: mprisController.players.length > 0
             cavaValues: cavaController.values
@@ -838,7 +868,7 @@ ShellRoot {
                 selectedPlayerDbusName: mediaPopup.selectedPlayerDbusName
                 barHeight: shellRoot.barHeight
                 activePlayer: shellRoot.activePlayer
-                cavaValues: cavaController.spectrum
+                cavaValues: visible ? cavaController.spectrum : []
                 calendarNow: shellRoot.calendarNow
                 monthNames: shellRoot.monthNames
                 dayNames: shellRoot.dayNames

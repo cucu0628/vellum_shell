@@ -73,7 +73,7 @@ Item {
     property real position: currentIndex
     Behavior on position {
         enabled: deck.animated
-        NumberAnimation { duration: 420; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 325; easing.type: Easing.OutQuad }
     }
 
     // Modellcserenel (nyitas, kereses) ugras, nem forgas.
@@ -93,20 +93,27 @@ Item {
         return Math.max(0, Math.min(1, 1 - (angle - 82) / 24))
     }
 
+    // Korbuffer: lapozaskor csak a kilepo hely kap uj tartalmat.
+    // A tobbi lap megtartja a kepet es az animaciojat.
+    readonly property int capacity: aheadCount + behindCount + 1
+    readonly property int firstIndex: Math.max(0, currentIndex - behindCount)
+
     Repeater {
-        model: deck.model
+        model: Math.min(deck.capacity, deck.model.length)
 
         delegate: Item {
             id: slot
 
-            required property var modelData
             required property int index
 
-            readonly property real offset: index - deck.position
-            readonly property int distance: index - deck.currentIndex
-            readonly property bool near: distance <= deck.aheadCount && distance >= -deck.behindCount
-            readonly property bool focused: index === deck.currentIndex
-            readonly property bool confirmed: deck.confirmingIndex === index
+            readonly property int entryIndex: index + deck.capacity
+                * Math.ceil((deck.firstIndex - index) / deck.capacity)
+            readonly property var modelData: entryIndex < deck.model.length ? deck.model[entryIndex] : null
+            readonly property real offset: entryIndex - deck.position
+            readonly property int distance: entryIndex - deck.currentIndex
+            readonly property bool near: entryIndex < deck.model.length && distance <= deck.aheadCount
+            readonly property bool focused: entryIndex === deck.currentIndex
+            readonly property bool confirmed: deck.confirmingIndex === entryIndex
             readonly property bool otherConfirmed: deck.confirmingIndex >= 0 && !confirmed
             readonly property real angle: deck.angleFor(offset)
             readonly property real fade: deck.fadeFor(offset, angle)
@@ -208,8 +215,8 @@ Item {
                     }
                 }
                 onClicked: {
-                    if (slot.focused) deck.activated(slot.index)
-                    else deck.currentRequested(slot.index)
+                    if (slot.focused) deck.activated(slot.entryIndex)
+                    else deck.currentRequested(slot.entryIndex)
                 }
             }
         }

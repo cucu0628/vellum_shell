@@ -204,6 +204,8 @@ Item {
     Flickable {
         id: settingsFlickable
 
+        SharedUi.WheelScroll { flickable: settingsFlickable }
+
         anchors.fill: parent
         contentWidth: width
         // A lebego megerosito kartya ne takarja el a lap aljat.

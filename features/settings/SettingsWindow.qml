@@ -22,6 +22,9 @@ FloatingWindow {
     property var networkStatus: null
     property var bluetoothStatus: null
     property string networkFocus: ""
+    // core/PluginRegistry.qml, es a Plugins oldalon lenyitando plugin.
+    property var plugins: null
+    property string pluginFocus: ""
     required property string shellDir
     property alias activePage: settingsController.activePage
 
@@ -89,12 +92,26 @@ FloatingWindow {
         "description": "Connect Google Calendar to show your events in the calendar panel.",
         "keywords": "google events oauth sign in account sync"
     }, {
+        "id": "ai",
+        "label": "AI usage",
+        "icon": "󰚩",
+        "group": "Shell",
+        "description": "Choose which AI subscriptions the AI panel shows, or add your own.",
+        "keywords": "ai claude codex antigravity gemini copilot github cursor provider limits quota subscription custom command"
+    }, {
         "id": "keybindings",
         "label": "Keybindings",
         "icon": "󰌆",
         "group": "Shell",
         "description": "Every shortcut Hyprland currently has bound.",
         "keywords": "shortcuts hotkeys keys binds"
+    }, {
+        "id": "plugins",
+        "label": "Plugins",
+        "icon": "󰐱",
+        "group": "Shell",
+        "description": "Turn installed plugins on or off and adjust their settings.",
+        "keywords": "plugin plugins extensions addons add-ons widgets modules manifest third party"
     }, {
         "id": "defaults",
         "label": "Default apps",
@@ -126,6 +143,7 @@ FloatingWindow {
     }
     signal closeRequested()
     signal networkFocusConsumed()
+    signal pluginFocusConsumed()
 
     // A `settingsController` sajat `opened` bindingjere ujratolt, a tobbi
     // controller viszont nem figyeli az ablakot -- azokat itt inditjuk. Igy a
@@ -189,6 +207,7 @@ FloatingWindow {
     KeybindingsController {
         id: keybindingsState
         shellDir: window.shellDir
+        backend: window.backend
     }
 
     // Oldalvaltas a tartalombol is: Ctrl+Tab / Ctrl+Shift+Tab es
@@ -266,15 +285,13 @@ FloatingWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(parent.width - 64, contentPane.maxContentWidth)
 
-                NumberAnimation {
+                SharedUi.SlideMotion {
                     id: pageReveal
 
                     target: content
                     property: "reveal"
                     from: 0
                     to: 1
-                    duration: 260
-                    easing.type: Easing.OutCubic
                 }
 
                 Connections {
@@ -375,7 +392,7 @@ FloatingWindow {
                     enabled: !hyprPage || settingsController.backendAvailable
                     opacity: content.reveal
                     transform: Translate {
-                        y: Math.round((1 - content.reveal) * 10)
+                        y: (1 - content.reveal) * 8
                     }
                     sourceComponent: {
                         switch (settingsController.activePage) {
@@ -395,12 +412,16 @@ FloatingWindow {
                             return defaultAppsPage;
                         case "calendar":
                             return calendarPage;
+                        case "ai":
+                            return aiPage;
                         case "system":
                             return systemPage;
                         case "autostart":
                             return autostartPage;
                         case "keybindings":
                             return keybindingsPage;
+                        case "plugins":
+                            return pluginsPage;
                         default:
                             return displayPage;
                         }
@@ -506,6 +527,16 @@ FloatingWindow {
     }
 
     Component {
+        id: aiPage
+
+        AiPage {
+            backend: window.backend
+            theme: window.theme
+        }
+
+    }
+
+    Component {
         id: systemPage
 
         SystemPage {
@@ -522,6 +553,18 @@ FloatingWindow {
         AutostartPage {
             controller: autostartState
             theme: window.theme
+        }
+
+    }
+
+    Component {
+        id: pluginsPage
+
+        PluginsPage {
+            registry: window.plugins
+            focusPlugin: window.pluginFocus
+            theme: window.theme
+            onFocusConsumed: window.pluginFocusConsumed()
         }
 
     }

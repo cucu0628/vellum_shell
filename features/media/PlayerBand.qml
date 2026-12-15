@@ -107,7 +107,7 @@ Item {
     implicitHeight: hasTrack || choosing ? 164 : 44
     clip: true
 
-    Behavior on implicitHeight { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+    Behavior on implicitHeight { SharedUi.SlideMotion { duration: 220 } }
 
     ClippingRectangle {
         anchors.fill: parent

@@ -66,6 +66,10 @@ terminal helpers.
   center and right zones, or hidden.
 - Searchable Launcher actions for guided package, AUR/COPR, web app, and terminal
   app installation and removal.
+- Plugins: folders in `plugins/` with a `plugin.json` manifest (id, name,
+  version, author, description) and QML entry points for background work, a
+  top-bar module, and their own settings. Settings > Plugins turns each one on
+  or off; new plugins start off. See [`plugins/README.md`](plugins/README.md).
 
 Popups are loaded on demand and coordinated so that overlapping shell surfaces
 do not remain open at the same time.
@@ -104,7 +108,7 @@ require the corresponding command:
 | VPN plugin password prompts (OpenVPN, OpenConnect) | `nm-applet` (optional, not started by default) |
 | Audio visualization | `cava` (optional) |
 | Battery status | UPower daemon (optional) |
-| AI usage panel | `codex` and/or `claude` CLI with an active subscription login |
+| AI usage panel | The signed-in CLI of each provider shown: `claude`, `codex`, `agy` (Antigravity), `gh` (GitHub Copilot); custom providers need only their own command |
 | Weather | Internet access to Open-Meteo (the backend does the request) |
 | Google Calendar | A browser for sign-in and a one-time Desktop OAuth client from Google Cloud Console |
 | Screenshot capture | `grim`, `slurp`, `magick`, `hyprctl`, `jq`; the selection freezes the screen with `wayfreeze` or, failing that, `hyprpicker`, and still works without either |
@@ -296,6 +300,7 @@ quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call TARGET ME
 | `screenshot` | `capture`, `window`, `workspace`, `region` |
 | `screensaver` | `start`, `stop`, `toggle` |
 | `gameMode` | `toggle`, `on`, `off`, `auto` (drop the manual choice), `status` |
+| `plugins` | `list` (one `id<TAB>on/off/invalid<TAB>version<TAB>error` line per plugin), `enable ID`, `disable ID`, `toggle ID`, `rescan`, `settings ID` |
 
 Every overlay opens on the focused monitor and closes the others, because they
 all go through `app/PopupCoordinator.qml`. `about` is the one exception: it is
@@ -617,11 +622,12 @@ wallpapers by name. Clicking a blade brings it upright; clicking the upright
 blade, the pivot, or pressing `Enter` applies it. `Esc` or a click on empty
 space closes.
 
-The wallpaper picker starts with three live wallpapers (experimental) that the
+The wallpaper picker starts with four live wallpapers (experimental) that the
 shell draws itself in the current theme's colours instead of showing an image:
-**Silk**, still ribbons that ripple once when picked, and **Horizon** and
-**Ensō**, which react to music through the shared cava spectrum. Picking one
-only stores `wallpaper.live` in `settings.json`; the backend keeps the last
+**Silk**, still ribbons that ripple once when picked, **Horizon** and **Ensō**,
+which react to music through the shared cava spectrum, and **Parallax**,
+a mountain landscape whose layers shift as the pointer moves over the desktop.
+Picking one only stores `wallpaper.live` in `settings.json`; the backend keeps the last
 image, so the dynamic theme and the lock screen still use that. Picking an image
 turns the live wallpaper off again. With no wallpaper image at all, Silk is the
 built-in default background. The audio analysis runs only while a
@@ -763,6 +769,36 @@ The client can also come from `VELLUM_GOOGLE_CLIENT_ID` and
 time, which bakes it into the binary. The downloaded `client_secret_*.json`
 file is accepted as `google-oauth.json` too.
 
+### AI usage panel
+
+The AI icon in the top bar opens the remaining session, weekly or monthly
+allowance of your AI subscriptions. Settings → AI usage chooses which ones it
+shows. Four providers are built in and need no setup beyond their own CLI
+sign-in:
+
+| Provider | Source |
+| --- | --- |
+| Claude Code | The usage API with the token from `claude auth login` |
+| Codex | `codex app-server`, after `codex login` |
+| Antigravity | `agy usage`, after `agy login` |
+| GitHub Copilot | The Copilot API with the `gh auth login` token |
+
+Claude Code and Codex are shown by default. **Add provider** takes a name and
+any shell command that prints one JSON object; `remaining` or `used` can be a
+fraction or a percentage, and the panel shows the first two limits:
+
+```json
+{"plan": "Pro", "status": "", "limits": [
+  {"label": "Monthly", "remaining": 42, "resetsAt": "2027-01-01T00:00:00Z"}]}
+```
+
+The daemon runs the checks while the panel or the settings page is open, at
+most once a minute and every five minutes after that. The CLIs run in their
+own transient systemd scope, so they do not count against the daemon's memory
+limit. The choices are stored in
+`$XDG_CONFIG_HOME/vellum-shell/ai-providers.json` (`0600`, because a custom
+command may carry an API key).
+
 ### Themes
 
 Each `themes/<slug>/theme.conf` defines six values:
@@ -862,6 +898,7 @@ vellum_shell/
 ├── core/                  Platform and shared state controllers
 ├── features/              Self-contained shell features and surfaces
 ├── ui/                    Reusable feature-independent QML components
+├── plugins/               Optional plugins (plugin.json + QML), off until enabled
 ├── backend/               Rust backend: theme engine and state daemon
 │   ├── src/modules/       One file per capability (theme, network, vpn, ...)
 │   ├── templates/         Theme output templates, editable without rebuilding
@@ -907,6 +944,12 @@ vellum call clipboard copy '{"id":12}'   # put a history entry back on the clipb
 `describe` is the contract: clients discover what exists instead of hardcoding
 it, which is what the Settings app is built on.
 
+While the media panel is open, the shell calls the backend method
+`audio.position` with `{"player":"org.mpris.MediaPlayer2.example"}`. It returns
+`{"seconds":12.5}` over the existing IPC connection. The daemon shares its
+session bus connection across reads. With an older or unavailable daemon the
+panel falls back to `gdbus`.
+
 Topics are lazy. A module's loop only runs while something is subscribed, so an
 idle daemon costs no CPU and about 7 MB of memory. The one exception is
 `clipboard`: history has to be recorded even while the shell is not looking, so
@@ -926,6 +969,7 @@ the daemon keeps that module running from start-up.
 | `sysstats` | `/proc`, `statvfs` | `df -P /` |
 | `weather` | Open-Meteo | three `curl` calls per panel open |
 | `calendar` | Google Calendar API, OAuth sign-in through the browser | — |
+| `ai` | Claude usage API, `codex app-server`, `agy usage`, GitHub Copilot API through the `gh` token, custom commands; choices in `$XDG_CONFIG_HOME/vellum-shell/ai-providers.json` | `scripts/ai-usage-claude`, `scripts/ai-usage-codex` |
 | `hypr` | `hyprctl`, `/sys/class/drm` EDID | hand-edited Hyprland config files |
 | `audio` (calls only) | `pw-dump` for sound card profiles, `wpctl set-profile`, `pactl move-sink-input` | `pavucontrol` |
 
@@ -938,8 +982,18 @@ is visible without a reload:
 
 ```text
 ~/.config/hypr/vellum_display.lua   hl.monitor() per configured display
-~/.config/hypr/vellum_tuning.lua    hl.config() for gaps, decoration, input
+~/.config/hypr/vellum_tuning.lua    hl.config() for gaps, decoration, input,
+                                    plus your custom keybinds
 ```
+
+Settings > Keybindings > My shortcuts adds your own keybinds. Each one runs a
+command through `hl.dsp.exec_cmd` and can carry window rules for the window it
+opens: floating with a size in pixels or percent of the screen, centred,
+pinned, tiled, maximized or fullscreen, a target workspace (optionally in the
+background) and no initial focus. A custom bind `hl.unbind`s the keys first, so
+it replaces whatever Hyprland had there; switching it off or deleting it reloads
+Hyprland so the original binding returns. `hypr.setBind` and `hypr.removeBind`
+are the IPC calls behind the page, and `hypr.reset` takes `binds` as a scope.
 
 `install.sh` appends both to the `require` list in `hyprland.lua`, after your own
 modules, so their values win. Deleting the JSON store (or the System page's
@@ -990,7 +1044,7 @@ The same gates run in CI (`.github/workflows/checks.yml`). To run a single piece
 cargo fmt --manifest-path backend/Cargo.toml --check
 cargo clippy --manifest-path backend/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path backend/Cargo.toml
-qmllint shell.qml LockShell.qml GreeterShell.qml SplashShell.qml app/*.qml core/*.qml ui/*.qml features/*/*.qml
+qmllint shell.qml LockShell.qml GreeterShell.qml SplashShell.qml app/*.qml core/*.qml ui/*.qml features/*/*.qml plugins/*/*.qml
 shellcheck setup.sh install.sh scripts/*
 python3 -B -m unittest discover -s tests -p 'test_*.py'
 node tests/notifications.js

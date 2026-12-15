@@ -97,10 +97,15 @@ PanelWindow {
         opacity: osd.shown ? 1 : 0
         // Alulrol usztat a helyere, eltuneskor vissza.
         transform: Translate {
-            y: (1 - card.opacity) * 8
+            y: (1 - card.opacity) * 10
         }
 
-        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            SharedUi.SlideMotion {
+                exiting: !osd.shown
+                duration: exiting ? 110 : 160
+            }
+        }
 
         // Rendszer: akcentes csempe a hangszoroval. Zene: a borito, ha van.
         Rectangle {

@@ -297,7 +297,7 @@ PanelWindow {
         property: "unfold"
         from: 0.2
         to: 1
-        duration: 560
+        duration: 440
         easing.type: Easing.OutCubic
     }
 

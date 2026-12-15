@@ -32,7 +32,7 @@ QtObject {
     function submit(user, secret) {
         failed = false
         busy = true
-        statusText = "Checking..."
+        statusText = "Checking…"
 
         if (awaitingAnswer) {
             prompt = ""
@@ -55,7 +55,7 @@ QtObject {
 
     // `quit` hamis: a kilepest a greeter maga intezi, a felengedo animacio utan.
     function launch(command, environment) {
-        statusText = "Starting session..."
+        statusText = "Starting session…"
         Greetd.launch(command, environment, false)
     }
 
@@ -100,7 +100,7 @@ QtObject {
         }
 
         function onAuthFailure(message) {
-            root.fail("Wrong password")
+            root.fail("Wrong password. Type it again.")
         }
 
         function onError(error) {

@@ -36,10 +36,17 @@ ShellRoot {
     property alias outline: themeController.outline
     property alias wallpaper: themeController.wallpaper
     property alias alertColor: themeController.alert
+    property alias warningColor: themeController.warning
+    property alias brightColor: themeController.bright
+    property alias matteColor: themeController.darker
     readonly property var theme: themeController
     property bool ready: false
     property bool closing: false
     property bool thawing: false
+    // A greeter mindig "felvetel kozben" van: a felhasznalot es a munkamenetet
+    // latni kell, mielott barki gepelne (lasd InputLockView).
+    readonly property bool live: true
+    property bool capsLock: false
     // A belepes vege: a felulet feketebe usztat (lasd finishLogin).
     property bool fadingOut: false
     property int revealStep: 0
@@ -85,6 +92,12 @@ ShellRoot {
         }
         password = ""
     }
+
+    // A lockRoot felulet resze; a greeter mindig aktiv, nincs mit felebreszteni.
+    function engage() {}
+
+    // Uj karakter a hiba utan: az uj probalkozas kezdete.
+    onPasswordChanged: if (password !== "" && failed) auth.failed = false
 
     // A PasswordField es az AmbientLockView ezt hivja Enterre.
     function tryUnlock() {
@@ -326,8 +339,10 @@ ShellRoot {
                 sourceComponent: LockUi.AmbientLockView {
                     lockRoot: root
                     screenName: surface.modelData.name
-                    idleText: root.preview ? "Greeter preview" : "Ready to sign in"
-                    inputHint: "Sign in on " + root.effectiveInputMonitorName
+                    title: root.userLabel
+                    inputHint: root.preview
+                        ? "Greeter preview"
+                        : "Sign in on " + root.effectiveInputMonitorName
                 }
             }
 

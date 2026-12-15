@@ -15,9 +15,10 @@ else
     arch)
       mapfile -t packages < <(pacman -Qqe | sort -u | fzf_many "remove packages" "pacman -Qi {} 2>/dev/null || true")
       ;;
+    # A dnf csendben (2>/dev/null) kerdezhetne: --assumeno + </dev/null, hogy ne akadjon el.
     fedora)
-      mapfile -t packages < <(dnf repoquery --userinstalled --queryformat '%{name}' 2>/dev/null \
-        | sort -u | fzf_many "remove packages" "dnf info --installed {} 2>/dev/null || true")
+      mapfile -t packages < <(dnf repoquery --assumeno --userinstalled --queryformat '%{name}\n' </dev/null 2>/dev/null \
+        | awk 'NF' | sort -u | fzf_many "remove packages" "dnf info --assumeno --installed {} </dev/null 2>/dev/null || true")
       ;;
   esac
 fi

@@ -112,10 +112,6 @@ impl Hub {
         self.modules.get(topic).is_some_and(|module| module.always_on())
     }
 
-    pub fn has_topic(&self, topic: &str) -> bool {
-        self.modules.contains_key(topic)
-    }
-
     pub async fn snapshot(&self, topic: &str) -> Option<Value> {
         self.snapshots.read().await.get(topic).cloned()
     }

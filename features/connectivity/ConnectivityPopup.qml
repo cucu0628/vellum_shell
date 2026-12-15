@@ -107,7 +107,7 @@ PanelWindow {
                             height: tabTrack.height - 4
                             radius: 6
                             color: Qt.rgba(1, 1, 1, 0.08)
-                            Behavior on x { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+                            Behavior on x { SharedUi.SlideMotion {} }
                         }
 
                         Row {
@@ -271,11 +271,8 @@ PanelWindow {
         }
 
         Behavior on height {
-            NumberAnimation {
-                duration: 210
-                easing.type: Easing.OutCubic
-            }
-
+            enabled: sheet.shown && sheet.reveal > 0
+            SharedUi.SlideMotion {}
         }
 
     }

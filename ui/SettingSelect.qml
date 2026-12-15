@@ -456,6 +456,8 @@ Item {
         ListView {
             id: optionList
 
+            WheelScroll { flickable: optionList }
+
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.top: searchBox.bottom

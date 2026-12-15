@@ -1,0 +1,18 @@
+{
+  "id": "uptime",
+  "name": "Uptime",
+  "version": "1.0.0",
+  "author": "Vellum Shell",
+  "description": "Shows how long the system has been running. A small reference plugin that uses every entry point.",
+  "license": "GPL-3.0-or-later",
+  "icon": "󰔟",
+  "vellumApi": 1,
+  "entryPoints": {
+    "main": "Main.qml",
+    "barWidget": "BarWidget.qml",
+    "settings": "Settings.qml"
+  },
+  "bar": {
+    "defaultZone": "right"
+  }
+}

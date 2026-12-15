@@ -156,10 +156,6 @@ QtObject {
         trayMenu.openFor(nextScreen, model, globalX)
     }
 
-    function closeTrayMenu() {
-        trayMenu.close()
-    }
-
     // -- settings ------------------------------------------------------------
 
     function setSettingsOpen(open) {
@@ -253,10 +249,8 @@ QtObject {
     function setRemovableOpen(open, nextScreen) { setOverlayOpen("removable", open, nextScreen) }
     function toggleRemovable(nextScreen) { toggleOverlay("removable", nextScreen) }
 
-    function setPrivacyOpen(open, nextScreen) { setOverlayOpen("privacy", open, nextScreen) }
     function togglePrivacy(nextScreen) { toggleOverlay("privacy", nextScreen) }
 
-    function setAiOpen(open, nextScreen) { setOverlayOpen("ai", open, nextScreen) }
     function toggleAi(nextScreen) { toggleOverlay("ai", nextScreen) }
 
     // -- media ---------------------------------------------------------------
