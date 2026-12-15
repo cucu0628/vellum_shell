@@ -255,9 +255,9 @@ vellum_shell/
 │   │   ├── AiPage.qml                # AI panel szolgáltatói: be/ki, saját parancsok
 │   │   ├── AutostartController.qml   # XDG autostart és systemd user service állapot
 │   │   ├── AutostartPage.qml         # Autostart és szolgáltatáskezelő
-│   │   ├── BarLayoutLane.qml         # Drag-and-drop célzóna
-│   │   ├── BarLayoutPage.qml         # Topbar elrendezésszerkesztő
-│   │   ├── BarModuleCard.qml         # Mozgatható modul-kártya
+│   │   ├── BarLayoutPage.qml         # Topbar-szerkesztő: előnézet, kijelölt modul, rejtett polc
+│   │   ├── BarLayoutPreview.qml      # A sáv vízszintes előnézete bal/közép/jobb zónával
+│   │   ├── BarModuleChip.qml         # Húzható modul: ikon a sávon, felirattal a polcon
 │   │   ├── CalendarPage.qml          # Google Naptár bejelentkezés és naptárválasztás
 │   │   ├── DefaultAppsController.qml # MIME-alapú alapértelmezett alkalmazások és terminál
 │   │   ├── DefaultAppsPage.qml       # Alapértelmezett alkalmazások oldala

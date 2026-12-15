@@ -4,7 +4,7 @@ import QtQuick
 // minden modulja pontosan egy zonaban szerepel; a `hidden` ugyanennek a negyedik,
 // nem renderelt zonaja. Az elrendezes a `settings.json` `bar` szekcioja; a
 // tarolo figyeli a fajlt, igy egy kulso szerkesztes is eloben megjelenik, de
-// iras csak egy drag-and-drop muvelet utan tortenik.
+// iras csak egy szerkesztoi muvelet (huzas, gomb, billentyu) utan tortenik.
 Item {
     id: controller
 
@@ -230,6 +230,61 @@ Item {
         applyLayout(defaultLayout());
         errorMessage = "";
         saveTimer.restart();
+    }
+
+    // Egy korabbi `currentLayout()` visszaallitasa (pl. a Reset visszavonasa).
+    function restoreLayout(layout) {
+        applyLayout(sanitizedLayout(layout));
+        errorMessage = "";
+        saveTimer.restart();
+    }
+
+    function hideModule(id) {
+        if (zoneOf(id) !== "hidden")
+            moveModule(id, "hidden", hiddenModules.length);
+    }
+
+    // Az alapertelmezett zonaja vegere kerul; ami alapbol rejtett, jobbra.
+    function showModule(id) {
+        if (zoneOf(id) !== "hidden")
+            return;
+        var zone = moduleInfo(id).defaultZone;
+        if (zone === "hidden" || zoneNames.indexOf(zone) < 0)
+            zone = "right";
+        moveModule(id, zone, items(zone).length);
+    }
+
+    // Egy lepes a savon balra (-1) vagy jobbra (+1). A zona szelen a
+    // szomszedos zonaba lep at, ugy, ahogy a savon latszik.
+    function moveBy(id, delta) {
+        var zone = zoneOf(id);
+        if (zone === "" || zone === "hidden")
+            return;
+        var visibleZones = ["left", "center", "right"];
+        var index = items(zone).indexOf(id);
+        var zoneAt = visibleZones.indexOf(zone);
+        if (delta < 0) {
+            if (index > 0)
+                moveModule(id, zone, index - 1);
+            else if (zoneAt > 0)
+                moveModule(id, visibleZones[zoneAt - 1], items(visibleZones[zoneAt - 1]).length);
+        } else {
+            if (index < items(zone).length - 1)
+                moveModule(id, zone, index + 2);
+            else if (zoneAt < visibleZones.length - 1)
+                moveModule(id, visibleZones[zoneAt + 1], 0);
+        }
+    }
+
+    // Masik zonaba: jobbra lepve az elejere, balra lepve a vegere kerul, igy
+    // a savon a leheto legkevesebbet ugrik.
+    function moveToZone(id, targetZone) {
+        var zone = zoneOf(id);
+        if (zone === targetZone)
+            return;
+        var order = ["left", "center", "right"];
+        var towardsRight = order.indexOf(targetZone) > order.indexOf(zone);
+        moveModule(id, targetZone, towardsRight && zone !== "hidden" ? 0 : items(targetZone).length);
     }
 
     function save() {
