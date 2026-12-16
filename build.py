@@ -327,6 +327,8 @@ def build(out: Path, ref: str, fetch: bool) -> None:
     version = file_hash
 
     values = {
+        "V_HOME": version(SRC / "home.css"),
+        "V_HOME_JS": version(SRC / "home.js"),
         "V_STYLE": version(SRC / "style.css"),
         "V_THEME": version(SRC / "theme.js"),
         "V_SITE": version(SRC / "site.js"),

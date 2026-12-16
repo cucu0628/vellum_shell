@@ -24,36 +24,12 @@
     <meta property="og:title" content="Vellum Shell">
     <meta property="og:description" content="Your desktop, written in ink. A complete Hyprland shell with one palette across every app.">
     <meta property="og:url" content="https://vellum.asked.hu/">
+    <link rel="stylesheet" href="/home.css?v=a7075fac5e">
+    <script>document.documentElement.classList.remove('splash-on')</script>
+    <script src="/home.js?v=a72f4b33ea" defer></script>
 </head>
 <body class="page-home">
-    <!-- Betolto: a shell inditokepernyoje (features/splash/) a weben. Csak akkor
-         latszik, ha a theme.js a <html>-re tette a `splash-on` osztalyt. -->
-    <div class="splash" id="splash" aria-hidden="true">
-        <div class="splash-night"></div>
-        <canvas class="splash-ink"></canvas>
-        <div class="splash-paper"></div>
-        <div class="splash-mark">
-            <div class="splash-glow"></div>
-            <svg class="splash-svg" viewBox="-20 -20 40 40">
-                <defs>
-                    <clipPath id="splash-left"><rect x="0" y="0" width="16" height="0"/></clipPath>
-                    <clipPath id="splash-right"><rect x="0" y="16" width="16" height="0"/></clipPath>
-                </defs>
-                <g class="splash-enso">
-                    <circle class="splash-ring" r="15.2" pathLength="360" stroke-width="0.64" transform="rotate(-70)"/>
-                    <circle class="splash-ring" r="15.76" pathLength="360" stroke-width="0.26" transform="rotate(-64)"/>
-                </g>
-                <g class="splash-logo" transform="translate(-8 -8)">
-                    <path clip-path="url(#splash-left)" d="M1.5 3.1C3.1 2.7 4.5 3.2 5.2 4.9L8.1 11.2 6.8 14.3C6.4 14.1 6.1 13.7 5.8 13L2.4 5.2C2.1 4.4 1.8 3.7 1.5 3.1Z"/>
-                    <path clip-path="url(#splash-right)" d="M7.7 14.3C8.1 11.3 9.2 7.5 10.8 4.7 11.8 3 13.1 2.1 14.6 1.7 13.6 3.4 12.9 5.2 12.1 7.2L9.8 12.7C9.4 13.7 8.7 14.2 7.7 14.3Z"/>
-                </g>
-            </svg>
-        </div>
-        <div class="splash-words">
-            <p class="splash-name">Vellum</p>
-            <p class="splash-greeting">Welcome</p>
-        </div>
-    </div>
+
     <!-- The page is a Vellum session: the current theme's painting behind
          everything. A new one spreads like a drop of ink (the shell's
          wallpaper-ink.frag in WebGL); scrolling past the lock screen blurs it
@@ -92,37 +68,34 @@
     </header>
 
     <main id="main">
-        <!-- Lock screen ---------------------------------------------------------- -->
-        <section class="lock">
-            <div class="lock-main">
-                <p class="lock-day">Vellum Shell</p>
-                <h1 class="lock-clock">Your desktop,<br>written in ink.</h1>
-                <p class="lock-date">A complete shell for Hyprland: bar, launcher, notifications, media dashboard, live wallpapers, lock screen and a real settings app. One palette reaches every application you open, and one command installs it.</p>
-                <p class="lock-user"><b>vellum</b> Hyprland 0.55 or newer on Arch Linux, CachyOS and Fedora</p>
-                <div class="lock-field">
-                    <span class="lock-prompt" aria-hidden="true">$</span>
-                    <code class="lock-command">curl -fsSL https://raw.githubusercontent.com/cucu0628/vellum_shell/main/install.sh | bash</code>
-                    <button class="lock-go" type="button" aria-label="Copy the install command">
-                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h13M13 6l6 6-6 6"/></svg>
-                    </button>
+        <section class="lock" aria-labelledby="product">
+            <div class="opening">
+                <h1 id="product">Vellum Shell</h1>
+                <p>An ink-inspired shell for Hyprland.<br>One palette for your entire desktop.</p>
+                <div class="opening-links">
+                    <a href="#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>Install Vellum</a>
+                    <a href="#tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>Take a tour</a>
                 </div>
-                <p class="lock-hint"><span class="lock-hint-text">↵ copies</span><a href="/guide/installation.html">What the installer does</a><a href="/guide/">Read the guide</a></p>
             </div>
-            <aside class="lock-palette" aria-labelledby="lock-palette-label">
-                <div class="panel-head"><span id="lock-palette-label">Palette</span><span class="lock-palette-name">Japanese Ink</span></div>
-                <div class="lock-swatches" role="radiogroup" aria-labelledby="lock-palette-label"></div>
-                <p class="lock-painting">Frederic Edwin Church, Twilight in the Wilderness (1860)</p>
-                <i class="lock-timer" aria-hidden="true"></i>
+            <aside class="lock-palette" aria-label="Desktop themes">
+                <div class="artwork">
+                    <span class="lock-palette-name">Japanese Ink</span>
+                    <p class="lock-painting">Frederic Edwin Church, Twilight in the Wilderness (1860)</p>
+                </div>
+                <div class="filmstrip">
+                    <button type="button" aria-label="Previous theme"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+                    <div class="lock-swatches" role="radiogroup" aria-label="Choose a theme"></div>
+                    <button type="button" aria-label="Next theme"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+                </div>
             </aside>
-            <p class="lock-scroll" aria-hidden="true">scroll to unlock</p>
         </section>
 
         <!-- The shell ------------------------------------------------------------- -->
         <section id="tour" class="chapter chapter-intro">
             <header class="chapter-head reveal">
                 <p class="kicker">The shell</p>
-                <h2>Everything a desktop environment gives you, drawn in one hand.</h2>
-                <p class="lede">Bar, launcher, notifications, media dashboard, lock screen and a real settings app, made for Hyprland and built on Quickshell with a small Rust daemon behind it. Every line of it is set in OpenMono.</p>
+                <h2>A closer look at the shell.</h2>
+                <p class="lede">Vellum brings a bar, launcher, notifications, media dashboard, lock screen and settings to Hyprland. It runs on Quickshell and a small Rust daemon.</p>
             </header>
             <figure class="showcase reveal">
                 <div class="screen screen-tilt">
@@ -317,8 +290,8 @@
         <section id="install" class="chapter install">
             <div class="install-text reveal">
                 <p class="kicker">Install</p>
-                <h2>One command, from nothing to a desktop.</h2>
-                <p class="lede">The installer clones the shell, asks which parts you want and checks every prerequisite. It shows its plan before it changes anything, works quietly behind a spinner with the logs kept aside, and ends with the setup doctor's report. Run it again at any time: whatever is already in place is skipped.</p>
+                <h2>Install Vellum Shell.</h2>
+                <p class="lede">You’ll need Hyprland 0.55 or newer on Arch Linux, CachyOS or Fedora. Choose the components you want and review the installer’s plan before it makes any changes.</p>
                 <dl class="facts">
                     <div><dt>7 MB</dt><dd>daemon memory at idle</dd></div>
                     <div><dt>0%</dt><dd>CPU at rest, every change is an event</dd></div>
@@ -329,14 +302,13 @@
             <div class="terminal reveal">
                 <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>kitty</span></div>
 <pre><code><span class="t-prompt">$</span> curl -fsSL \
-    https://raw.githubusercontent.com/cucu0628/vellum_shell/main/install.sh | bash
-
-<span class="t-comment"># or, from a clone of the repository</span>
+    https://raw.githubusercontent.com/cucu0628/vellum_shell/main/install.sh | bash</code></pre>
+<div class="examples"><code><span class="t-comment"># or, from a clone of the repository</span>
 <span class="t-prompt">$</span> ./install.sh --demo      <span class="t-comment"># try it, nothing changes</span>
 <span class="t-prompt">$</span> ./install.sh --plan      <span class="t-comment"># checks and plan only</span>
 <span class="t-prompt">$</span> ./install.sh --yes       <span class="t-comment"># no questions</span>
 <span class="t-prompt">$</span> scripts/doctor           <span class="t-comment"># what is still missing</span>
-<span class="t-prompt">$</span> scripts/uninstall        <span class="t-comment"># take it all out again</span></code></pre>
+<span class="t-prompt">$</span> scripts/uninstall        <span class="t-comment"># take it all out again</span></code></div>
             </div>
             <figure class="install-video reveal">
                 <div class="screen">
