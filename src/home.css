@@ -96,8 +96,29 @@
 .lock-swatch[aria-checked=true] { box-shadow: 0 0 0 3px #171310, 0 0 0 5px var(--paper); }
 .lock :focus-visible { outline: 3px solid white; outline-offset: 7px; }
 .chapter-intro .chapter-head { margin-inline: auto; text-align: center; }
-.chapter-intro .lede { margin-inline: auto; }
-.chapter:not(#guide) .kicker, .feature-num { color: var(--fg-light); }
+.features h3 a, .settings h3 a {
+    color: inherit;
+    text-decoration: none;
+}
+.features h3 a::after, .settings h3 a::after {
+    content: "↗";
+    margin-left: .55em;
+    font: 400 .48em system-ui, sans-serif;
+    vertical-align: middle;
+    color: var(--muted-text);
+}
+.features h3 a:hover, .settings h3 a:hover { color: var(--accent-text); }
+.feature-text p, .settings-text p, .install .lede {
+    max-width: 34ch;
+    font: 400 17px/1.55 system-ui, sans-serif;
+    text-wrap: pretty;
+}
+.install .actions { margin-top: 24px; }
+.terminal summary { cursor: pointer; padding: 14px 20px; border-top: 1px solid var(--line); }
+@media (min-width: 961px) {
+    .feature { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+    .feature-flip { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
 .feature .screen, .showcase .screen { border-radius: 5px; }
 .terminal .copy { opacity: 1; }
 .terminal pre { padding-top: 48px; }

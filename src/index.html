@@ -28,7 +28,7 @@
         <section class="lock" aria-labelledby="product">
             <div class="opening">
                 <h1 id="product">Vellum Shell</h1>
-                <p>An ink-inspired shell for Hyprland.<br>One palette for your entire desktop.</p>
+                <p>An ink-inspired shell for Hyprland.</p>
                 <div class="opening-links">
                     <a href="#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>Install Vellum</a>
                     <a href="#tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>Take a tour</a>
@@ -50,9 +50,7 @@
         <!-- The shell ------------------------------------------------------------- -->
         <section id="tour" class="chapter chapter-intro">
             <header class="chapter-head reveal">
-                <p class="kicker">The shell</p>
-                <h2>A closer look at the shell.</h2>
-                <p class="lede">Vellum brings a bar, launcher, notifications, media dashboard, lock screen and settings to Hyprland. It runs on Quickshell and a small Rust daemon.</p>
+                <h2>Desktop tour</h2>
             </header>
             <figure class="showcase reveal">
                 <div class="screen screen-tilt">
@@ -72,11 +70,9 @@
         <section class="chapter features" aria-label="Features">
             <article class="feature reveal">
                 <div class="feature-text">
-                    <p class="feature-num">01 <span>Launcher</span></p>
-                    <h3>Apps, actions, emoji and maths in one field.</h3>
-                    <p>No prefixes to remember. Apps are ranked by how often and how recently you open them, anything that looks like an expression is calculated, and <code>&gt;</code> jumps to your projects.</p>
+                    <h3><a href="/guide/using.html#launcher">Launcher</a></h3>
+                    <p>Find apps, pick emoji or solve a quick calculation.</p>
                     <p class="keys"><kbd>Super</kbd><kbd>Space</kbd></p>
-                    <a class="more" href="/guide/using.html#launcher">How the launcher works</a>
                 </div>
                 <div class="screen">
                     <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/launcher.jpg" aria-label="The launcher finding an emoji, screenshot and lock actions, and applications as letters are typed">
@@ -88,10 +84,8 @@
 
             <article class="feature feature-flip reveal">
                 <div class="feature-text">
-                    <p class="feature-num">02 <span>Dashboard</span></p>
-                    <h3>Everything you glance at, under the clock.</h3>
-                    <p>Click the clock for an album-art player that follows any MPRIS app, your Google Calendar, Open-Meteo weather and a live graph of CPU, memory and disk.</p>
-                    <a class="more" href="/guide/using.html#media-dashboard">Inside the dashboard</a>
+                    <h3><a href="/guide/using.html#media-dashboard">Dashboard</a></h3>
+                    <p>Click the clock for music, weather and your calendar.</p>
                 </div>
                 <div class="screen">
                     <img src="/media/shots/dashboard.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="The media dashboard: album-art player, calendar, weather for Budapest and live CPU, memory and disk statistics">
@@ -100,11 +94,9 @@
 
             <article class="feature reveal">
                 <div class="feature-text">
-                    <p class="feature-num">03 <span>Wallpaper and theme picker</span></p>
-                    <h3>A fan of paint swatches. The desktop tries each one on.</h3>
-                    <p>Blades open from a pivot at the bottom of the screen: a wedge of every painting, or a swatch of every palette with its accent and terminal colours. The whole shell recolours as you move; <kbd>Enter</kbd> writes GTK, Qt, kitty, btop, Neovim, Hyprland, Zen Browser, Fastfetch and the login screen, and the new painting opens like the fan.</p>
+                    <h3><a href="/guide/appearance.html">Theme picker</a></h3>
+                    <p>Preview a palette across your desktop before applying it.</p>
                     <p class="keys"><kbd>Super</kbd><kbd>Shift</kbd><kbd>Y</kbd></p>
-                    <a class="more" href="/guide/appearance.html">Themes and wallpapers</a>
                 </div>
                 <div class="screen">
                     <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/studio-themes.jpg" aria-label="The theme picker: palette blades fanning out from a pivot, each one previewed live on the shell, then applied">
@@ -116,10 +108,8 @@
 
             <article class="feature feature-flip reveal">
                 <div class="feature-text">
-                    <p class="feature-num">04 <span>Live wallpapers</span></p>
-                    <h3>Wallpapers that listen to the music.</h3>
-                    <p>Three scenes the shell draws itself, in your theme's colours. Silk ripples once when you pick it and then lies still; Horizon and Ensō move with the spectrum of whatever is playing. The analysis runs only while one of them is on screen.</p>
-                    <a class="more" href="/guide/appearance.html#live-wallpapers">Live wallpapers</a>
+                    <h3><a href="/guide/appearance.html#live-wallpapers">Live wallpapers</a></h3>
+                    <p>Watch Horizon and Ensō move to your music.</p>
                 </div>
                 <div class="screen">
                     <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/live-wallpapers.jpg" aria-label="Live wallpapers: Horizon's ridge line and Ensō's brush ring moving with the music, then Silk rippling once">
@@ -131,11 +121,9 @@
 
             <article class="feature reveal">
                 <div class="feature-text">
-                    <p class="feature-num">05 <span>Lock screen</span></p>
-                    <h3>The same ink, even when you step away.</h3>
-                    <p>The wallpaper blurs behind a large clock on every monitor. It survives a shell crash, and the same screen greets you at login through greetd.</p>
+                    <h3><a href="/guide/lock-screen.html">Lock screen</a></h3>
+                    <p>See the time on every monitor over a blurred wallpaper.</p>
                     <p class="keys"><kbd>Super</kbd><kbd>Alt</kbd><kbd>L</kbd></p>
-                    <a class="more" href="/guide/lock-screen.html">Lock and login screen</a>
                 </div>
                 <div class="screen">
                     <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/lock.jpg" aria-label="Locking the screen: the desktop blurs into a large clock with a password field">
@@ -148,26 +136,22 @@
             <div class="pair">
                 <article class="mini reveal">
                     <div class="screen"><img src="/media/shots/notifications.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="The notification centre with notifications grouped by Mail, Appearance, Downloads and Calendar"></div>
-                    <h3>Notifications, grouped by app.</h3>
-                    <p>Toasts carry their actions; history and Do Not Disturb survive a restart. <a href="/guide/using.html#notifications">More</a></p>
+                    <h3><a href="/guide/using.html#notifications">Notifications</a></h3>
                 </article>
                 <article class="mini reveal">
                     <div class="screen"><img src="/media/shots/clipboard.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="Clipboard history with text entries and an image preview"></div>
-                    <h3>A clipboard that forgets secrets.</h3>
-                    <p>Images and text are recorded over Wayland; anything a password manager marks as secret never touches the disk. <a href="/guide/using.html#clipboard">More</a></p>
+                    <h3><a href="/guide/using.html#clipboard">Clipboard history</a></h3>
                 </article>
             </div>
 
             <div class="pair">
                 <article class="mini reveal">
                     <div class="screen"><img src="/media/shots/audio.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="The audio popup: an output fader filled with the live spectrum, the output device, and Firefox and Hibiki with their own volume"></div>
-                    <h3>Sound, with the music inside the fader.</h3>
-                    <p>The output fader fills with the live spectrum; every device and every app's stream is one click away. <a href="/guide/using.html#audio">More</a></p>
+                    <h3><a href="/guide/using.html#audio">Audio mixer</a></h3>
                 </article>
                 <article class="mini reveal">
                     <div class="screen"><img src="/media/shots/welcome.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="The Welcome window: first steps on the left, and the one optional item the setup doctor found on the right"></div>
-                    <h3>A first login that knows what is missing.</h3>
-                    <p>The Welcome window runs the setup doctor, offers the first steps and fixes what is left in a terminal. <a href="/guide/installation.html#after-the-install">More</a></p>
+                    <h3><a href="/guide/installation.html#after-the-install">First login</a></h3>
                 </article>
             </div>
         </section>
@@ -175,9 +159,8 @@
         <!-- Every application ------------------------------------------------------ -->
         <section class="chapter">
             <header class="chapter-head chapter-head-center reveal">
-                <p class="kicker">One palette, everywhere</p>
-                <h2>Switch once. Every app follows.</h2>
-                <p class="lede">The backend writes every application palette in one transaction, so nothing is ever left half-switched. Drag across the terminals.</p>
+                <h2>Compare themes</h2>
+                <p class="lede">Drag the divider to compare palettes.</p>
             </header>
             <figure class="showcase reveal">
                 <div class="screen compare" style="--split: 50%">
@@ -191,9 +174,8 @@
 
             <div class="settings reveal">
                 <div class="settings-text">
-                    <p class="feature-num">06 <span>Settings</span></p>
-                    <h3>A real settings app, in a real window.</h3>
-                    <p>Monitors, windows, input, sound, the bar, every key binding, default apps and the system, without editing a config file. It never touches your own Hyprland files: its overrides live in generated modules of their own.</p>
+                    <h3><a href="/guide/settings.html">Settings</a></h3>
+                    <p>Change your setup without editing config files.</p>
                     <div class="tabs" role="tablist" aria-label="Settings pages">
                         <button role="tab" aria-selected="true" data-shot="display">Display</button>
                         <button role="tab" aria-selected="false" data-shot="windows">Windows</button>
@@ -203,7 +185,6 @@
                         <button role="tab" aria-selected="false" data-shot="defaultapps">Default apps</button>
                         <button role="tab" aria-selected="false" data-shot="system">System</button>
                     </div>
-                    <a class="more" href="/guide/settings.html">Every settings page</a>
                 </div>
                 <div class="screen tab-stage" role="tabpanel">
                     <img src="/media/shots/settings-display.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Vellum Settings: Display page">
@@ -214,9 +195,7 @@
         <!-- Themes --------------------------------------------------------------------- -->
         <section id="themes" class="chapter">
             <header class="chapter-head chapter-head-center reveal">
-                <p class="kicker">Eleven palettes</p>
-                <h2>Pick one. This page wears it too.</h2>
-                <p class="lede">Every palette is a short <code>theme.conf</code> paired with a painting. Choose one below and the site, its wallpaper and the screenshot change with it.</p>
+                <h2>Choose a theme</h2>
             </header>
             <figure class="showcase studio-stage reveal">
                 <div class="screen"><img class="gallery-image" src="/media/themes/japanese-ink.jpg" width="1600" height="900" alt="Vellum in the selected theme"></div>
@@ -228,9 +207,7 @@
         <!-- Screensaver --------------------------------------------------------------- -->
         <section id="screensaver" class="chapter">
             <header class="chapter-head reveal">
-                <p class="kicker">Screensaver</p>
-                <h2>Scenes drawn in ASCII, chosen by the season.</h2>
-                <p class="lede">Fragment shaders turned into characters, in your theme's colours or the season's. The previews run about three times faster than real time.</p>
+                <h2>ASCII screensavers</h2>
             </header>
             <div class="savers">
                 <figure class="saver saver-wide reveal"><img src="/assets/screensaver/orbit.gif" loading="lazy" decoding="async" alt="Orbit: one scene spanning two monitors, with a comet crossing from one screen to the other"><figcaption><b>Orbit</b> One scene across every monitor</figcaption></figure>
@@ -240,32 +217,28 @@
                 <figure class="saver reveal"><img src="/assets/screensaver/summer.gif" loading="lazy" decoding="async" alt="Summer: an ASCII sunset over the sea"><figcaption><b>Summer</b> June – August</figcaption></figure>
                 <figure class="saver reveal"><img src="/assets/screensaver/autumn.gif" loading="lazy" decoding="async" alt="Autumn: a glowing carved pumpkin and falling leaves"><figcaption><b>Autumn</b> September – November</figcaption></figure>
             </div>
-            <p class="chapter-foot"><a class="more" href="/guide/screensaver.html">All nine scenes and the seasonal calendar</a></p>
+            <p class="chapter-foot"><a class="more" href="/guide/screensaver.html">All screensavers</a></p>
         </section>
 
         <!-- Install ---------------------------------------------------------------------- -->
         <section id="install" class="chapter install">
             <div class="install-text reveal">
-                <p class="kicker">Install</p>
-                <h2>Install Vellum Shell.</h2>
-                <p class="lede">You’ll need Hyprland 0.55 or newer on Arch Linux, CachyOS or Fedora. Choose the components you want and review the installer’s plan before it makes any changes.</p>
-                <dl class="facts">
-                    <div><dt>7 MB</dt><dd>daemon memory at idle</dd></div>
-                    <div><dt>0%</dt><dd>CPU at rest, every change is an event</dd></div>
-                    <div><dt>3</dt><dd>distributions: Arch, CachyOS, Fedora</dd></div>
-                </dl>
+                <h2>Install Vellum</h2>
+                <p class="lede">Requires Hyprland 0.55+ on Arch Linux, CachyOS or Fedora.</p>
                 <p class="actions"><a class="btn" href="/guide/installation.html">Installation guide</a><a class="more" href="https://github.com/cucu0628/vellum_shell">Source on GitHub</a></p>
             </div>
             <div class="terminal reveal">
                 <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>kitty</span></div>
 <pre><code><span class="t-prompt">$</span> curl -fsSL \
     https://raw.githubusercontent.com/cucu0628/vellum_shell/main/install.sh | bash</code></pre>
-<div class="examples"><code><span class="t-comment"># or, from a clone of the repository</span>
-<span class="t-prompt">$</span> ./install.sh --demo      <span class="t-comment"># try it, nothing changes</span>
+                <details>
+                    <summary>Commands for a local clone</summary>
+                    <div class="examples"><code><span class="t-prompt">$</span> ./install.sh --demo      <span class="t-comment"># try it, nothing changes</span>
 <span class="t-prompt">$</span> ./install.sh --plan      <span class="t-comment"># checks and plan only</span>
 <span class="t-prompt">$</span> ./install.sh --yes       <span class="t-comment"># no questions</span>
 <span class="t-prompt">$</span> scripts/doctor           <span class="t-comment"># what is still missing</span>
 <span class="t-prompt">$</span> scripts/uninstall        <span class="t-comment"># take it all out again</span></code></div>
+                </details>
             </div>
             <figure class="install-video reveal">
                 <div class="screen">
@@ -274,7 +247,7 @@
                         <source data-src="/media/video/install.mp4" type="video/mp4">
                     </video>
                 </div>
-                <figcaption class="caption"><span><code>./install.sh --demo</code> walks through the real interface and changes nothing</span></figcaption>
+                <figcaption class="caption"><span><code>./install.sh --demo</code> previews the installation</span></figcaption>
             </figure>
         </section>
 
