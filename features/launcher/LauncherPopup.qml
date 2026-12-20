@@ -801,7 +801,7 @@ PanelWindow {
                     height: Math.max(0, parent.height - y - footer.height - parent.spacing)
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         visible: visibleItems.length === 0
                         anchors.centerIn: parent
                         text: projectMode ? "No projects found in ~/Projects" : "No results"
@@ -887,7 +887,7 @@ PanelWindow {
                     height: 16
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: modeTitle + "  ·  " + visibleItems.length
@@ -900,7 +900,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "↑↓ select   ↵ open   tab mode   esc close"
                         color: mutedFg
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 9
                     }
 

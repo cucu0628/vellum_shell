@@ -254,7 +254,7 @@ PanelWindow {
                     visible: bluetoothWindow.showDevices
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         visible: deviceList.length === 0
@@ -332,7 +332,7 @@ PanelWindow {
                             spacing: 2
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 width: parent.width
                                 text: bluetoothWindow.pairingLabel
                                 textFormat: Text.PlainText
@@ -348,7 +348,7 @@ PanelWindow {
                                     ? bluetoothWindow.pairingPasskey
                                     : (bluetoothWindow.pairingPrompt !== "" ? bluetoothWindow.pairingPrompt : "Pairing…")
                                 color: bluetoothWindow.pairingPasskey !== "" ? panelAccent : mutedFg
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 font.pixelSize: bluetoothWindow.pairingPasskey !== "" ? 20 : 10
                                 font.letterSpacing: bluetoothWindow.pairingPasskey !== "" ? 4 : 0
                                 font.weight: bluetoothWindow.pairingPasskey !== "" ? Font.DemiBold : Font.Normal
@@ -356,7 +356,7 @@ PanelWindow {
                             }
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 width: parent.width
                                 visible: bluetoothWindow.pairingPasskey !== "" || bluetoothWindow.agentStatus !== ""
                                 text: bluetoothWindow.pairingPasskey !== ""
@@ -404,7 +404,7 @@ PanelWindow {
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     width: parent.width
                     height: 14
                     visible: bluetoothWindow.errorMessage !== ""

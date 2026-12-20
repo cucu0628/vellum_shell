@@ -232,7 +232,7 @@ PanelWindow {
                     height: Math.max(0, parent.height - y - (footer.visible ? footer.height + parent.spacing : 0))
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         visible: visibleItems.length === 0
                         anchors.centerIn: parent
                         text: !clipboardController.available && clipboardController.entries.length === 0
@@ -303,7 +303,7 @@ PanelWindow {
                     height: 16
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: {
@@ -321,7 +321,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "↵ paste   ctrl+p pin   del remove   esc close"
                         color: mutedFg
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 9
                     }
 

@@ -165,7 +165,7 @@ Item {
 
         // Ingyenes csomagnal nincs orszagvalasztas: egy mondat mondja el, miert.
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             height: 36
             visible: cliAvailable && !locationSelection
@@ -267,14 +267,14 @@ Item {
                 spacing: 2
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     text: "Kill switch"
                     color: panelFg
                     font.pixelSize: 12
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     width: parent.width
                     text: "Change it in the Proton app"
                     color: mutedFg
@@ -286,7 +286,7 @@ Item {
 
             Text {
                 id: killSwitchValue
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -300,7 +300,7 @@ Item {
 
         Text {
             id: errorLine
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
 
             width: parent.width
             height: 18

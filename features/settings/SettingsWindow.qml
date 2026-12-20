@@ -316,14 +316,14 @@ FloatingWindow {
                         width: parent.width
                         text: window.currentPage.label
                         color: window.foreground
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 24
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         width: parent.width
                         text: window.currentPage.description
                         color: window.muted
@@ -361,7 +361,7 @@ FloatingWindow {
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: noticeGlyph.right
                         anchors.leftMargin: 12
                         anchors.right: parent.right

@@ -40,7 +40,7 @@ Item {
             }
         }
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             text: root.volumePercent + "%"
             color: root.popupOpen ? root.theme.accent : root.theme.foreground
             font.pixelSize: 11

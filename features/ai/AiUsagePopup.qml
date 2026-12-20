@@ -106,7 +106,7 @@ PanelWindow {
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     width: parent.width
                     visible: usage.shown.length === 0
                     bottomPadding: 12
@@ -147,7 +147,7 @@ PanelWindow {
                             height: 24
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 anchors.left: parent.left
                                 anchors.right: planLabel.left
                                 anchors.rightMargin: 12
@@ -162,7 +162,7 @@ PanelWindow {
 
                             Text {
                                 id: planLabel
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 anchors.right: parent.right
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: providerBlock.modelData.plan || ""
@@ -173,7 +173,7 @@ PanelWindow {
                         }
 
                         Text {
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             width: parent.width
                             visible: text !== ""
                             text: providerBlock.modelData.status || ""
@@ -200,7 +200,7 @@ PanelWindow {
 
                                 Text {
                                     id: limitLabel
-                                    font.family: "OpenMono Kinky"
+                                    font.family: "Inter"
                                     anchors.left: parent.left
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: aiWindow.labelWidth
@@ -241,7 +241,7 @@ PanelWindow {
 
                                 Text {
                                     id: percentLabel
-                                    font.family: "OpenMono Kinky"
+                                    font.family: "Inter"
                                     anchors.right: resetLabel.left
                                     anchors.rightMargin: 8
                                     anchors.verticalCenter: parent.verticalCenter
@@ -256,7 +256,7 @@ PanelWindow {
 
                                 Text {
                                     id: resetLabel
-                                    font.family: "OpenMono Kinky"
+                                    font.family: "Inter"
                                     anchors.right: parent.right
                                     anchors.verticalCenter: parent.verticalCenter
                                     width: aiWindow.resetWidth
@@ -284,7 +284,7 @@ PanelWindow {
                     height: 36
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: parent.left
                         anchors.right: providersChip.left
                         anchors.rightMargin: 12

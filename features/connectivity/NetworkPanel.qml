@@ -165,7 +165,7 @@ Item {
             visible: networkPanel.wifiAvailable
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.centerIn: parent
                 width: parent.width - 32
                 visible: !wifiEnabled || (!scanning && networks.length === 0)

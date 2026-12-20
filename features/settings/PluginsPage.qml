@@ -177,7 +177,7 @@ Flickable {
                                 text: "Turn the plugin on to change its settings."
                                 textFormat: Text.PlainText
                                 color: page.muted
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 font.pixelSize: 11
                                 wrapMode: Text.WordWrap
                             }
@@ -187,7 +187,7 @@ Flickable {
                                 text: page.metadataFor(pluginEntry.info)
                                 textFormat: Text.PlainText
                                 color: page.muted
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 font.pixelSize: 10
                                 wrapMode: Text.WrapAnywhere
                             }
@@ -204,7 +204,7 @@ Flickable {
                 text: "No plugins found in " + page.displayDir + "."
                 textFormat: Text.PlainText
                 color: page.muted
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 font.pixelSize: 12
                 wrapMode: Text.WordWrap
             }

@@ -123,7 +123,7 @@ Row {
 
             Text {
                 id: wsLabel
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.centerIn: parent
                 anchors.horizontalCenterOffset: Math.round(wsMetrics.advanceWidth / 2
                     - (wsMetrics.tightBoundingRect.x + wsMetrics.tightBoundingRect.width / 2))

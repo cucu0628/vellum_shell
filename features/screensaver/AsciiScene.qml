@@ -55,7 +55,7 @@ Item {
 
     FontMetrics {
         id: metrics
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
         font.pixelSize: Math.round(14 * scene.devicePixelRatio)
         font.weight: Font.Medium
     }

@@ -267,7 +267,7 @@ Flickable {
                     color: page.surface
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: parent.left
                         anchors.leftMargin: 16
                         anchors.right: parent.right
@@ -303,7 +303,7 @@ Flickable {
                         spacing: 2
 
                         Text {
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             width: parent.width
                             text: inspector.info.label
                             textFormat: Text.PlainText
@@ -314,7 +314,7 @@ Flickable {
                         }
 
                         Text {
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             width: parent.width
                             text: page.zoneTitle(inspector.zone) + " · " + (inspector.index + 1) + " of " + inspector.zoneModules.length
                             color: page.muted
@@ -432,7 +432,7 @@ Flickable {
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     anchors.left: parent.left
                     anchors.leftMargin: 16
                     anchors.right: parent.right
@@ -529,7 +529,7 @@ Flickable {
                                 }
 
                                 Text {
-                                    font.family: "OpenMono Kinky"
+                                    font.family: "Inter"
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: playerChip.modelData.name
                                     textFormat: Text.PlainText
@@ -539,7 +539,7 @@ Flickable {
                                 }
 
                                 Text {
-                                    font.family: "OpenMono Kinky"
+                                    font.family: "Inter"
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: playerChip.ignored ? "Ignored" : (playerChip.modelData.running ? "Shown" : "")
                                     color: page.muted
@@ -606,7 +606,7 @@ Flickable {
             Text {
                 id: bubbleText
 
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.centerIn: parent
                 text: nameBubble.chip ? nameBubble.chip.moduleInfo.label : ""
                 textFormat: Text.PlainText

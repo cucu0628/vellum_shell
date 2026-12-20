@@ -150,7 +150,7 @@ Item {
                         : page.controller.customBinds.length + (page.controller.customBinds.length === 1 ? " custom shortcut" : " custom shortcuts"))
                 textFormat: Text.PlainText
                 color: page.muted
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 font.pixelSize: 11
                 elide: Text.ElideRight
             }
@@ -163,7 +163,7 @@ Item {
                 visible: page.controller.customBinds.length > 0
                 text: "Enabled"
                 color: page.muted
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 font.pixelSize: 10
             }
         }
@@ -234,7 +234,7 @@ Item {
                                 text: customRow.modelData.description || customRow.modelData.command
                                 textFormat: Text.PlainText
                                 color: customRow.modelData.disabled ? page.muted : page.foreground
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 font.pixelSize: 13
                                 font.weight: Font.Medium
                                 elide: Text.ElideRight
@@ -246,7 +246,7 @@ Item {
                                 text: customRow.summary
                                 textFormat: Text.PlainText
                                 color: page.muted
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 font.pixelSize: 10
                                 elide: Text.ElideRight
                             }
@@ -283,7 +283,7 @@ Item {
                 text: "Add a shortcut to launch any app or command, optionally as a floating window with a set size."
                 textFormat: Text.PlainText
                 color: page.muted
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 font.pixelSize: 12
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
@@ -337,7 +337,7 @@ Item {
                 ? "Reading shortcuts…"
                 : page.filteredBindings.length + (page.query.trim() === "" ? " shortcuts" : " of " + page.controller.bindings.length + " shortcuts")
             color: page.muted
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             font.pixelSize: 11
         }
 
@@ -390,7 +390,7 @@ Item {
                         text: bindingRow.modelData.action
                         textFormat: Text.PlainText
                         color: page.foreground
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 12
                         elide: Text.ElideRight
                     }
@@ -412,7 +412,7 @@ Item {
                 visible: !page.controller.loading && page.filteredBindings.length === 0
                 text: page.query.trim() === "" ? "No shortcuts reported by Hyprland." : "No matching shortcuts."
                 color: page.muted
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 font.pixelSize: 12
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap

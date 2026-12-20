@@ -145,7 +145,7 @@ PanelWindow {
                                         }
 
                                         Text {
-                                            font.family: "OpenMono Kinky"
+                                            font.family: "Inter"
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: tab.modelData.label
                                             color: tab.selected || tabMouse.containsMouse ? panelFg : mutedFg

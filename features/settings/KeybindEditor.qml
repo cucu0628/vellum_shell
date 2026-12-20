@@ -235,7 +235,7 @@ Item {
             text: editor.isNew ? "New shortcut" : "Edit shortcut"
             textFormat: Text.PlainText
             color: editor.foreground
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             font.pixelSize: 15
             font.weight: Font.DemiBold
             elide: Text.ElideRight
@@ -302,7 +302,7 @@ Item {
                 text: editor.shownMessage
                 textFormat: Text.PlainText
                 color: editor.warning
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 font.pixelSize: 12
                 wrapMode: Text.WordWrap
             }
@@ -358,7 +358,7 @@ Item {
                                     text: editor.modifierNames[chip.modelData]
                                     textFormat: Text.PlainText
                                     color: chip.on ? editor.foreground : editor.muted
-                                    font.family: "OpenMono Kinky"
+                                    font.family: "Inter"
                                     font.pixelSize: 12
                                     font.weight: chip.on ? Font.Medium : Font.Normal
                                 }
@@ -369,7 +369,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "+"
                             color: editor.muted
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             font.pixelSize: 12
                         }
 
@@ -422,7 +422,7 @@ Item {
                                 text: capture.activeFocus ? "Press a key…" : (editor.key !== "" ? editor.controller.keyLabel(editor.key) : "Set key")
                                 textFormat: Text.PlainText
                                 color: capture.activeFocus || editor.key === "" ? editor.muted : editor.foreground
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 font.pixelSize: 12
                                 font.weight: editor.key !== "" && !capture.activeFocus ? Font.Medium : Font.Normal
                                 elide: Text.ElideRight
@@ -539,7 +539,7 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             text: "×"
                             color: editor.muted
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             font.pixelSize: 12
                         }
 

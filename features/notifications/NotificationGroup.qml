@@ -68,7 +68,7 @@ Item {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 textFormat: Text.PlainText
                 anchors.left: chevron.right
                 anchors.leftMargin: 6
@@ -83,7 +83,7 @@ Item {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 textFormat: Text.PlainText
                 id: groupUnread
 
@@ -96,7 +96,7 @@ Item {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 textFormat: Text.PlainText
                 id: groupClear
 
@@ -148,7 +148,7 @@ Item {
             visible: group.hiddenCount > 0
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.left: parent.left
                 anchors.leftMargin: 58
                 anchors.verticalCenter: parent.verticalCenter

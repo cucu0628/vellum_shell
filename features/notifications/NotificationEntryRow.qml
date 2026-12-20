@@ -98,7 +98,7 @@ Rectangle {
             height: 14
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.left: parent.left
                 anchors.right: timeText.left
                 anchors.rightMargin: 8
@@ -115,7 +115,7 @@ Rectangle {
 
             Text {
                 id: timeText
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
 
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
@@ -127,7 +127,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             text: row.entry && row.entry.summary ? row.entry.summary : qsTr("Notification")
             textFormat: Text.PlainText
@@ -139,7 +139,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             text: row.entry ? row.entry.body : ""
             textFormat: Text.PlainText

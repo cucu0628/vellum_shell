@@ -59,7 +59,7 @@ Rectangle {
 
     TextInput {
         id: input
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
 
         anchors.fill: parent
         anchors.leftMargin: 12
@@ -83,7 +83,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.fill: parent
             visible: input.text === ""
             verticalAlignment: Text.AlignVCenter

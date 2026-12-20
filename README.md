@@ -84,9 +84,11 @@ do not remain open at the same time.
 - PipeWire, NetworkManager, and udisks2.
 - Rust (`cargo`) to build the backend. The shell starts without it, but with no
   theming and no system state.
-- The [OpenMono](https://github.com/anomalyco/openmono) fonts: `OpenMono Kinky`
-  for all shell text and `OpenMono Nerd` for the icons. Neither distribution
-  packages them, so `install.sh` puts release v1.001 into
+- [Inter](https://rsms.me/inter/) for the shell text (`inter-font` on Arch,
+  `rsms-inter-fonts` on Fedora).
+- The [OpenMono](https://github.com/anomalyco/openmono) fonts: `OpenMono Nerd`
+  for the icons and `OpenMono Kinky` for the lock screen and greeter. Neither
+  distribution packages them, so `install.sh` puts release v1.001 into
   `~/.local/share/fonts/OpenMono`.
 - Standard command-line tools such as `bash`, `hyprctl`, and `jq`. The backend
   reads NetworkManager and udisks2 over D-Bus, so `ip`, `lsblk`, `udisksctl`,

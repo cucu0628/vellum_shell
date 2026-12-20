@@ -308,7 +308,7 @@ PanelWindow {
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         width: parent.width
                         height: 44
                         visible: Pipewire.ready && !audioWindow.currentOutput

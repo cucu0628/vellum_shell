@@ -49,7 +49,7 @@ Item {
         spacing: 2
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             text: row.title
             textFormat: Text.PlainText
@@ -60,7 +60,7 @@ Item {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: text !== ""
             text: row.subtitle

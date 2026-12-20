@@ -248,7 +248,7 @@ Item {
                     height: 52
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: parent.left
                         anchors.right: arrangementActions.left
                         anchors.rightMargin: 16
@@ -458,7 +458,7 @@ Item {
             spacing: 2
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 text: "Keep these display settings?"
                 color: page.foreground
@@ -468,7 +468,7 @@ Item {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 text: "Reverting in " + page.controller.previewSeconds + " s"
                 color: page.muted

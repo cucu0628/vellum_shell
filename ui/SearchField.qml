@@ -91,7 +91,7 @@ Rectangle {
         color: field.foreground
         selectionColor: Qt.rgba(field.accent.r, field.accent.g, field.accent.b, 0.35)
         selectedTextColor: field.foreground
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
         font.pixelSize: field.prominent ? 18 : 13
         clip: true
         focus: field.opened
@@ -104,7 +104,7 @@ Rectangle {
             visible: parent.text === ""
             anchors.fill: parent
             verticalAlignment: Text.AlignVCenter
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             font.pixelSize: field.prominent ? 18 : 13
             elide: Text.ElideRight
         }

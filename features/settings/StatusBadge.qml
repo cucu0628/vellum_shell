@@ -24,7 +24,7 @@ Rectangle {
 
     Text {
         id: label
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
 
         anchors.centerIn: parent
         text: badge.text

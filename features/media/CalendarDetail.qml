@@ -148,7 +148,7 @@ SharedUi.DashPanel {
                     color: prevMouse.containsMouse ? card.hoverBg : "transparent"
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.centerIn: parent
                         text: "‹"
                         color: prevMouse.containsMouse ? card.accent : card.muted
@@ -170,7 +170,7 @@ SharedUi.DashPanel {
                     anchors.verticalCenter: parent.verticalCenter
                     text: card.monthName(card.viewMonth) + " " + card.viewMonth.getFullYear()
                     color: card.foreground
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     font.pixelSize: 17
                     font.weight: Font.Medium
                 }
@@ -198,7 +198,7 @@ SharedUi.DashPanel {
                     color: nextMouse.containsMouse ? card.hoverBg : "transparent"
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.centerIn: parent
                         text: "›"
                         color: nextMouse.containsMouse ? card.accent : card.muted
@@ -231,7 +231,7 @@ SharedUi.DashPanel {
                     model: 8
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         required property int index
 
                         width: grid.cellWidth
@@ -281,7 +281,7 @@ SharedUi.DashPanel {
                         }
 
                         Text {
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             anchors.centerIn: parent
                             anchors.verticalCenterOffset: cell.hasEvents ? -2 : 0
                             text: cell.weekColumn ? card.isoWeek(cell.date) : cell.date.getDate()
@@ -345,13 +345,13 @@ SharedUi.DashPanel {
                 Text {
                     text: card.selected.getDate()
                     color: card.foreground
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     font.pixelSize: 44
                     font.weight: Font.Medium
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     width: parent.width
                     text: Qt.formatDate(card.selected, "dddd") + ", " + card.monthName(card.selected)
                     color: card.foreground
@@ -360,7 +360,7 @@ SharedUi.DashPanel {
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     text: card.relativeText(card.selected)
                     color: card.accent
                     font.pixelSize: 12
@@ -386,7 +386,7 @@ SharedUi.DashPanel {
                         height: 18
 
                         Text {
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             anchors.left: parent.left
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.label
@@ -395,7 +395,7 @@ SharedUi.DashPanel {
                         }
 
                         Text {
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.value
@@ -417,7 +417,7 @@ SharedUi.DashPanel {
                     height: 14
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: parent.left
                         text: qsTr("Year %1").arg(card.selected.getFullYear())
                         color: card.muted
@@ -425,7 +425,7 @@ SharedUi.DashPanel {
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.right: parent.right
                         text: Math.round(card.dayOfYear(card.selected) / card.daysInYear(card.selected.getFullYear()) * 100) + "%"
                         color: card.muted
@@ -495,7 +495,7 @@ SharedUi.DashPanel {
                             spacing: 2
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 width: parent.width
                                 text: eventRow.modelData.title
                                 textFormat: Text.PlainText
@@ -505,7 +505,7 @@ SharedUi.DashPanel {
                             }
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 width: parent.width
                                 text: card.eventTime(eventRow.modelData, card.selected)
                                     + (eventRow.modelData.location ? " · " + eventRow.modelData.location : "")
@@ -529,7 +529,7 @@ SharedUi.DashPanel {
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     anchors.left: parent.left
                     anchors.top: parent.top
                     anchors.topMargin: 4

@@ -216,14 +216,14 @@ Item {
                         text: band.trackTitle
                         textFormat: Text.PlainText
                         color: band.foreground
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 21
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         width: parent.width
                         text: band.trackArtist
                         textFormat: Text.PlainText
@@ -261,7 +261,7 @@ Item {
                         }
 
                         Text {
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             anchors.verticalCenter: parent.verticalCenter
                             text: band.player ? (band.player.identity || "Media") : ""
                             textFormat: Text.PlainText
@@ -336,7 +336,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: band.player && band.player.lengthSupported ? band.formatTime(band.currentPosition) : "--:--"
                     color: band.muted
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     font.pixelSize: 10
                 }
 
@@ -347,7 +347,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: band.player && band.player.lengthSupported ? band.formatTime(band.player.length) : "--:--"
                     color: band.muted
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     font.pixelSize: 10
                 }
 
@@ -546,7 +546,7 @@ Item {
             height: 24
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Choose what the dashboard shows")
@@ -628,7 +628,7 @@ Item {
                     spacing: 1
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         width: parent.width
                         text: choice.automatic ? qsTr("Automatic") : (choice.modelData.identity || choice.modelData.dbusName || "Media")
                         textFormat: Text.PlainText
@@ -639,7 +639,7 @@ Item {
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         width: parent.width
                         text: choice.automatic
                             ? qsTr("Follow whatever is playing")
@@ -698,7 +698,7 @@ Item {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.left: quietGlyph.right
             anchors.leftMargin: 10
             anchors.right: resume.left

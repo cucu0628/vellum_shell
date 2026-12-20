@@ -80,7 +80,7 @@ Flickable {
 
                 Text {
                     id: statusLabel
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
 
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -215,7 +215,7 @@ Flickable {
             description: "One-time setup in Google Cloud Console"
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 visible: page.showClientForm
                 topPadding: 12

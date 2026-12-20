@@ -213,7 +213,7 @@ Flickable {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 topPadding: 12
                 bottomPadding: 12
@@ -233,7 +233,7 @@ Flickable {
                 height: 52
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     anchors.left: parent.left
                     anchors.right: formButtons.left
                     anchors.rightMargin: 16

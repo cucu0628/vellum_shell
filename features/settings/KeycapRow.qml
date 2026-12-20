@@ -35,7 +35,7 @@ Row {
                 text: keycap.modelData
                 textFormat: Text.PlainText
                 color: caps.foreground
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 font.pixelSize: 11
             }
         }

@@ -294,7 +294,7 @@ Flickable {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 height: 44
                 visible: page.streams.length === 0
@@ -341,7 +341,7 @@ Flickable {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 height: 44
                 visible: sound.devices.length === 0 && !sound.loading
@@ -357,7 +357,7 @@ Flickable {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: sound.error !== "" && sound.devices.length > 0
             text: sound.error

@@ -48,6 +48,7 @@ arch_repo_packages=(
   hyprland
   imagemagick
   inetutils
+  inter-font
   iproute2
   jq
   kconfig
@@ -139,6 +140,7 @@ fedora_packages=(
   qalculate
   qt6ct
   quickshell
+  rsms-inter-fonts
   rust
   sed
   slurp
@@ -1051,7 +1053,8 @@ install_fedora_copr_plugin() {
   }
 }
 
-# Az OpenMono Kinky (szoveg) es az OpenMono Nerd (ikonok) a shell betui. Egyik
+# A shell szovege Interrel megy (csomagbol jon), az ikonok OpenMono Nerddel, a
+# lock screen es a greeter pedig OpenMono Kinkyvel. Az OpenMonot egyik
 # disztribucio sem csomagolja, ezert a rogzitett kiadast a felhasznalo
 # fontjai koze tesszuk; a keskeny szelessegek nem kellenek a shellnek.
 openmono_version=1.001

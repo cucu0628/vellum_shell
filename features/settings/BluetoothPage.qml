@@ -229,7 +229,7 @@ Flickable {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 height: 44
                 visible: page.pairedDevices.length === 0
@@ -278,7 +278,7 @@ Flickable {
                         text: pairingAgent.pairingPasskey
                         textFormat: Text.PlainText
                         color: page.accent
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 20
                         font.weight: Font.DemiBold
                         font.letterSpacing: 4
@@ -336,7 +336,7 @@ Flickable {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 height: page.discovering ? 60 : 44
                 visible: page.nearbyDevices.length === 0 && !pairingAgent.pairingBusy
@@ -401,7 +401,7 @@ Flickable {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: page.errorMessage !== ""
             text: page.errorMessage

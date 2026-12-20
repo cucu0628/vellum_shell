@@ -52,7 +52,7 @@ Rectangle {
 
                 Text {
                     id: segmentLabel
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
 
                     anchors.centerIn: parent
                     text: segment.modelData.label

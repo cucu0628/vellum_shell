@@ -178,7 +178,7 @@ workspace models can be empty; read `hyprctl -j` output through a `Process` inst
 
 These come from `AGENTS.md` (UI style rules); apply them to plugin UI too.
 
-- Set `font.family` on every `Text`: `"OpenMono Kinky"`. Draw icons with
+- Set `font.family` on every `Text`: `"Inter"`. Draw icons with
   `SharedUi.IconGlyph` and `iconSize`, not a plain `Text`.
 - Type scale: titles 18–26 px, section headings 13–17 px Medium/DemiBold, body and
   controls 11–13 px, metadata 9–10 px. Nothing below 9 px; prose and actionable
@@ -316,7 +316,7 @@ Item {
             text: root.value
             textFormat: Text.PlainText
             color: root.theme ? root.theme.foreground : "#e8ddc7"
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             font.pixelSize: 10
             font.weight: Font.DemiBold
         }

@@ -98,7 +98,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.verticalCenter: parent.verticalCenter
             text: chip.moduleInfo.label
             textFormat: Text.PlainText
@@ -150,7 +150,7 @@ Rectangle {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.verticalCenter: parent.verticalCenter
                 text: chip.moduleInfo.label
                 textFormat: Text.PlainText

@@ -116,7 +116,7 @@ Flickable {
         spacing: 24
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: !network.available
             text: "Network settings need the Vellum daemon, which is not reachable right now."
@@ -267,7 +267,7 @@ Flickable {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 height: 44
                 visible: network.wifiEnabled && network.networks.length === 0 && !network.scanning
@@ -360,7 +360,7 @@ Flickable {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 height: 44
                 visible: network.loaded && network.connections.length === 0 && network.error === ""
@@ -373,7 +373,7 @@ Flickable {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: network.error !== ""
             text: network.error

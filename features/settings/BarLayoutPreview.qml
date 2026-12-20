@@ -251,7 +251,7 @@ Item {
                 readonly property bool active: preview.targetZone === modelData.zone
                     || (preview.page.selectedId !== "" && preview.controller.zoneOf(preview.page.selectedId) === modelData.zone)
 
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 x: Math.max(0, Math.min(zoneLabels.width - width, row.x + row.width / 2 - width / 2))
                 text: modelData.label
                 color: active ? preview.accent : preview.muted

@@ -117,7 +117,7 @@ Rectangle {
         spacing: 2
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             text: row.title
             textFormat: Text.PlainText
@@ -128,7 +128,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: text !== ""
             text: row.subtitle
@@ -148,7 +148,7 @@ Rectangle {
         spacing: 4
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.verticalCenter: parent.verticalCenter
             visible: row.trailing !== ""
             text: row.trailing

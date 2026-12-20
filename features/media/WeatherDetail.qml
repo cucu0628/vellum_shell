@@ -116,7 +116,7 @@ SharedUi.DashPanel {
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     anchors.verticalCenter: parent.verticalCenter
                     text: card.temp
                     color: card.foreground
@@ -129,14 +129,14 @@ SharedUi.DashPanel {
                     spacing: 2
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         text: card.description || qsTr("Loading…")
                         color: card.foreground
                         font.pixelSize: 13
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         text: card.feels
                         color: card.muted
                         font.pixelSize: 11
@@ -184,14 +184,14 @@ SharedUi.DashPanel {
                             spacing: 1
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 text: modelData.label
                                 color: card.muted
                                 font.pixelSize: 10
                             }
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 text: modelData.value
                                 color: card.foreground
                                 font.pixelSize: 13
@@ -212,7 +212,7 @@ SharedUi.DashPanel {
                     height: 14
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: parent.left
                         text: qsTr("Sunrise %1").arg(card.sunrise)
                         color: card.muted
@@ -220,7 +220,7 @@ SharedUi.DashPanel {
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: card.daylightText
                         color: card.foreground
@@ -228,7 +228,7 @@ SharedUi.DashPanel {
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.right: parent.right
                         text: qsTr("Sunset %1").arg(card.sunset)
                         color: card.muted
@@ -297,7 +297,7 @@ SharedUi.DashPanel {
 
                     Text {
                         id: dayName
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         width: 92
@@ -321,7 +321,7 @@ SharedUi.DashPanel {
 
                     Text {
                         id: lowText
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: dayIcon.right
                         anchors.leftMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
@@ -356,7 +356,7 @@ SharedUi.DashPanel {
 
                     Text {
                         id: highText
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.right: parent.right
                         anchors.verticalCenter: parent.verticalCenter
                         width: 30
@@ -369,7 +369,7 @@ SharedUi.DashPanel {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 visible: card.forecast.length === 0
                 text: qsTr("Forecast unavailable")
                 color: card.muted

@@ -278,7 +278,7 @@ Item {
         Behavior on border.color { ColorAnimation { duration: 120 } }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.left: parent.left
             anchors.leftMargin: 12
             anchors.right: chevron.left

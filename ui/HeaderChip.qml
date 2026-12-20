@@ -44,7 +44,7 @@ Rectangle {
 
     Text {
         id: chipLabel
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
 
         anchors.centerIn: parent
         width: Math.min(implicitWidth, chip.width - 16)

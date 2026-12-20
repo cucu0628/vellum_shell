@@ -63,7 +63,7 @@ Rectangle {
         visible: panel.title !== "" || panel.trailing !== "" || panel.closable
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.left: parent.left
             anchors.right: trailingText.visible ? trailingText.left : parent.right
             anchors.rightMargin: 12
@@ -78,7 +78,7 @@ Rectangle {
 
         Text {
             id: trailingText
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
 
             anchors.right: headAction.visible ? headAction.left : parent.right
             anchors.rightMargin: headAction.visible ? 8 : 0

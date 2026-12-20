@@ -95,7 +95,7 @@ Rectangle {
             anchors.verticalCenter: mark.verticalCenter
             text: "Settings"
             color: sidebar.foreground
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             font.pixelSize: 20
             font.weight: Font.Medium
             elide: Text.ElideRight
@@ -180,7 +180,7 @@ Rectangle {
                     spacing: 2
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         x: 24
                         height: 28
                         visible: group.modelData.name !== ""
@@ -232,7 +232,7 @@ Rectangle {
                             }
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 anchors.left: glyph.right
                                 anchors.leftMargin: 12
                                 anchors.right: parent.right
@@ -279,7 +279,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             x: 24
             y: 12
             width: navigationScroll.width - 48
@@ -325,7 +325,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.left: statusDot.right
             anchors.leftMargin: 10
             anchors.right: parent.right

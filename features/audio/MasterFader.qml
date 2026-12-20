@@ -136,7 +136,7 @@ Item {
 
     Text {
         id: readout
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
 
         x: fader.labelInside ? edge.x - implicitWidth - 10 : edge.x + edge.width + 10
         anchors.verticalCenter: parent.verticalCenter

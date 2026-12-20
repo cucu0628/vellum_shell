@@ -168,7 +168,7 @@ Item {
                             }
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: center.dnd ? "All quiet. New notifications stay silent." : "All quiet"
                                 color: center.mutedFg

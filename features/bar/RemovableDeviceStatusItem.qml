@@ -31,7 +31,7 @@ Item {
             visible: root.deviceCount > 1
             text: root.deviceCount
             color: root.theme.foreground
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             font.pixelSize: 9
             font.bold: true
         }

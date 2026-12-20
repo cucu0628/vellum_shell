@@ -101,7 +101,7 @@ Item {
 
         Text {
             id: clockDisplay
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             height: parent.height
             verticalAlignment: Text.AlignVCenter
             color: root.popupOpen ? root.theme.accent : root.theme.foreground

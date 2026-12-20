@@ -40,7 +40,7 @@ Item {
             text: root.label
             textFormat: Text.PlainText
             color: root.theme ? root.theme.foreground : "#e8ddc7"
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             font.pixelSize: 10
             font.weight: Font.DemiBold
         }

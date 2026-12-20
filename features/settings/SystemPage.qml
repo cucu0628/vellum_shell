@@ -343,7 +343,7 @@ Flickable {
                         text: factRow.modelData.value
                         textFormat: Text.PlainText
                         color: factRow.modelData.label === "Failed user services" && factRow.modelData.value !== "None" ? page.accent : page.foreground
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 11
                         horizontalAlignment: Text.AlignRight
                         elide: Text.ElideLeft
