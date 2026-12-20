@@ -185,6 +185,11 @@ if [[ $with_greeter == true ]]; then
   if [[ -d /usr/share/vellum-greeter ]]; then
     act sudo rm -rf /usr/share/vellum-greeter /var/lib/vellum-greeter /var/cache/vellum-greeter \
       /etc/tmpfiles.d/vellum-greeter.conf
+    if command -v semanage >/dev/null 2>&1 && command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled; then
+      for dir in /var/lib/vellum-greeter /var/cache/vellum-greeter; do
+        act sudo semanage fcontext -d "$dir(/.*)?" 2>/dev/null || true
+      done
+    fi
     # A greetd a sajat konfigja nelkul nem indulna: azt nem toroljuk, csak
     # jelezzuk, hol van az elozo valtozat.
     note "az /etc/greetd/config.toml meg a Vellum greeterre mutat; az elozo: /etc/greetd/config.toml.before-vellum-*"

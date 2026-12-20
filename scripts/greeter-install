@@ -161,6 +161,29 @@ EOF
   systemctl enable greetd.service
 }
 
+# SELinux alatt a greeter (greetd -> Hyprland -> Quickshell) `xdm_t`-kent fut,
+# es a sima `var_t`/`var_lib_t` mappakba nem irhat: a Quickshell nem tudja
+# letrehozni a cache-et, kilep, vele a greeter Hyprlandje is, es a greetd
+# ujraindulasi korlatba fut. A /var/lib/gdm es a /var/cache/gdm mintajara
+# `xdm_var_lib_t` cimke jar; a szabaly a kesobbi relabelt is tuleli.
+label_greeter_dirs() {
+  command -v selinuxenabled >/dev/null 2>&1 && selinuxenabled || return 0
+  local dir rule
+  if command -v semanage >/dev/null 2>&1; then
+    for dir in "$state_dir" "$cache_dir"; do
+      rule="$dir(/.*)?"
+      semanage fcontext -a -t xdm_var_lib_t "$rule" 2>/dev/null \
+        || semanage fcontext -m -t xdm_var_lib_t "$rule" 2>/dev/null \
+        || printf 'warning: no SELinux file context rule for %s\n' "$dir" >&2
+    done
+    restorecon -R "$state_dir" "$cache_dir" >/dev/null 2>&1 || true
+  else
+    # semanage nelkul csak ideiglenes: egy teljes relabel visszaallitja.
+    chcon -R -t xdm_var_lib_t "$state_dir" "$cache_dir" 2>/dev/null \
+      || printf 'warning: could not set the SELinux label of %s and %s\n' "$state_dir" "$cache_dir" >&2
+  fi
+}
+
 if ((system_phase)); then
   [[ $EUID -eq 0 ]] || { printf 'error: --system needs root\n' >&2; exit 1; }
   id "$owner" >/dev/null 2>&1 || { printf 'error: unknown owner: %s\n' "$owner" >&2; exit 1; }
@@ -169,8 +192,9 @@ if ((system_phase)); then
   install_state "$greeter"
   ((enable)) && write_greetd_config "$greeter"
   if command -v restorecon >/dev/null 2>&1; then
-    restorecon -R "$dest" "$state_dir" "$cache_dir" >/dev/null 2>&1 || true
+    restorecon -R "$dest" >/dev/null 2>&1 || true
   fi
+  label_greeter_dirs
   printf 'installed: %s (greeter user: %s, state owner: %s)\n' "$dest" "$greeter" "$owner"
   exit 0
 fi
