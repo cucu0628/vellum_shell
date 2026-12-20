@@ -322,7 +322,7 @@ vellum_shell/
 │   ├── lockscreen-monitor
 │   ├── pkg-install
 │   ├── pkg-remove
-│   ├── screenshot-capture
+│   ├── screenshot-capture            # A képernyőkép-módok leképezése a hyprscreenshot kapcsolóira
 │   ├── settings-autostart
 │   ├── settings-migrate              # Régi beállításfájlok átemelése a `settings.json`-ba
 │   ├── shell-run                     # Felügyelt Quickshell: összeomlás után újraindítja

@@ -54,7 +54,7 @@ terminal helpers.
 - Full-screen wallpaper and theme pickers on a paint-swatch fan, including an
   optional wallpaper-derived palette and live, music-reactive wallpapers. Themes preview live on the running shell
   and are written out once you settle.
-- Screenshot modes for smart selection, windows, workspaces, and regions.
+- Screenshots with hyprscreenshot: an annotated region or monitor selection, or the focused window or screen in one key press.
 - Multi-monitor Wayland lock screen with PAM authentication.
 - Settings application in a real resizable window, with Hyprland display
   arrangement, tiling and decoration, input devices, Wi-Fi (including WPA-Enterprise
@@ -113,8 +113,8 @@ require the corresponding command:
 | AI usage panel | The signed-in CLI of each provider shown: `claude`, `codex`, `agy` (Antigravity), `gh` (GitHub Copilot); custom providers need only their own command |
 | Weather | Internet access to Open-Meteo (the backend does the request) |
 | Google Calendar | A browser for sign-in and a one-time Desktop OAuth client from Google Cloud Console |
-| Screenshot capture | `grim`, `slurp`, `magick`, `hyprctl`, `jq`; the selection freezes the screen with `wayfreeze` or, failing that, `hyprpicker`, and still works without either |
-| Screenshot extras | `snip` (optional editor), `wl-copy`, `notify-send`, `xdg-user-dir` |
+| Screenshot capture | `hyprscreenshot` (freezes the screen, selects, annotates, copies and saves), `hyprctl`, `jq` |
+| Screenshot extras | `wl-copy` (copy to the clipboard), `notify-send`; `tesseract` for text recognition in the selection |
 | Interactive utility scripts | `fzf`, Kitty |
 | Package management | `pacman` plus `paru`/`yay` on Arch; `dnf` plus its COPR plugin on Fedora |
 | Power profiles | `powerprofilesctl` or a compatible PPD D-Bus service |

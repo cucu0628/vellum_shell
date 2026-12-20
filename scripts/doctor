@@ -181,15 +181,8 @@ fi
 
 command_check cava features optional "Audio spectrum" \
   "Visualiser in the bar and music-reactive live wallpapers" cava cava cava
-command_check screenshot features optional "Screenshots" "Region and window capture" \
-  "grim slurp" "grim slurp" grim slurp
-if has wayfreeze || [[ -x $HOME/.local/bin/wayfreeze ]]; then
-  check wayfreeze features ok "Screen freeze" "Freezes the screen while you pick a region"
-else
-  check wayfreeze features warning "Screen freeze" \
-    "Screenshots work, but the screen is not frozen while you pick a region. Missing: wayfreeze." \
-    "$(package_fix "" "")"
-fi
+command_check screenshot features optional "Screenshots" "Region, window and screen capture" \
+  "" hyprscreenshot hyprscreenshot
 command_check calculator features optional "Calculator" "Math results in the launcher" \
   libqalculate qalculate qalc
 command_check terminal features optional "kitty" "Default terminal with the generated theme" \
