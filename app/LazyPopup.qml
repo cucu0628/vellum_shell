@@ -7,6 +7,8 @@ Item {
     property bool opened: false
     property bool loaded: false
     property bool unloadOnClose: true
+    property bool asynchronous: true
+    property int unloadDelay: 300
     property var screen: null
     property string mode: ""
     readonly property var popup: popupLoader.item
@@ -40,7 +42,7 @@ Item {
 
     Timer {
         id: unloadTimer
-        interval: 300
+        interval: lazyPopup.unloadDelay
         onTriggered: {
             if (lazyPopup.opened) return
             if (lazyPopup.busy) {
@@ -51,13 +53,22 @@ Item {
             if (lazyPopup.popup && lazyPopup.popup.releaseResources)
                 lazyPopup.popup.releaseResources()
             lazyPopup.loaded = false
+            gcTimer.restart()
         }
+    }
+
+    // A popup lebontasa utan a V4 JS-heap arva objektumait rogtön kiuritjuk,
+    // hogy a jemalloc visszaadhassa a lapokat az OS-nek.
+    Timer {
+        id: gcTimer
+        interval: 400
+        onTriggered: if (!lazyPopup.loaded) gc()
     }
 
     Loader {
         id: popupLoader
         active: lazyPopup.loaded
-        asynchronous: true
+        asynchronous: lazyPopup.asynchronous
         sourceComponent: lazyPopup.popupComponent
 
         onLoaded: {

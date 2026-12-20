@@ -59,6 +59,11 @@ fn render(palette: &Palette, has_background: bool) -> String {
             "MUTED": palette.color(&["MUTED"], "#9399b2"),
             "LIGHT_FOREGROUND": palette.color(&["LIGHT_FOREGROUND"], "#bac2de"),
             "RED": palette.color(&["RED"], "#d7472f"),
+            // A lockscreen "Afterimage" allapotszinei: Caps Lock, a feloldas
+            // felvillanasa es a filmsavok.
+            "YELLOW": palette.color(&["YELLOW"], "#e5c07b"),
+            "BRIGHT_FOREGROUND": palette.color(&["BRIGHT_FOREGROUND", "FOREGROUND"], "#cdd6f4"),
+            "DARKER_BACKGROUND": palette.color(&["DARKER_BACKGROUND", "DARK_BACKGROUND", "BACKGROUND"], "#11111b"),
         },
         // Relativ nev: a greeter az allapotmappahoz kepest oldja fel.
         "background": if has_background { BACKGROUND_NAME } else { "" },
@@ -122,7 +127,7 @@ fn is_stale(target: &Path, changed_at: Option<SystemTime>) -> bool {
 fn downscale(source: &Path) -> Result<Vec<u8>> {
     let image = image::open(source)?;
     let image = if image.width() > BACKGROUND_WIDTH {
-        image.resize(BACKGROUND_WIDTH, u32::MAX, image::imageops::FilterType::Lanczos3)
+        image.resize(BACKGROUND_WIDTH, u32::MAX, image::imageops::FilterType::Triangle)
     } else {
         image
     };

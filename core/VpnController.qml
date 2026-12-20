@@ -62,15 +62,6 @@ Item {
         })
     }
 
-    function refreshCountries() {
-        if (!cliAvailable) return
-        // A backend maga hagyja ki a hivast, ha nincs helyvalasztas vagy mar
-        // megvan a lista.
-        backend.call("vpn", "countries", {}, (result, error) => {
-            if (error) controller.errorMessage = error.message
-        })
-    }
-
     function panelOpened() {
         errorMessage = ""
         // Nincs mit leirni, amig nem all alagut -- olyankor nem fizetunk a CLI-ert.

@@ -55,7 +55,7 @@ Item {
 
     FontMetrics {
         id: metrics
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
         font.pixelSize: Math.round(14 * scene.devicePixelRatio)
         font.weight: Font.Medium
     }
@@ -90,8 +90,15 @@ Item {
         height: 0
         sourceItem: atlasRow
         hideSource: true
+        live: false
         smooth: false
         textureSize: Qt.size(scene.cellWidth * scene.glyphs.length, scene.cellHeight)
+        onTextureSizeChanged: Qt.callLater(scheduleUpdate)
+    }
+
+    Connections {
+        target: scene
+        function onGlyphsChanged() { Qt.callLater(atlasSource.scheduleUpdate) }
     }
 
     ShaderEffect {

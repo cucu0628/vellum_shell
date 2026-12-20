@@ -28,6 +28,12 @@ QtObject {
     readonly property string surface: colors.SURFACE || "#181825"
     readonly property string muted: colors.LIGHT_FOREGROUND || "#bac2de"
     readonly property string outline: colors.MUTED || "#9399b2"
+    // Az "Afterimage" allapotszinei: hiba, Caps Lock, a feloldas felvillanasa
+    // es a filmsavok.
+    readonly property string alert: colors.RED || "#d7472f"
+    readonly property string warning: colors.YELLOW || "#e5c07b"
+    readonly property string bright: colors.BRIGHT_FOREGROUND || foreground
+    readonly property string darker: colors.DARKER_BACKGROUND || colors.DARK_BACKGROUND || background
 
     // Sajat feliratkozas kell: az onallo LockShell.qml-ben nincs ThemeStore, ami
     // helyettunk megtenne. A szamlalt feliratkozas miatt a beagyazott esetben

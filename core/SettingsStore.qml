@@ -78,18 +78,35 @@ QtObject {
         loaded = true;
     }
 
+    property bool _migrationAttempted: false
+
+    function maybeMigrate() {
+        if (_migrationAttempted || !migrateLegacy || shellDir === "")
+            return;
+        _migrationAttempted = true;
+        // Ha a settings.json mar megvan es verziozott, a migracio mar lefutott:
+        // ne inditsunk felesleges bash folyamatot minden inditaskor.
+        if (!invalid && data && data.version >= 1)
+            return;
+        migration.running = true;
+    }
+
     property FileView file: FileView {
         path: store.path
         atomicWrites: true
         watchChanges: true
         printErrors: false
-        onLoaded: store.parse(text())
+        onLoaded: {
+            store.parse(text());
+            store.maybeMigrate();
+        }
         onFileChanged: reload()
         // Hianyzo fajl: minden alapertelmezett, az elso valtoztatas hozza letre.
         onLoadFailed: {
             store.data = {};
             store.invalid = false;
             store.loaded = true;
+            store.maybeMigrate();
         }
         onSaveFailed: store.saveFailed()
     }
@@ -102,6 +119,4 @@ QtObject {
                 store.reload();
         }
     }
-
-    Component.onCompleted: if (migrateLegacy && shellDir !== "") migration.running = true
 }

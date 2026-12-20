@@ -153,7 +153,6 @@ struct Inner {
 }
 
 pub struct Calendar {
-    client: reqwest::Client,
     inner: Mutex<Inner>,
     /// Egyszerre egy szinkron fut; a tobbi megvarja es a friss eredmenyt latja.
     sync_lock: Mutex<()>,
@@ -169,11 +168,6 @@ impl Default for Calendar {
 impl Calendar {
     pub fn new() -> Self {
         Self {
-            client: reqwest::Client::builder()
-                .timeout(REQUEST_TIMEOUT)
-                .user_agent("vellum-shell")
-                .build()
-                .unwrap_or_default(),
             inner: Mutex::new(Inner {
                 state: CalendarState { status: "idle", ..CalendarState::default() },
                 ..Inner::default()
@@ -482,7 +476,12 @@ impl Calendar {
     }
 
     async fn revoke(&self, token: &str) {
-        let revoked = self.client.post(REVOKE_ENDPOINT).form(&[("token", token)]).send().await;
+        let revoked = crate::http::client()
+            .post(REVOKE_ENDPOINT)
+            .timeout(REQUEST_TIMEOUT)
+            .form(&[("token", token)])
+            .send()
+            .await;
         if let Err(err) = revoked {
             tracing::warn!(error = %err, "a Google token nem vonhato vissza");
         }
@@ -786,9 +785,9 @@ impl Calendar {
     }
 
     async fn token_request(&self, form: &[(&str, &str)]) -> Result<TokenResponse> {
-        let response = self
-            .client
+        let response = crate::http::client()
             .post(TOKEN_ENDPOINT)
+            .timeout(REQUEST_TIMEOUT)
             .form(form)
             .send()
             .await
@@ -808,9 +807,9 @@ impl Calendar {
     }
 
     async fn get_json<T: DeserializeOwned>(&self, token: &str, url: Url) -> Result<T> {
-        let response = self
-            .client
+        let response = crate::http::client()
             .get(url)
+            .timeout(REQUEST_TIMEOUT)
             .bearer_auth(token)
             .send()
             .await
@@ -1183,7 +1182,7 @@ pub(crate) fn format_rfc3339_utc(epoch_seconds: i64) -> String {
 }
 
 /// "2026-10-15T09:30:00+02:00" / "...Z" / tortmasodperccel -> epoch ms.
-fn parse_rfc3339_ms(text: &str) -> Option<i64> {
+pub(crate) fn parse_rfc3339_ms(text: &str) -> Option<i64> {
     let (date, rest) = text.split_once(['T', 't'])?;
     let days = parse_date(date)?;
 
@@ -1302,7 +1301,7 @@ fn save_client(client: &OAuthClient) -> Result<()> {
 }
 
 /// Atomikus iras csak a tulajdonos szamara olvashato fajlba (0600, mappa 0700).
-fn write_private(path: &Path, data: &[u8]) -> Result<()> {
+pub(crate) fn write_private(path: &Path, data: &[u8]) -> Result<()> {
     let parent = path.parent().context("ervenytelen fajlutvonal")?;
     std::fs::DirBuilder::new()
         .recursive(true)

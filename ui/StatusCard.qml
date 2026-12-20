@@ -54,7 +54,7 @@ Rectangle {
         spacing: 4
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             text: card.title
             textFormat: Text.PlainText
@@ -65,7 +65,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: text !== ""
             text: card.subtitle

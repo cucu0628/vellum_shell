@@ -31,7 +31,7 @@ SharedUi.ListRow {
     onClicked: activationRequested(resultIndex)
 
     Text {
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
         anchors.verticalCenter: parent.verticalCenter
         visible: resultRow.selected
         text: qsTr("Paste ↵")

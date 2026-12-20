@@ -7,7 +7,7 @@
 //!   * **lazy topicok**: egy modul streamelo hurka csak akkor fut, ha van
 //!     feliratkozoja. Ez tartja ~0%-on a CPU-t idle-ben.
 
-use crate::ipc::protocol::Event;
+use crate::ipc::protocol::{Event, Outgoing};
 use crate::module::{Module, ModuleDescription, ModuleError, StateSink};
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -16,6 +16,14 @@ use std::sync::{Arc, LazyLock, RwLock as StdRwLock};
 use std::time::Duration;
 use tokio::sync::{Mutex, RwLock, broadcast, mpsc};
 use tokio::task::JoinHandle;
+
+/// Elore szerializalt event-sor: egyszer fordul JSON-na a publikalo hurokban,
+/// minden feliratkozo csak egy `Arc`-ot klonoz (O(1), nulla `Value`-masolas).
+#[derive(Clone)]
+pub struct EncodedEvent {
+    pub topic: Arc<str>,
+    pub line: Arc<str>,
+}
 
 /// Mennyi eventet tartunk vissza egy lassu kliensnek, mielott lemaradna.
 /// Lemaradas eseten a kliens ujrakuldi magat a snapshotokkal (lasd server.rs).
@@ -62,8 +70,8 @@ struct TopicRuntime {
 
 pub struct Hub {
     modules: HashMap<&'static str, Arc<dyn Module>>,
-    snapshots: RwLock<HashMap<String, Value>>,
-    events: broadcast::Sender<Event>,
+    snapshots: RwLock<HashMap<String, Arc<str>>>,
+    events: broadcast::Sender<EncodedEvent>,
     sink_tx: mpsc::Sender<(String, Value)>,
     runtimes: Mutex<HashMap<&'static str, TopicRuntime>>,
 }
@@ -91,20 +99,25 @@ impl Hub {
             runtimes: Mutex::new(HashMap::new()),
         });
 
-        // Publikalo hurok: a modulok pusholt allapota itt lesz snapshot + event.
+        // Publikalo hurok: a modulok pusholt allapota egyszer szerializalodik
+        // `Arc<str>`-re, es ugyanaz a buffer kerul a snapshotba es minden
+        // feliratkozo soraba.
         let publisher = Arc::clone(&hub);
         tokio::spawn(async move {
             while let Some((topic, data)) = sink_rx.recv().await {
-                publisher.snapshots.write().await.insert(topic.clone(), data.clone());
+                let topic_arc: Arc<str> = Arc::from(topic.as_str());
+                let line: Arc<str> =
+                    Arc::from(Outgoing::Event(Event { topic: topic.clone(), data }).to_line());
+                publisher.snapshots.write().await.insert(topic, Arc::clone(&line));
                 // Hiba csak akkor van, ha nincs egy feliratkozo sem -- ez normalis.
-                let _ = publisher.events.send(Event { topic, data });
+                let _ = publisher.events.send(EncodedEvent { topic: topic_arc, line });
             }
         });
 
         hub
     }
 
-    pub fn subscribe_events(&self) -> broadcast::Receiver<Event> {
+    pub fn subscribe_events(&self) -> broadcast::Receiver<EncodedEvent> {
         self.events.subscribe()
     }
 
@@ -112,11 +125,7 @@ impl Hub {
         self.modules.get(topic).is_some_and(|module| module.always_on())
     }
 
-    pub fn has_topic(&self, topic: &str) -> bool {
-        self.modules.contains_key(topic)
-    }
-
-    pub async fn snapshot(&self, topic: &str) -> Option<Value> {
+    pub async fn snapshot(&self, topic: &str) -> Option<Arc<str>> {
         self.snapshots.read().await.get(topic).cloned()
     }
 
@@ -152,6 +161,7 @@ impl Hub {
         let mut runtimes = self.runtimes.lock().await;
         let entry = runtimes.entry(name).or_insert(TopicRuntime { subscribers: 0, task: None });
         entry.subscribers += 1;
+        module.subscribers_changed(external(module.as_ref(), entry.subscribers));
 
         if entry.subscribers == 1 && entry.task.is_none() {
             let module = Arc::clone(module);
@@ -239,6 +249,7 @@ impl Hub {
             return;
         };
         entry.subscribers = entry.subscribers.saturating_sub(1);
+        module.subscribers_changed(external(module.as_ref(), entry.subscribers));
 
         if entry.subscribers == 0
             && let Some(task) = entry.task.take()
@@ -247,6 +258,12 @@ impl Hub {
             task.abort();
         }
     }
+}
+
+/// A kulso feliratkozok szama: az `always_on` modulokat a daemon maga is
+/// tartja egy feliratkozassal, ami nem kliens.
+fn external(module: &dyn Module, subscribers: usize) -> usize {
+    subscribers.saturating_sub(usize::from(module.always_on()))
 }
 
 #[cfg(test)]
@@ -361,5 +378,49 @@ mod tests {
             after_release,
             "a hurok a leiratkozas utan is futott"
         );
+    }
+
+    /// Mindig futo modul, ami a kulso feliratkozok szamat jegyzi.
+    struct Watched {
+        seen: Arc<StdRwLock<Vec<usize>>>,
+    }
+
+    #[async_trait::async_trait]
+    impl Module for Watched {
+        fn name(&self) -> &'static str {
+            "watched"
+        }
+
+        fn describe(&self) -> ModuleDescription {
+            ModuleDescription {
+                topic: "watched",
+                summary: "teszt modul",
+                streams: false,
+                methods: Vec::new(),
+            }
+        }
+
+        fn always_on(&self) -> bool {
+            true
+        }
+
+        fn subscribers_changed(&self, subscribers: usize) {
+            self.seen.write().unwrap().push(subscribers);
+        }
+    }
+
+    /// A daemon sajat feliratkozasa egy `always_on` modulon nem kliens.
+    #[tokio::test(start_paused = true)]
+    async fn modules_hear_only_external_subscribers() {
+        let seen = Arc::new(StdRwLock::new(Vec::new()));
+        let hub = Hub::new(vec![Arc::new(Watched { seen: Arc::clone(&seen) }) as Arc<dyn Module>]);
+
+        hub.acquire("watched").await.unwrap();
+        hub.acquire("watched").await.unwrap();
+        hub.acquire("watched").await.unwrap();
+        hub.release("watched").await;
+        hub.release("watched").await;
+
+        assert_eq!(*seen.read().unwrap(), vec![0, 1, 2, 1, 0]);
     }
 }

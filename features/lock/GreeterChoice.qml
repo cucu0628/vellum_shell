@@ -20,6 +20,9 @@ Item {
     property int currentIndex: 0
     property bool title: false
     property bool open: false
+    // A lap jobb szelen allo valaszto listaja jobbra igazodik, kulonben
+    // kilogna a kepernyorol.
+    property bool popupRightAligned: false
     property string accessibleName: label
 
     readonly property bool selectable: entries.length > 1
@@ -110,9 +113,10 @@ Item {
             font.family: "OpenMono Kinky"
             anchors.verticalCenter: parent.verticalCenter
             text: choice.label
+            textFormat: Text.PlainText
             color: choice.lit && choice.selectable ? choice.lockRoot.accent : choice.lockRoot.foreground
-            font.pixelSize: 13
-            font.weight: Font.DemiBold
+            font.pixelSize: 16
+            font.weight: Font.Medium
             elide: Text.ElideRight
             width: Math.min(implicitWidth, 240)
 
@@ -134,9 +138,11 @@ Item {
             font.family: "OpenMono Kinky"
             anchors.verticalCenter: parent.verticalCenter
             visible: choice.detail !== ""
-            text: "·  " + choice.detail
+            leftPadding: 4
+            text: choice.detail
+            textFormat: Text.PlainText
             color: choice.lockRoot.muted
-            font.pixelSize: 12
+            font.pixelSize: 13
             elide: Text.ElideRight
         }
     }
@@ -157,7 +163,7 @@ Item {
     Rectangle {
         id: popup
 
-        anchors.left: parent.left
+        x: choice.popupRightAligned ? choice.width - width : 0
         anchors.bottom: parent.top
         anchors.bottomMargin: 8
         width: Math.max(220, choice.width)

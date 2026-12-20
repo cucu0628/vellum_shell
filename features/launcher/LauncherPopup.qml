@@ -28,7 +28,7 @@ PanelWindow {
     // A mutato utolso ismert jelenet-pozicioja; null, amig nyitas ota nem jott
     // hover-esemeny. Az elso esemeny csak alapot ad, kijelolest nem.
     property var hoverAnchor: null
-    property var applications: []
+    readonly property var applications: DesktopEntries.applications.values.slice()
     property var projects: []
     property var delayedActionCommand: []
     // A Terminal=true bejegyzesek gazdaja: a core TerminalController, vagyis a
@@ -52,14 +52,10 @@ PanelWindow {
     // megy. Igy a szamolas nem kulon mod, csak egy talalat a kozos listaban.
     readonly property string calcExpression: projectMode ? "" : mathExpression(query)
     readonly property string modeTitle: projectMode ? "Projects" : (hasQuery ? "Search" : "Applications")
-    readonly property var searchResults: buildResults(query)
-    readonly property var visibleItems: projectMode ? projectItems() : searchResults
+    readonly property var searchResults: launcherWindow.visible ? buildResults(query) : []
+    readonly property var visibleItems: launcherWindow.visible ? (projectMode ? projectItems() : searchResults) : []
     readonly property bool listVisible: hasQuery || visibleItems.length > 0
     readonly property real resultsHeight: visibleItems.length > 0 ? visibleItems.length * 50 - 2 : 44
-
-    function refreshApplications() {
-        applications = DesktopEntries.applications.values.slice();
-    }
 
     function refreshProjects() {
         if (projectsProcess.running)
@@ -109,13 +105,33 @@ PanelWindow {
         return normalized === "" ? [] : normalized.split(/\s+/);
     }
 
-    function scoreApp(app, queryWords) {
+    // A keresokulcsok csak a forras valtozasakor epulnek ujra. A hasznalati
+    // pontszam idofuggo, ezert azt tovabbra is keresesenkent szamoljuk.
+    readonly property var appIndex: applications.map(indexApp)
+    readonly property var actionIndex: launcherActions.items.map(action => ({
+        action: action, name: normalize(action.name),
+        haystack: normalize(action.name + " " + action.terms.join(" "))
+    }))
+    readonly property var emojiIndex: emojiData.items.map(emoji => {
+        var name = normalize(emoji.name);
+        return { emoji: emoji, name: name, nameWords: name.split(" "), keywords: words(emoji.keywords) };
+    })
+
+    function indexApp(app) {
         var name = normalize(app.name);
         var generic = normalize(app.genericName);
         var comment = normalize(app.comment);
         var id = normalize(app.id);
         var haystack = (name + " " + generic + " " + comment + " " + id).trim();
-        var score = appStatScore(app);
+        return { app: app, name: name, generic: generic, id: id, haystack: haystack };
+    }
+
+    function scoreApp(entry, queryWords) {
+        var name = entry.name;
+        var generic = entry.generic;
+        var id = entry.id;
+        var haystack = entry.haystack;
+        var score = 0;
         for (var i = 0; i < queryWords.length; i++) {
             var word = queryWords[i];
             if (name === word)
@@ -158,14 +174,14 @@ PanelWindow {
             "score": 100000
         });
 
-        var apps = applications;
+        var apps = appIndex;
         for (var i = 0; i < apps.length; i++) {
-            var app = apps[i];
-            var score = browsingApps ? appStatScore(app) + 1 : scoreApp(app, queryWords);
+            var app = apps[i].app;
+            var score = browsingApps ? 1 : scoreApp(apps[i], queryWords);
             if (score > 0)
                 matches.push({
                 "app": app,
-                "score": score
+                "score": score + appStatScore(app)
             });
 
         }
@@ -185,27 +201,27 @@ PanelWindow {
             })
             return browsingResult;
         }
-        var actions = launcherActions.items;
+        var actions = actionIndex;
         for (var a = 0; a < actions.length; a++) {
             var actionScore = scoreAction(actions[a], queryWords);
             if (actionScore > 0)
                 matches.push({
                 "item": {
                     "type": "action",
-                    "action": actions[a]
+                    "action": actions[a].action
                 },
                 "score": actionScore
             });
 
         }
-        var emojis = emojiData.items;
+        var emojis = emojiIndex;
         for (var e = 0; e < emojis.length; e++) {
             var emojiScore = scoreEmoji(emojis[e], queryWords);
             if (emojiScore > 0)
                 matches.push({
                 "item": {
                     "type": "emoji",
-                    "emoji": emojis[e]
+                    "emoji": emojis[e].emoji
                 },
                 "score": emojiScore
             });
@@ -262,8 +278,8 @@ PanelWindow {
         if (queryWords.length === 0)
             return 0;
 
-        var name = normalize(action.name);
-        var haystack = normalize(action.name + " " + action.terms.join(" "));
+        var name = action.name;
+        var haystack = action.haystack;
         var score = 15;
         for (var i = 0; i < queryWords.length; i++) {
             var word = queryWords[i];
@@ -286,9 +302,9 @@ PanelWindow {
         if (queryWords.length === 0)
             return 0;
 
-        var name = normalize(emoji.name);
-        var nameWords = name === "" ? [] : name.split(" ");
-        var keywords = words(emoji.keywords);
+        var name = emoji.name;
+        var nameWords = emoji.nameWords;
+        var keywords = emoji.keywords;
         var score = 0;
         for (var i = 0; i < queryWords.length; i++) {
             var word = queryWords[i];
@@ -379,17 +395,47 @@ PanelWindow {
         return "";
     }
 
+    // A shell sajat renderer- es allokator-beallitasai ne oroklodjenek at a
+    // launcherbol inditott jatekokra, Qt- vagy Electron-alkalmazasokra.
+    function cleanEnvCommand(argv, workDir) {
+        var prefix = [
+            "env",
+            "-u", "QSG_RHI_BACKEND",
+            "-u", "QSG_RENDER_LOOP",
+            "-u", "QSG_USE_SIMPLE_ANIMATION_DRIVER",
+            "-u", "QML_PIXMAP_CACHE_LIMIT",
+            "-u", "mesa_glthread",
+            "-u", "VK_LOADER_DRIVERS_DISABLE",
+            "-u", "MALLOC_CONF",
+            "-u", "ELECTRON_RUN_AS_NODE"
+        ];
+        if (workDir && workDir !== "") {
+            prefix.push("-C");
+            prefix.push(workDir);
+        }
+        return prefix.concat(argv);
+    }
+
     // A Quickshell `execute()` nem tud a Terminal=true bejegyzesekkel mit
     // kezdeni: TTY nelkul inditja el oket, igy az nvim es minden mas TUI ablak
     // nelkul, arva folyamatkent maradna a hatterben. Ezeket sajat
     // terminalablakban inditjuk.
     function launchApp(app) {
+        var workDir = app.workingDirectory || "";
         if (app.runInTerminal === true) {
             var command = terminalArgv(app);
             if (command.length > 0) {
-                Quickshell.execDetached(command);
+                Quickshell.execDetached(cleanEnvCommand(command, workDir));
                 return ;
             }
+        }
+        var parsed = app.command || [];
+        var argv = [];
+        for (var i = 0; i < parsed.length; i++)
+            argv.push(parsed[i]);
+        if (argv.length > 0) {
+            Quickshell.execDetached(cleanEnvCommand(argv, workDir));
+            return ;
         }
         app.execute();
     }
@@ -475,10 +521,6 @@ PanelWindow {
         pendingConfirmIndex = -1;
     }
 
-    function shellQuote(value) {
-        return "'" + value.replace(/'/g, "'\\''") + "'";
-    }
-
     function modeActive(prefix) {
         return prefix === ">" ? projectMode : !projectMode;
     }
@@ -555,15 +597,10 @@ PanelWindow {
     onOpenedChanged: {
         if (opened) {
             resetLauncher();
-            refreshApplications();
-            refreshProjects();
-            focusTimer.start();
+            Qt.callLater(() => { if (opened) searchField.forceInputFocus(); });
         }
     }
-    Component.onCompleted: {
-        refreshApplications();
-        refreshProjects();
-    }
+    onProjectModeChanged: if (projectMode) refreshProjects()
     onQueryChanged: {
         suppressHoverSelection = true;
         selectedIndex = 0;
@@ -602,13 +639,6 @@ PanelWindow {
         bottom: true
         left: true
         right: true
-    }
-
-    Timer {
-        id: focusTimer
-
-        interval: 80
-        onTriggered: searchField.forceInputFocus()
     }
 
     Timer {
@@ -672,6 +702,29 @@ PanelWindow {
 
     LauncherUi.EmojiData {
         id: emojiData
+    }
+
+    // Az ikon- es frecency-indexeles a boot nyugvopontja utan indul el a
+    // hatterben, de ha a felhasznalo hamarabb nyitja meg a launchert, azonnal.
+    Timer {
+        id: warmupTimer
+        interval: 2500
+        running: true
+        onTriggered: {
+            frecencyStore.ensureLoaded()
+            iconResolver.ensureLoaded()
+        }
+    }
+
+    Connections {
+        target: launcherWindow
+        function onOpenedChanged() {
+            if (launcherWindow.opened) {
+                warmupTimer.stop()
+                frecencyStore.ensureLoaded()
+                iconResolver.ensureLoaded()
+            }
+        }
     }
 
     LauncherUi.FrecencyStore {
@@ -801,7 +854,7 @@ PanelWindow {
                     height: Math.max(0, parent.height - y - footer.height - parent.spacing)
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         visible: visibleItems.length === 0
                         anchors.centerIn: parent
                         text: projectMode ? "No projects found in ~/Projects" : "No results"
@@ -887,7 +940,7 @@ PanelWindow {
                     height: 16
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: modeTitle + "  ·  " + visibleItems.length
@@ -900,7 +953,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "↑↓ select   ↵ open   tab mode   esc close"
                         color: mutedFg
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 9
                     }
 
@@ -911,11 +964,8 @@ PanelWindow {
         }
 
         Behavior on height {
-            NumberAnimation {
-                duration: 180
-                easing.type: Easing.OutCubic
-            }
-
+            enabled: sheet.shown && sheet.reveal > 0
+            SharedUi.SlideMotion {}
         }
 
     }

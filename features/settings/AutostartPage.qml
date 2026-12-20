@@ -109,7 +109,7 @@ Item {
         height: 36
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.left: parent.left
             anchors.right: columnHint.left
             anchors.rightMargin: 16
@@ -130,7 +130,7 @@ Item {
         // A kapcsolok oszlopanak jelentese, a kapcsolok folott.
         Text {
             id: columnHint
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
 
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
@@ -152,6 +152,8 @@ Item {
 
         ListView {
             id: entryList
+
+            SharedUi.WheelScroll { flickable: entryList }
 
             anchors.fill: parent
             anchors.leftMargin: 16
@@ -189,7 +191,7 @@ Item {
                     spacing: 2
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         width: parent.width
                         text: page.mode === "autostart" ? entryRow.modelData.name : entryRow.modelData.unit
                         textFormat: Text.PlainText
@@ -206,7 +208,7 @@ Item {
                             : ((entryRow.modelData.description || "User service") + "  ·  " + entryRow.modelData.unitState)
                         textFormat: Text.PlainText
                         color: page.muted
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 10
                         elide: Text.ElideRight
                     }
@@ -260,7 +262,7 @@ Item {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.centerIn: parent
             width: parent.width - 48
             visible: !page.loading && page.filteredItems.length === 0

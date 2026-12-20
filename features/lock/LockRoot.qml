@@ -20,6 +20,10 @@ ShellRoot {
     property alias muted: themeController.muted
     property alias outline: themeController.outline
     property alias wallpaper: themeController.wallpaper
+    property alias alertColor: themeController.alert
+    property alias warningColor: themeController.warning
+    property alias brightColor: themeController.bright
+    property alias matteColor: themeController.darker
     // A megosztott ui/ komponensek egy paletta-objektumot varnak, nem hat
     // kulon propertyt -- a temavezerlo pont ilyen alaku.
     readonly property var theme: themeController
@@ -31,6 +35,13 @@ ShellRoot {
     property bool thawing: false
     property bool lockOnStartup: false
     property bool quitAfterUnlock: false
+    // Nyugalom vagy "felvetel": az elso billentyu vagy kattintas utan a
+    // nezetek filmme valnak (savok, homaly, fenycsik). Esc vagy fel perc
+    // tetlenseg ures mezovel visszaviszi a nyugalmi kepre.
+    property bool engaged: false
+    readonly property bool live: engaged || password !== "" || unlockInProgress || failed || closing
+    // A begepelt betukbol kovetkeztetve (lockkeys.js); ismeretlen allapotban hamis.
+    property bool capsLock: false
 
     // A fo shell atadja a sajat backendjet. Az onallo LockShell.qml nem tud
     // atadni semmit, ezert ilyenkor sajat klienst epitunk -- de csak akkor, hogy
@@ -40,6 +51,8 @@ ShellRoot {
     // Ugyanigy a beallitasok: a fo shell a kozos tarolot adja at, az onallo
     // LockShell.qml csak olvaso peldanyt epit.
     property var shellSettings: null
+    // Egy alkalmazas gatolja a tetlenseget: az automatikus zarolas var.
+    property bool idleInhibited: false
     readonly property var effectiveSettings: shellSettings ? shellSettings : ownSettings.item
     // A zárolt ciklus egyetlen igazságforrása: ez hajtja a WlSessionLockot és az ütemezőket is.
     property bool sessionActive: false
@@ -52,12 +65,8 @@ ShellRoot {
     property alias inputMonitorName: settingsController.inputMonitorName
     property alias settingsReady: settingsController.ready
 
-    readonly property string alertColor: "#d7472f"
     readonly property string userName: Quickshell.env("USER") || "user"
     readonly property string timeText: two(currentTime.getHours()) + ":" + two(currentTime.getMinutes())
-    readonly property string secondsText: two(currentTime.getSeconds())
-    readonly property string weekdayText: Qt.formatDate(currentTime, "dddd").toUpperCase()
-    readonly property string dateText: Qt.formatDate(currentTime, "MMMM d yyyy").toUpperCase()
     readonly property real dayProgress: (currentTime.getHours() * 3600 + currentTime.getMinutes() * 60 + currentTime.getSeconds()) / 86400
 
     readonly property string effectiveInputMonitorName: inputMonitorName !== ""
@@ -79,6 +88,19 @@ ShellRoot {
     function clearPassword() {
         if (unlockInProgress) return
         password = ""
+        failed = false
+        engaged = false
+    }
+
+    function engage() {
+        if (sessionActive && !closing) engaged = true
+    }
+
+    // Uj karakter a hiba utan: az uj probalkozas kezdete.
+    onPasswordChanged: {
+        if (password === "") return
+        engaged = true
+        if (failed) failed = false
     }
 
     function finishUnlock() {
@@ -98,6 +120,7 @@ ShellRoot {
         ready = false
         closing = false
         thawing = false
+        engaged = false
         revealStep = 0
         currentTime = new Date()
         authentication.reset()
@@ -190,6 +213,7 @@ ShellRoot {
 
     Core.IdleWatch {
         active: root.idleLockMinutes > 0 && !root.sessionActive
+        inhibited: root.idleInhibited
         timeout: root.idleLockMinutes * 60
         respectInhibitors: true
         onIsIdleChanged: if (isIdle) root.lockNow()
@@ -283,6 +307,16 @@ ShellRoot {
         running: root.sessionActive
         repeat: true
         onTriggered: refreshPowerStatus()
+    }
+
+    // Ures mezovel fel perc utan vissza a nyugalmi kepre.
+    Timer {
+        interval: 30000
+        running: root.engaged && root.password === "" && !root.unlockInProgress && !root.closing
+        onTriggered: {
+            root.engaged = false
+            root.failed = false
+        }
     }
 
     Timer {

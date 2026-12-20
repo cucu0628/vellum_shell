@@ -35,6 +35,9 @@ layout(std140, binding = 0) uniform buf {
     vec4 bgColor;
     vec4 fgColor;
     vec4 accentColor;
+#ifdef PARALLAX
+    vec2 pan;
+#endif
 };
 
 const int BANDS = 32;

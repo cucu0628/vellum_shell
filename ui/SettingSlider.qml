@@ -97,7 +97,7 @@ Item {
         horizontalAlignment: Text.AlignRight
         text: slider.formatted(slider.value)
         color: slider.activeFocus || dragArea.pressed ? slider.accent : slider.foreground
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
         font.pixelSize: 11
         font.features: { "tnum": 1 }
     }
@@ -135,14 +135,7 @@ Item {
             x: Math.max(0, Math.min(parent.width - width, parent.width * slider.ratio - width / 2))
             scale: dragArea.pressed ? 1.3 : (dragArea.containsMouse || slider.activeFocus ? 1.15 : 1)
 
-            Behavior on scale {
-                SpringAnimation {
-                    spring: 8
-                    damping: 0.55
-                    epsilon: 0.0005
-                }
-
-            }
+            Behavior on scale { PressMotion { pressed: dragArea.pressed } }
 
         }
 

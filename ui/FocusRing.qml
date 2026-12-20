@@ -21,7 +21,7 @@ Rectangle {
     border.color: ring.accent
     border.width: 1
     radius: ring.cornerRadius > 0 ? ring.cornerRadius + 3 : 0
-    visible: ring.active
+    visible: opacity > 0
     // Csak vizualis reteg: fokuszban se kerulhet a mogotte levo Pressable vagy
     // ActionButton pointeresemenyei ele.
     enabled: false

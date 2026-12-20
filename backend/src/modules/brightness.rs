@@ -17,18 +17,15 @@ use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 use serde_json::{Value, json};
 use std::io::{Read, Seek, SeekFrom};
-use std::os::fd::AsRawFd;
+use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 use tokio::sync::mpsc;
 
 const BACKLIGHT_DIR: &str = "/sys/class/backlight";
 /// Hattervilagitas nelkul ennyi idonkent nezunk ujra (pl. kulso DDC eszkoz).
 const RESCAN: Duration = Duration::from_secs(60);
-/// A figyelo szal ennyi idonkent nezi meg, le kell-e allnia.
-const WATCH_TICK_MS: i32 = 1000;
 /// Nullara sosem allitunk: a fekete panelt a felhasznalo nem latja, hogy
 /// visszaallitsa.
 const MIN_PERCENT: u32 = 1;
@@ -114,45 +111,57 @@ fn stepped(current: u32, max: u32, delta: i32) -> u32 {
 }
 
 /// Blokkolo figyelo: a sysfs attributum `poll`-ja csak egy olvasas utan
-/// elesedik, ezert minden ebredes utan elolrol olvassuk.
-fn watch_changes(path: &Path, tx: &mpsc::Sender<()>, stop: &AtomicBool) {
+/// elesedik, ezert minden ebredes utan elolrol olvassuk. A leallitast egy
+/// `eventfd` ebreszti vegtelen `poll` varakozassal, igy nyugalomban nulla
+/// idozitett ebredes es nulla felesleges sysfs-olvasas tortenik.
+fn watch_changes(path: &Path, tx: &mpsc::Sender<()>, stop_fd: Arc<OwnedFd>) {
     let Ok(mut file) = std::fs::File::open(path) else { return };
     let mut buffer = [0u8; 32];
     loop {
         if file.seek(SeekFrom::Start(0)).is_err() || file.read(&mut buffer).is_err() {
             return;
         }
-        let mut descriptor = libc::pollfd {
-            fd: file.as_raw_fd(),
-            events: libc::POLLPRI | libc::POLLERR,
-            revents: 0,
-        };
-        // SAFETY: egyetlen ervenyes pollfd, a hivas alatt el.
-        let ready = unsafe { libc::poll(&mut descriptor, 1, WATCH_TICK_MS) };
-        if stop.load(Ordering::Relaxed) {
-            return;
-        }
+        let mut descriptors = [
+            libc::pollfd {
+                fd: file.as_raw_fd(),
+                events: libc::POLLPRI | libc::POLLERR,
+                revents: 0,
+            },
+            libc::pollfd { fd: stop_fd.as_raw_fd(), events: libc::POLLIN, revents: 0 },
+        ];
+        // SAFETY: ket ervenyes pollfd, a hivas alatt mindket leiro el.
+        let ready = unsafe { libc::poll(descriptors.as_mut_ptr(), 2, -1) };
         if ready < 0 {
             if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
                 continue;
             }
             return;
         }
-        if descriptor.revents & libc::POLLNVAL != 0 {
+        if descriptors[1].revents != 0 || descriptors[0].revents & libc::POLLNVAL != 0 {
             return;
         }
-        if ready > 0 && tx.blocking_send(()).is_err() {
+        if descriptors[0].revents != 0 && tx.blocking_send(()).is_err() {
             return;
         }
     }
 }
 
-/// A futo hurok leallasakor a figyelo szalat is leallitja.
-struct StopOnDrop(Arc<AtomicBool>);
+fn new_eventfd() -> Option<OwnedFd> {
+    // SAFETY: egyszeru rendszerhivas, a visszakapott leirot azonnal atvesszuk.
+    let fd = unsafe { libc::eventfd(0, libc::EFD_NONBLOCK | libc::EFD_CLOEXEC) };
+    if fd < 0 { None } else { Some(unsafe { OwnedFd::from_raw_fd(fd) }) }
+}
+
+/// A futo hurok leallasakor azonnal felebreszti a figyelo szalat.
+struct StopOnDrop(Arc<OwnedFd>);
 
 impl Drop for StopOnDrop {
     fn drop(&mut self) {
-        self.0.store(true, Ordering::Relaxed);
+        let value: u64 = 1;
+        // SAFETY: a leiro ervenyes eventfd, a 8 bajtos buffer a hivas alatt el.
+        unsafe {
+            libc::write(self.0.as_raw_fd(), (&raw const value).cast(), std::mem::size_of::<u64>());
+        }
     }
 }
 
@@ -172,7 +181,10 @@ impl Brightness {
     async fn apply(device: &Backlight, raw: u32) -> Result<()> {
         let via_logind = async {
             let connection = dbus::system().await?;
-            let manager = LoginManagerProxy::new(&connection).await?;
+            let manager = LoginManagerProxy::builder(&connection)
+                .cache_properties(zbus::proxy::CacheProperties::No)
+                .build()
+                .await?;
             let session = login::graphical_session(&connection, &manager).await?;
             session.set_brightness("backlight", &device.name, raw).await?;
             anyhow::Ok(())
@@ -232,10 +244,13 @@ impl Module for Brightness {
             publish(device.state());
 
             let (tx, mut rx) = mpsc::channel(4);
-            let stop = Arc::new(AtomicBool::new(false));
-            let _stop_on_drop = StopOnDrop(stop.clone());
+            let Some(stop_fd) = new_eventfd().map(Arc::new) else {
+                tokio::time::sleep(RESCAN).await;
+                continue;
+            };
+            let _stop_on_drop = StopOnDrop(Arc::clone(&stop_fd));
             let watched = device.path.join("actual_brightness");
-            tokio::task::spawn_blocking(move || watch_changes(&watched, &tx, &stop));
+            tokio::task::spawn_blocking(move || watch_changes(&watched, &tx, stop_fd));
 
             while rx.recv().await.is_some() {
                 publish(device.state());

@@ -101,7 +101,7 @@ Column {
     bottomPadding: 8
 
     Text {
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
         width: editor.width - editor.leftPadding
         height: 44
         visible: !editor.ready

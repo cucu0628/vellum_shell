@@ -63,7 +63,7 @@ Item {
                 Text {
                     id: titleText
 
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     width: Math.min(implicitWidth, parent.width - (info.visible ? info.width + 4 : 0))
                     text: section.title
                     textFormat: Text.PlainText
@@ -85,7 +85,7 @@ Item {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 visible: section.status !== ""
                 text: section.status

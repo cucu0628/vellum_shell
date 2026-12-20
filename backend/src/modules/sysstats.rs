@@ -93,6 +93,9 @@ fn gib(bytes: u64) -> f64 {
 }
 
 /// Ket egymast koveto `/proc/stat` minta kulonbsegebol szamol.
+///
+/// Csak az elso sor (~80 bajt) kell, ezert fix meretu stack-bufferbe olvasunk
+/// heap-foglalas nelkul (nem kell az egesz /proc/stat-ot Stringbe olvasni).
 #[derive(Default)]
 struct CpuSampler {
     previous_idle: Option<u64>,
@@ -101,21 +104,31 @@ struct CpuSampler {
 
 impl CpuSampler {
     fn sample(&mut self) -> Option<u32> {
-        let text = std::fs::read_to_string("/proc/stat").ok()?;
+        use std::io::Read;
+        let mut buf = [0u8; 512];
+        let mut file = std::fs::File::open("/proc/stat").ok()?;
+        let read = file.read(&mut buf).ok()?;
+        let text = std::str::from_utf8(&buf[..read]).ok()?;
         let line = text.lines().next()?;
         let mut fields = line.split_whitespace();
         if fields.next()? != "cpu" {
             return None;
         }
 
-        let values: Vec<u64> = fields.filter_map(|value| value.parse().ok()).collect();
-        if values.len() < 5 {
+        let mut count = 0usize;
+        let mut idle = 0u64;
+        let mut total = 0u64;
+        for field in fields {
+            let Ok(value) = field.parse::<u64>() else { continue };
+            if count == 3 || count == 4 {
+                idle = idle.saturating_add(value);
+            }
+            total = total.saturating_add(value);
+            count += 1;
+        }
+        if count < 5 {
             return None;
         }
-
-        // idle + iowait, ugyanaz a felbontas, mint a korabbi QML szamolasban.
-        let idle = values[3] + values[4];
-        let total: u64 = values.iter().sum();
 
         let usage = match (self.previous_idle, self.previous_total) {
             (Some(previous_idle), Some(previous_total)) if total > previous_total => {
@@ -141,15 +154,33 @@ struct Memory {
 
 impl Memory {
     fn read() -> Self {
-        let Ok(text) = std::fs::read_to_string("/proc/meminfo") else {
+        use std::io::Read;
+        // MemTotal es MemAvailable mindig az elso par sorban van (<256 bajt).
+        let mut buf = [0u8; 1024];
+        let Ok(mut file) = std::fs::File::open("/proc/meminfo") else {
+            return Self::default();
+        };
+        let Ok(read) = file.read(&mut buf) else {
+            return Self::default();
+        };
+        let Ok(text) = std::str::from_utf8(&buf[..read]) else {
             return Self::default();
         };
 
-        let value_of = |key: &str| -> Option<u64> {
-            text.lines().find(|line| line.starts_with(key))?.split_whitespace().nth(1)?.parse().ok()
-        };
+        let mut total_kib = None;
+        let mut available_kib = None;
+        for line in text.lines() {
+            if let Some(rest) = line.strip_prefix("MemTotal:") {
+                total_kib = rest.split_whitespace().next().and_then(|v| v.parse().ok());
+            } else if let Some(rest) = line.strip_prefix("MemAvailable:") {
+                available_kib = rest.split_whitespace().next().and_then(|v| v.parse().ok());
+            }
+            if total_kib.is_some() && available_kib.is_some() {
+                break;
+            }
+        }
 
-        match (value_of("MemTotal:"), value_of("MemAvailable:")) {
+        match (total_kib, available_kib) {
             (Some(total_kib), Some(available_kib)) => Self { total_kib, available_kib },
             _ => Self::default(),
         }
@@ -215,12 +246,15 @@ impl Disk {
     }
 }
 
-/// A rendszer futasi ideje masodpercben, a `/proc/uptime` elso mezojebol.
+/// A rendszer futasi ideje masodpercben, vDSO `CLOCK_BOOTTIME` hivassal
+/// (fajlmegnyitas es heap-foglalas nelkul).
 fn uptime_seconds() -> u64 {
-    std::fs::read_to_string("/proc/uptime")
-        .ok()
-        .and_then(|text| text.split_whitespace().next()?.parse::<f64>().ok())
-        .map_or(0, |seconds| seconds as u64)
+    let mut ts = libc::timespec { tv_sec: 0, tv_nsec: 0 };
+    // SAFETY: ervenyes timespec pointer, a clock_gettime nem nyul mashoz.
+    if unsafe { libc::clock_gettime(libc::CLOCK_BOOTTIME, &mut ts) } == 0 && ts.tv_sec >= 0 {
+        return ts.tv_sec as u64;
+    }
+    0
 }
 
 #[cfg(test)]

@@ -110,7 +110,8 @@ pub async fn active_links(
         let Ok(builder) = ActiveConnectionProxy::builder(connection).path(&path) else {
             continue;
         };
-        let Ok(active) = builder.build().await else {
+        let Ok(active) = builder.cache_properties(zbus::proxy::CacheProperties::No).build().await
+        else {
             continue;
         };
         let Ok(kind) = active.connection_type().await else {
@@ -133,7 +134,8 @@ pub async fn device_details(
     let Ok(builder) = DeviceProxy::builder(connection).path(device_path) else {
         return (String::new(), String::new());
     };
-    let Ok(device) = builder.build().await else {
+    let Ok(device) = builder.cache_properties(zbus::proxy::CacheProperties::No).build().await
+    else {
         return (String::new(), String::new());
     };
 
@@ -145,7 +147,8 @@ pub async fn device_details(
     let Ok(builder) = Ip4ConfigProxy::builder(connection).path(&config_path) else {
         return (interface, String::new());
     };
-    let Ok(config) = builder.build().await else {
+    let Ok(config) = builder.cache_properties(zbus::proxy::CacheProperties::No).build().await
+    else {
         return (interface, String::new());
     };
     let Ok(addresses) = config.address_data().await else {

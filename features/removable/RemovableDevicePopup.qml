@@ -94,7 +94,7 @@ PanelWindow {
                     height: parent.height - header.height - 12 - (popup.hasError ? 26 : 0)
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.verticalCenter: parent.verticalCenter
                         visible: popup.devices.length === 0
                         text: "No removable drives connected."
@@ -162,7 +162,7 @@ PanelWindow {
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     width: parent.width
                     height: 14
                     visible: popup.hasError

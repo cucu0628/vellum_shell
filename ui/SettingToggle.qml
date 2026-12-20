@@ -72,23 +72,9 @@ Item {
             // Nyomasra a gomb kicsit megnyulik, mint egy fizikai kapcsolo.
             scale: toggleMouse.pressed ? 0.88 : 1
 
-            Behavior on x {
-                SpringAnimation {
-                    spring: 7
-                    damping: 0.6
-                    epsilon: 0.05
-                }
+            Behavior on x { SlideMotion { duration: 150 } }
 
-            }
-
-            Behavior on scale {
-                SpringAnimation {
-                    spring: 9
-                    damping: 0.55
-                    epsilon: 0.0005
-                }
-
-            }
+            Behavior on scale { PressMotion { pressed: toggleMouse.pressed } }
 
         }
 

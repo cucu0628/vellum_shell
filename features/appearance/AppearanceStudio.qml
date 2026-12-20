@@ -297,7 +297,7 @@ PanelWindow {
         property: "unfold"
         from: 0.2
         to: 1
-        duration: 560
+        duration: 440
         easing.type: Easing.OutCubic
     }
 
@@ -456,7 +456,7 @@ PanelWindow {
                         text: studio.counterText
                         color: studio.fg
                         opacity: 0.85
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 12
                         font.letterSpacing: 1.5
                     }
@@ -486,7 +486,7 @@ PanelWindow {
                     elide: Text.ElideRight
                     color: studio.fg
                     opacity: 0.88
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     font.pixelSize: 13
                 }
             }
@@ -524,7 +524,7 @@ PanelWindow {
                             text: tab.modelData.label
                             color: studio.fg
                             opacity: tab.selected ? 1 : 0.7
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             font.pixelSize: 14
                             font.weight: tab.selected ? Font.DemiBold : Font.Medium
                             font.letterSpacing: 1
@@ -575,7 +575,7 @@ PanelWindow {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.centerIn: parent
                 width: Math.min(520, parent.width - 48)
                 visible: studio.picker.loaded && !studio.hasItems
@@ -639,7 +639,7 @@ PanelWindow {
                                     anchors.centerIn: parent
                                     text: cap.modelData
                                     color: studio.fg
-                                    font.family: "OpenMono Kinky"
+                                    font.family: "Inter"
                                     font.pixelSize: 11
                                 }
                             }
@@ -654,7 +654,7 @@ PanelWindow {
                             text: hint.modelData.label
                             color: studio.fg
                             opacity: 0.85
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             font.pixelSize: 11
                         }
                     }
@@ -663,9 +663,11 @@ PanelWindow {
         }
     }
 
+    // A ket teljes kepernyos FBO csak a tenyleges kinyitas/halvanyulas idejere
+    // kotodik forrasra: bongeszes kozben nem foglal extra teljes kepernyos VRAM-ot.
     ShaderEffectSource {
         id: stageSnapshot
-        sourceItem: stage
+        sourceItem: studio.revealing ? stage : null
         sourceRect: Qt.rect(0, -studio.barHeight, studio.width, studio.height + studio.barHeight)
         live: studio.revealing
         hideSource: false
@@ -674,7 +676,7 @@ PanelWindow {
 
     ShaderEffectSource {
         id: wallpaperSnapshot
-        sourceItem: backdrop
+        sourceItem: studio.revealing ? backdrop : null
         live: studio.revealing
         hideSource: false
         visible: false

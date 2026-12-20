@@ -88,7 +88,7 @@ Item {
 
             Text {
                 id: nameText
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
 
                 width: Math.min(implicitWidth, nameButton.width - (deviceRow.canPick ? chevron.width + 6 : 0))
                 text: deviceRow.title
@@ -133,7 +133,7 @@ Item {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: text !== ""
             text: deviceRow.subtitle
@@ -159,7 +159,7 @@ Item {
 
     Text {
         id: percentText
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

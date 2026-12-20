@@ -111,10 +111,10 @@ Item {
                     // Csendben nincs pottyor a sav aljan: csak a hang rajzol.
                     visible: level > 0.04
                     radius: width / 2
+                    // A cava mar simitva kuldi a 30 fps-es mintakat: 60 db
+                    // kulon NumberAnimation nelkul is folyamanos, toredek CPU-val.
                     color: fader.accent
                     opacity: 0.2 + 0.35 * level
-
-                    Behavior on height { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
                 }
             }
         }
@@ -136,7 +136,7 @@ Item {
 
     Text {
         id: readout
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
 
         x: fader.labelInside ? edge.x - implicitWidth - 10 : edge.x + edge.width + 10
         anchors.verticalCenter: parent.verticalCenter

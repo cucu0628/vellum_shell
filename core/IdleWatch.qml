@@ -14,6 +14,10 @@ Item {
 
     // Ha hamis, nincs monitor.
     property bool active: true
+    // Egy alkalmazas gatolja a tetlenseget (pl. videolejatszas a portalon at).
+    // A compositor idle-ertesitese ezt nem latja; a feloldasa utan a
+    // visszaszamlalas elolrol indul.
+    property bool inhibited: false
     // Masodpercben; 0 = kikapcsolva.
     property int timeout: 0
     property bool respectInhibitors: true
@@ -31,12 +35,13 @@ Item {
         monitor.active = false
         appliedTimeout = timeout
         appliedRespectInhibitors = respectInhibitors
-        monitor.active = active && timeout > 0
+        monitor.active = active && !inhibited && timeout > 0
     }
 
     // Egy idoben erkezo valtozasok (pl. active es timeout) egy ujraepitesbe
     // olvadnak.
     onActiveChanged: Qt.callLater(rebuild)
+    onInhibitedChanged: Qt.callLater(rebuild)
     onTimeoutChanged: Qt.callLater(rebuild)
     onRespectInhibitorsChanged: Qt.callLater(rebuild)
     Component.onCompleted: rebuild()

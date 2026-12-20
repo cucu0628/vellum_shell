@@ -1,25 +1,29 @@
 import QtQuick
 import QtQuick.Effects
-import "../../ui" as SharedUi
+import QtQuick.Shapes
+import "." as LockUi
 
 // A zarolas nem egy uj kepernyo, hanem a meglevo asztal befagyasztasa.
-// Ugyanaz a hatterkep marad alatta, csak elhomalyosodik es alaszall -- ezert
-// nincs fekete atmenet sem be-, sem kilepeskor. Hatterkep nelkul a shell
-// papirfelulete marad: temaszin, halvany ensō es vignetta.
+// Nyugalomban a hatterkep eles marad, csak egy allo vignetta kerul ra (az
+// ora olvashatosagaert); semmi nem mozog.
+//
+// Amint a felhasznalo gepelni kezd (`lockRoot.live`), a kep "filmme" valik:
+// a 2,39:1-es savok becsusznak, a kep elmosodik es kicsit kozelebb jon, a
+// beviteli oszlop moge pedig egy helyi arnyek kerul. Feloldaskor (`thawing`)
+// ugyanez visszafele, igy az utolso kocka pontosan az asztali hatterkep.
 Item {
     id: backgroundView
 
     required property var lockRoot
 
-    // A dermedes sajat allapota: a panel eltunesekor (`closing`) meg all, es
-    // csak a `thawing` oldja fel. Igy a kilepesnek van iranya.
-    readonly property bool frosted: lockRoot.ready && !lockRoot.thawing
+    readonly property bool frozen: lockRoot.ready && !lockRoot.thawing
+    readonly property bool filmed: frozen && lockRoot.live
     readonly property bool hasWallpaper: wallpaperImage.status === Image.Ready
     // Felengedeskor rovidebb: a zarolast 500 ms-nal engedjuk el, es a felulet
     // addigra mar pontosan az asztali hatterkep legyen.
-    readonly property int settleDuration: lockRoot.closing ? 340 : 560
-    readonly property real ensoSize: Math.min(width, height) * 0.56
-    readonly property color paperColor: lockRoot.background
+    readonly property int settleDuration: lockRoot.closing ? 340 : 480
+    readonly property color shadeColor: lockRoot.matteColor
+    readonly property var bezier: [0.22, 0.72, 0.24, 1, 1, 1]
 
     readonly property string wallpaperSource: {
         var path = backgroundView.lockRoot.wallpaper
@@ -27,14 +31,22 @@ Item {
         return path.startsWith("file:") ? path : "file://" + path
     }
 
-    Rectangle {
-        id: paper
+    LockUi.LockFrame {
+        id: frame
 
+        width: backgroundView.width
+        height: backgroundView.height
+    }
+
+    Rectangle {
         anchors.fill: parent
         color: backgroundView.lockRoot.background
 
         Behavior on color { ColorAnimation { duration: 180 } }
     }
+
+    readonly property real targetW: width > 0 ? width : Screen.width
+    readonly property real targetH: height > 0 ? height : Screen.height
 
     // Az eles kep. A `sourceSize` szandekosan ugyanaz a keplet, mint a
     // core/WallpaperController-ben: igy a zaraskor letrejovo kep ugyanabbol a
@@ -46,7 +58,9 @@ Item {
 
         anchors.fill: parent
         source: backgroundView.wallpaperSource
-        sourceSize: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)
+        sourceSize: Qt.size(
+            Math.round(backgroundView.targetW * Screen.devicePixelRatio),
+            Math.round(backgroundView.targetH * Screen.devicePixelRatio))
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: true
@@ -58,120 +72,131 @@ Item {
         Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
     }
 
+    // A "fokuszvaltas": homaly es 2%-os kozelites, csak gepeles kozben. A
+    // homaly kicsi (a kep formai megmaradnak), igy a MultiEffect racsa sem
+    // latszik.
     MultiEffect {
         anchors.fill: parent
         source: wallpaperImage
-        visible: backgroundView.hasWallpaper
+        // Nyugalmi (ambient) allapotban blur=0: ne tartson aktiv blur FBO-t.
+        visible: backgroundView.hasWallpaper && (blur > 0 || scale > 1.0001 || saturation !== 0)
         autoPaddingEnabled: false
         blurEnabled: true
-        // 32 px: eleg ahhoz, hogy a kep csak hangulat legyen, de a formak
-        // megmaradnak. Nagyobb sugarnal a MultiEffect egyre kisebb szintekbol
-        // dolgozik, es azok racsa negyzetekkent latszik.
         blurMax: 32
-        // Zaraskor 0-rol indul, tehat az elso kocka meg pontosan az asztal.
-        blur: backgroundView.frosted ? 1 : 0
-        brightness: backgroundView.frosted ? -0.1 : 0
-        saturation: backgroundView.frosted ? -0.3 : 0
+        blur: backgroundView.filmed ? 0.55 : 0
+        saturation: backgroundView.filmed ? -0.15 : 0
+        scale: backgroundView.filmed ? 1.02 : 1
 
-        Behavior on blur { NumberAnimation { duration: backgroundView.settleDuration; easing.type: Easing.InOutQuad } }
-        Behavior on brightness { NumberAnimation { duration: backgroundView.settleDuration; easing.type: Easing.InOutQuad } }
-        Behavior on saturation { NumberAnimation { duration: backgroundView.settleDuration; easing.type: Easing.InOutQuad } }
+        Behavior on blur { NumberAnimation { duration: backgroundView.settleDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: backgroundView.bezier } }
+        Behavior on saturation { NumberAnimation { duration: backgroundView.settleDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: backgroundView.bezier } }
+        Behavior on scale { NumberAnimation { duration: backgroundView.settleDuration; easing.type: Easing.BezierSpline; easing.bezierCurve: backgroundView.bezier } }
     }
 
-    // Fatyol a temaszinbol: ettol lesz olvashato a szoveg barmilyen kepen, es
-    // ettol tartozik a zarolas a shellhez, nem a hatterkephez.
+    // Allo vignetta: felul enyhe, alul erosebb, hogy az ora barmilyen kepen
+    // olvashato legyen. A zarolas sajat retege, tehat feloldaskor elenged.
     Rectangle {
         anchors.fill: parent
-        color: backgroundView.lockRoot.background
-        opacity: backgroundView.hasWallpaper ? (backgroundView.frosted ? 0.5 : 0) : 0
+        opacity: backgroundView.frozen ? 1 : 0
+
+        gradient: Gradient {
+            GradientStop { position: 0.0; color: Qt.rgba(backgroundView.shadeColor.r, backgroundView.shadeColor.g, backgroundView.shadeColor.b, 0.22) }
+            GradientStop { position: 0.4; color: "transparent" }
+            GradientStop { position: 0.76; color: "transparent" }
+            GradientStop { position: 1.0; color: Qt.rgba(backgroundView.shadeColor.r, backgroundView.shadeColor.g, backgroundView.shadeColor.b, 0.72) }
+        }
 
         Behavior on opacity { NumberAnimation { duration: backgroundView.settleDuration; easing.type: Easing.InOutQuad } }
     }
 
-    // Vizjel es vignetta: a zarolas sajat retege, tehat ugyanugy fel kell
-    // engednie, mint a homalynak. Enelkul az utolso kocka meg sotet szelu, es a
-    // surface eltuneseben ez egyetlen kepkockas villanaskent latszik.
-    Item {
+    // Gepeles kozben: halvany fatyol az egesz kepen ...
+    Rectangle {
         anchors.fill: parent
-        opacity: backgroundView.frosted ? 1 : 0
+        color: backgroundView.shadeColor
+        opacity: backgroundView.filmed ? 0.2 : 0
 
-        Behavior on opacity { NumberAnimation { duration: backgroundView.settleDuration; easing.type: Easing.InOutQuad } }
+        Behavior on opacity { NumberAnimation { duration: 280 } }
+    }
 
-        // A shell jegye halvanyan: ugyanaz az ensō, mint a panelek vizjele.
-        SharedUi.ShellLogo {
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -backgroundView.height * 0.03
-            size: backgroundView.ensoSize
-            color: backgroundView.lockRoot.foreground
-            opacity: backgroundView.hasWallpaper ? 0.02 : 0.05
+    // ... es helyi arnyek a beviteli oszlop mogott, hogy a csik es a szoveg
+    // vilagos kepen is olvashato legyen. Kor alaku gradiens, fuggolegesen
+    // ellipszisse nyomva.
+    Shape {
+        id: shade
+
+        readonly property real rx: Math.max(1, Math.min(820, backgroundView.width * 0.45))
+        readonly property real ry: 380
+
+        x: frame.sideMargin + 204 - rx
+        y: frame.lineY - rx
+        width: rx * 2
+        height: rx * 2
+        visible: opacity > 0
+        opacity: backgroundView.filmed ? 1 : 0
+        transform: Scale {
+            origin.x: shade.rx
+            origin.y: shade.rx
+            yScale: shade.ry / shade.rx
         }
 
-        Rectangle {
-            anchors.fill: parent
+        Behavior on opacity { NumberAnimation { duration: 280 } }
 
-            gradient: Gradient {
-                GradientStop { position: 0.0; color: Qt.rgba(0, 0, 0, 0.14) }
-                GradientStop { position: 0.45; color: "transparent" }
-                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.38) }
+        ShapePath {
+            strokeWidth: -1
+            strokeColor: "transparent"
+            fillGradient: RadialGradient {
+                centerX: shade.rx
+                centerY: shade.rx
+                centerRadius: shade.rx
+                focalX: shade.rx
+                focalY: shade.rx
+
+                GradientStop { position: 0.0; color: Qt.rgba(backgroundView.shadeColor.r, backgroundView.shadeColor.g, backgroundView.shadeColor.b, 0.86) }
+                GradientStop { position: 0.48; color: Qt.rgba(backgroundView.shadeColor.r, backgroundView.shadeColor.g, backgroundView.shadeColor.b, 0.5) }
+                GradientStop { position: 1.0; color: Qt.rgba(backgroundView.shadeColor.r, backgroundView.shadeColor.g, backgroundView.shadeColor.b, 0) }
             }
-        }
 
-        // A nezetek a bal also sarokba szedik az orat es a mezot: a bal oldalt
-        // egy temaszinu atmenet teszi olvashatova, a kep jobb fele szabad marad.
-        Rectangle {
-            anchors.fill: parent
-
-            gradient: Gradient {
-                orientation: Gradient.Horizontal
-                GradientStop { position: 0.0; color: Qt.rgba(backgroundView.paperColor.r, backgroundView.paperColor.g, backgroundView.paperColor.b, 0.72) }
-                GradientStop { position: 0.55; color: Qt.rgba(backgroundView.paperColor.r, backgroundView.paperColor.g, backgroundView.paperColor.b, 0.12) }
-                GradientStop { position: 1.0; color: "transparent" }
-            }
+            startX: 0
+            startY: 0
+            PathLine { x: shade.width; y: 0 }
+            PathLine { x: shade.width; y: shade.height }
+            PathLine { x: 0; y: shade.height }
+            PathLine { x: 0; y: 0 }
         }
     }
 
     // Szemcse. A homalyos, majdnem egyszinu feluleten a 8 bites szinek
     // lepcsoi a MultiEffect belso racsat kovetik, es negyzetes konturkent
     // latszanak. Egy szemmel alig eszreveheto zaj (par szintnyi, pixelenkent
-    // veletlen) feltori ezeket a konturokat -- ugyanaz a dithering, amit a
-    // videok is hasznalnak a savosodas ellen. A homallyal egyutt enged fel.
-    // Ha a kep hianyzik, egyszeruen nincs szemcse.
+    // veletlen) feltori ezeket a konturokat. A homallyal egyutt jon es megy.
     Image {
-        id: grain
-
         anchors.fill: parent
         // 128 px-es, elore generalt zaj (fekete/feher, 0-3-as alfa: 1-2 szint).
         source: Qt.resolvedUrl("grain.png")
         fillMode: Image.Tile
         smooth: false
         cache: true
-        visible: backgroundView.hasWallpaper
-        opacity: backgroundView.frosted ? 1 : 0
+        visible: backgroundView.hasWallpaper && opacity > 0
+        opacity: backgroundView.filmed ? 1 : 0
 
         Behavior on opacity { NumberAnimation { duration: backgroundView.settleDuration; easing.type: Easing.InOutQuad } }
     }
 
-    // Hibas jelszo: egyetlen halvany villanas az egesz lapon, minden monitoron.
+    // A 2,39:1-es savok. A nezetek oraja az also sav kozepvonalan all.
     Rectangle {
-        id: alertFlash
+        width: parent.width
+        height: frame.matte
+        y: backgroundView.filmed ? 0 : -height
+        color: backgroundView.shadeColor
 
-        anchors.fill: parent
-        color: backgroundView.lockRoot.alertColor
-        opacity: 0
+        Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: backgroundView.bezier } }
     }
 
-    Connections {
-        target: backgroundView.lockRoot
+    Rectangle {
+        width: parent.width
+        height: frame.matte
+        y: backgroundView.filmed ? parent.height - height : parent.height
+        color: backgroundView.shadeColor
 
-        function onFailedChanged() {
-            if (backgroundView.lockRoot.failed) alertAnimation.restart()
-        }
-    }
-
-    SequentialAnimation {
-        id: alertAnimation
-
-        NumberAnimation { target: alertFlash; property: "opacity"; to: 0.06; duration: 90 }
-        NumberAnimation { target: alertFlash; property: "opacity"; to: 0; duration: 430; easing.type: Easing.OutCubic }
+        Behavior on y { NumberAnimation { duration: 420; easing.type: Easing.BezierSpline; easing.bezierCurve: backgroundView.bezier } }
     }
 }

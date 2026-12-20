@@ -28,14 +28,18 @@ Item {
     onAvailableChanged: syncProcess()
     // A spektrumbol a jelzo 6 erteke: egyenlo savok atlaga.
     function downsample(source) {
-        var result = []
+        var result = null
         var chunk = source.length / 6
         for (var i = 0; i < 6; i++) {
             var sum = 0
             var from = Math.floor(i * chunk)
             var to = Math.floor((i + 1) * chunk)
             for (var j = from; j < to; j++) sum += source[j]
-            result.push(Math.round(sum / Math.max(1, to - from)))
+            var average = Math.round(sum / Math.max(1, to - from))
+            if (average !== values[i]) {
+                if (!result) result = values.slice()
+                result[i] = average
+            }
         }
         return result
     }
@@ -93,16 +97,17 @@ Item {
                 var count = controller.barCount
                 if (parts.length < count) return
 
-                var next = []
-                var changed = controller.spectrum.length !== count
+                var previous = controller.spectrum
+                var next = previous.length === count ? null : []
                 for (var i = 0; i < count; i++) {
                     var value = parseInt(parts[i], 10) || 0
-                    if (!changed && value !== controller.spectrum[i]) changed = true
-                    next.push(value)
+                    if (!next && value !== previous[i]) next = previous.slice(0, i)
+                    if (next) next.push(value)
                 }
-                if (!changed) return
+                if (!next) return
                 controller.spectrum = next
-                controller.values = controller.downsample(next)
+                var averages = controller.downsample(next)
+                if (averages) controller.values = averages
             }
         }
     }

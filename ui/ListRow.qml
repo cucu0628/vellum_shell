@@ -37,6 +37,9 @@ Rectangle {
     property bool interactive: true
     property int acceptedButtons: Qt.LeftButton
     property string accessibleName: title
+    // false: a sor nem kerul a Tab-lancba; egy hosszu listat (pl. egy mappa
+    // tartalmat) a lista maga vezerel billentyuzetrol.
+    property bool focusable: true
     // Sajat gombok a sor jobb szelen (pl. Mount / Eject).
     default property alias actions: actionRow.data
 
@@ -64,6 +67,7 @@ Rectangle {
 
         anchors.fill: parent
         enabled: row.interactive
+        activeFocusOnTab: row.focusable && row.interactive && row.visible
         theme: row.theme
         focusRadius: row.radius
         acceptedButtons: row.acceptedButtons
@@ -91,6 +95,7 @@ Rectangle {
             anchors.margins: row.iconBare ? 2 : 3
             source: row.iconSource
             asynchronous: true
+            cache: false
             mipmap: true
             sourceSize: Qt.size(64, 64)
             fillMode: row.iconBare ? Image.PreserveAspectFit : Image.PreserveAspectCrop
@@ -117,7 +122,7 @@ Rectangle {
         spacing: 2
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             text: row.title
             textFormat: Text.PlainText
@@ -128,7 +133,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: text !== ""
             text: row.subtitle
@@ -148,7 +153,7 @@ Rectangle {
         spacing: 4
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.verticalCenter: parent.verticalCenter
             visible: row.trailing !== ""
             text: row.trailing

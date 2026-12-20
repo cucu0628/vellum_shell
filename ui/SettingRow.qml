@@ -103,7 +103,7 @@ Rectangle {
             Text {
                 id: labelText
 
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: Math.min(implicitWidth, parent.width - (info.visible ? info.width + 4 : 0))
                 text: row.label
                 textFormat: Text.PlainText
@@ -125,7 +125,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: row.hasVisibleDescription
             text: row.detail

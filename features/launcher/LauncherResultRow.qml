@@ -31,7 +31,7 @@ SharedUi.ListRow {
     iconBare: isApp
     glyphBare: !isApp
     // Az alkalmazas tartalek-betuje es az emoji nem a Nerd Fontbol jon.
-    glyphFamily: isApp || isEmoji ? "OpenMono Kinky" : "OpenMono Nerd"
+    glyphFamily: isApp || isEmoji ? "Inter" : "OpenMono Nerd"
     glyphSize: isEmoji ? 19 : (isApp ? 15 : 16)
 
     onHoveredChanged: {
@@ -41,7 +41,7 @@ SharedUi.ListRow {
     onClicked: activationRequested(resultIndex)
 
     Text {
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
         anchors.verticalCenter: parent.verticalCenter
         visible: resultRow.selected || resultRow.pendingConfirm
         text: resultRow.pendingConfirm ? qsTr("Again ↵") : resultRow.verb + " ↵"

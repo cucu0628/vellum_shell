@@ -9,6 +9,8 @@ import "../../ui" as SharedUi
 Flickable {
     id: page
 
+    SharedUi.WheelScroll { flickable: page }
+
     required property var backend
     property var theme: null
 
@@ -78,7 +80,7 @@ Flickable {
 
                 Text {
                     id: statusLabel
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
 
                     anchors.left: parent.left
                     anchors.right: parent.right
@@ -213,7 +215,7 @@ Flickable {
             description: "One-time setup in Google Cloud Console"
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 visible: page.showClientForm
                 topPadding: 12

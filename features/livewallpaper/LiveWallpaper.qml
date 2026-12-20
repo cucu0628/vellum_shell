@@ -48,32 +48,60 @@ Item {
     onSceneChanged: play()
     onStillChanged: play()
 
-    // Az allo jelenet nem kapja a hang-elemzest: a shader tulajdonsagai igy
-    // nem valtoznak kepkockankent, es csak temavaltaskor rajzolodik ujra.
+    // A hatterablak sajat koordinatai: nincs globalis egerlekerdezes.
+    // Az asztalt elhagyva a retegek finoman visszacsusznak kozepre.
+    HoverHandler {
+        id: pointer
+        enabled: live.scene === "parallax" && !live.still
+        blocking: false
+    }
+
+    readonly property bool tracking: pointer.enabled && pointer.hovered
+    readonly property real parallaxStrength: 0.25
+    property real panX: tracking ? parallaxStrength * (2 * pointer.point.position.x / Math.max(1, width) - 1) : 0
+    property real panY: tracking ? parallaxStrength * (2 * pointer.point.position.y / Math.max(1, height) - 1) : 0
+    Behavior on panX { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+    Behavior on panY { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+
     readonly property var feed: catalog.reactsToMusic(scene) ? audio : null
 
     LiveScenes {
         id: catalog
     }
 
-    // A jelenetek a shell jelet egy texturabol rajzolhatjak (`logoMask`); a
-    // logo maga rejtett, csak ebbe a texturaba rajzolodik.
-    SharedUi.ShellLogo {
-        id: logo
+    // A `logoMask` texturat csak az `enso` jelenet hasznalja; a tobbi jelenetnel
+    // ne foglaljunk 512x512-es CurveRenderer + FBO texturat, es statikuskent
+    // (`live: false`) egyszer rajzoljuk ki.
+    Loader {
+        id: logoLoader
 
-        size: 512
-        color: "white"
-    }
-
-    ShaderEffectSource {
-        id: logoTexture
-
-        sourceItem: logo
-        hideSource: true
-        textureSize: Qt.size(512, 512)
-        smooth: true
+        active: live.scene === "enso"
         width: 0
         height: 0
+        sourceComponent: Component {
+            Item {
+                readonly property alias texture: logoTexture
+
+                SharedUi.ShellLogo {
+                    id: logo
+
+                    size: 512
+                    color: "white"
+                }
+
+                ShaderEffectSource {
+                    id: logoTexture
+
+                    sourceItem: logo
+                    hideSource: true
+                    live: false
+                    textureSize: Qt.size(512, 512)
+                    smooth: true
+                    width: 0
+                    height: 0
+                }
+            }
+        }
     }
 
     // Jelenet nelkul nincs ShaderEffect: ures `fragmentShader` mellett a
@@ -117,7 +145,8 @@ Item {
             readonly property color bgColor: live.theme ? live.theme.background : "#131318"
             readonly property color fgColor: live.theme ? live.theme.foreground : "#e8ddc7"
             readonly property color accentColor: live.theme ? live.theme.accent : "#c2c1ff"
-            readonly property var logoMask: logoTexture
+            readonly property vector2d pan: Qt.vector2d(live.panX, live.panY)
+            readonly property var logoMask: logoLoader.item ? logoLoader.item.texture : null
 
             fragmentShader: Qt.resolvedUrl("shaders/" + live.scene + ".frag.qsb")
         }

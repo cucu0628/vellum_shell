@@ -76,6 +76,7 @@ PanelWindow {
 
     MediaUi.PlaybackPositionController {
         id: positionController
+        backend: mediaPopup.backend
         active: mediaPopup.opened
         dbusName: mediaPopup.effectivePlayer ? (mediaPopup.effectivePlayer.dbusName || "") : ""
         trackKey: mediaPopup.effectivePlayer
@@ -99,7 +100,6 @@ PanelWindow {
         // es vele a lap is.
         height: Math.min(dashboard.implicitHeight + 32, mediaPopup.height - mediaPopup.barHeight - 12)
         clip: true
-        Behavior on height { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
 
         SharedUi.PopupFrame {
             id: sheet
@@ -147,7 +147,7 @@ PanelWindow {
                     focus: expanded
                     Keys.onEscapePressed: mediaPopup.expandedCard = ""
 
-                    Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutQuint } }
+                    Behavior on height { SharedUi.SlideMotion { duration: 240 } }
 
                     Row {
                         id: cards
@@ -163,8 +163,8 @@ PanelWindow {
                         visible: opacity > 0
                         scale: cardsArea.expanded ? 0.97 : 1
 
-                        Behavior on opacity { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                        Behavior on scale { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+                        Behavior on opacity { SharedUi.SlideMotion { duration: 155 } }
+                        Behavior on scale { SharedUi.SlideMotion { duration: 210 } }
 
                         MediaUi.CalendarCard {
                             width: Math.round(cards.share * 0.37)
@@ -228,8 +228,8 @@ PanelWindow {
                         sourceComponent: mediaPopup.expandedCard === "calendar" ? calendarDetail : weatherDetail
                         onLoaded: cardsArea.forceActiveFocus()
 
-                        Behavior on opacity { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
-                        Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutQuint } }
+                        Behavior on opacity { SharedUi.SlideMotion { duration: 180 } }
+                        Behavior on scale { SharedUi.SlideMotion { duration: 240 } }
                     }
 
                     Component {
@@ -279,7 +279,7 @@ PanelWindow {
 
         Timer {
             interval: 1000
-            running: mediaPopup.opened && effectivePlayer && effectivePlayer.playbackState === MprisPlaybackState.Playing
+            running: mediaPopup.opened && !positionController.valid && effectivePlayer && effectivePlayer.playbackState === MprisPlaybackState.Playing
             repeat: true
             onTriggered: effectivePlayer.positionChanged()
         }

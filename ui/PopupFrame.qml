@@ -6,7 +6,7 @@ import QtQuick
 // fioknak latszik, nem alatta lebego kartyanak.
 //
 // Nyitaskor a lap teljes meretben csuszik le a sav mogul (a szulo vagja le a
-// sav feletti reszt), a tartalom pedig kicsit kesobb usztatva jelenik meg.
+// sav feletti reszt), a tartalom a lappal egyutt mozog.
 // A magassagot nem animaljuk: igy a tartalom nem tordelodik ujra minden
 // kepkockaban, es az also kerete sem "huzodik" a lappal.
 //
@@ -48,24 +48,62 @@ Item {
     readonly property int leftInset: attached && leftEar ? cornerRadius : 0
     readonly property int rightInset: attached && rightEar ? cornerRadius : 0
 
-    function syncReveal() {
+    // Zart allapotbol nyitva az ablak altalaban most kepzodik le (layer-shell
+    // configure, uj scene graph, lusta popupnal a Loader is): az elso kepkockaja
+    // kesik, a falioras animacio pedig addigra az ut elejet "lejatszotta", igy a
+    // lap beugrana. Ezert a nyitas az ablak kovetkezo kirajzolt kepkockajaval
+    // indul; ha az nem jon, a tartalek idozito inditja.
+    property bool awaitingFrame: false
+
+    function syncReveal(frameReady) {
         revealAnimation.stop()
-        if (!animated) {
-            reveal = shown ? 1 : 0
+        awaitingFrame = false
+        frameFallback.stop()
+        var target = shown ? 1 : 0
+        var distance = Math.abs(target - reveal)
+        if (!animated || distance < 0.001) {
+            reveal = target
             return
         }
-        revealAnimation.to = shown ? 1 : 0
-        revealAnimation.duration = shown ? 340 : 200
-        revealAnimation.easing.type = shown ? Easing.OutQuint : Easing.InCubic
+        var win = Window.window
+        if (shown && reveal === 0 && frameReady !== true && win) {
+            awaitingFrame = true
+            frameFallback.start()
+            win.update()
+            return
+        }
+        // Iranyvaltaskor csak a hatralevo utra adjunk idot.
+        // A shown valtozaskezeloje a tole fuggo kotesek elott is lefuthat.
+        // A gorbet meg a start elott, az aktualis iranybol valasszuk ki.
+        revealAnimation.exiting = !shown
+        revealAnimation.to = target
+        revealAnimation.duration = Math.round((shown ? 240 : 140) * Math.sqrt(distance))
         revealAnimation.start()
     }
 
     onShownChanged: syncReveal()
+    onAnimatedChanged: if (!animated && (revealAnimation.running || awaitingFrame)) syncReveal()
     // Lusta betoltesnel a popup mar nyitva jon letre: kulon el kell inditani
     // a nyitast, kulonben az elso megjelenes animacio nelkul ugrana be.
     Component.onCompleted: syncReveal()
 
-    NumberAnimation {
+    Connections {
+        target: frame.awaitingFrame ? frame.Window.window : null
+        ignoreUnknownSignals: true
+
+        function onFrameSwapped() {
+            if (frame.awaitingFrame) frame.syncReveal(true)
+        }
+    }
+
+    Timer {
+        id: frameFallback
+
+        interval: 100
+        onTriggered: if (frame.awaitingFrame) frame.syncReveal(true)
+    }
+
+    SlideMotion {
         id: revealAnimation
 
         target: frame
@@ -133,13 +171,9 @@ Item {
             id: contentLayer
 
             anchors.fill: parent
+            // A lap maga fedi fel a tartalmat. Nincs kulon eltolasa,
+            // a lebego panelen pedig mar a szulo kezeli az attunest.
             clip: true
-            // A tartalom a lap utan erkezik: a mozgas elso harmadaban meg atlatszo,
-            // es nehany pixellel feljebbrol ul a helyere.
-            opacity: Math.max(0, Math.min(1, (frame.reveal - 0.3) / 0.7))
-            transform: Translate {
-                y: (1 - frame.reveal) * (frame.fromBottom ? 8 : -8)
-            }
         }
     }
 
@@ -178,10 +212,12 @@ Item {
                 yScale: frame.earScale
             }
 
-            onFillChanged: requestPaint()
-            onStrokeChanged: requestPaint()
-            onWidthChanged: requestPaint()
-            Component.onCompleted: requestPaint()
+            // Rejtett panelnel ne rajzoljon ujra minden temaszini animaciokepkockan.
+            onFillChanged: if (visible) requestPaint()
+            onStrokeChanged: if (visible) requestPaint()
+            onWidthChanged: if (visible) requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
+            Component.onCompleted: if (visible) requestPaint()
 
             onPaint: {
                 var ctx = getContext("2d")

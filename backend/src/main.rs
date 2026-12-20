@@ -87,9 +87,13 @@ fn main() -> Result<()> {
 
     keep_large_buffers_off_the_heap();
 
-    // Egyszalu futtato: a munka I/O-kotott, nincs szukseg tobb szalra. Ez tartja
-    // alacsonyan a memoria- es CPU-lenyomatot.
-    let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
+    // Egyszalu futtato: a munka I/O-kotott, nincs szukseg tobb szalra. A
+    // blokkolo pool korlatozasa a glibc szalankenti arena-novekedeset is
+    // kordaban tartja a 128 MB-os memoriakorlat alatt.
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .max_blocking_threads(8)
+        .enable_all()
+        .build()?;
 
     runtime.block_on(async move {
         match cli.command {

@@ -205,8 +205,18 @@ Item {
         if (currentEntryId === entryId) currentActions = actions
     }
 
+    property var _pendingRefreshes: Object.create(null)
+    property bool _groupsDirty: false
+
     function scheduleNotificationRefresh(entryId) {
-        Qt.callLater(function() { controller.refreshNotification(entryId) })
+        // Egy ertesites tobb mezoje (summary, body, actions, urgency) gyakran
+        // egyszerre valtozik: bejegyzesenkent osszevonjuk egyetlen frissitesbe.
+        if (_pendingRefreshes[entryId]) return
+        _pendingRefreshes[entryId] = true
+        Qt.callLater(function() {
+            delete controller._pendingRefreshes[entryId]
+            controller.refreshNotification(entryId)
+        })
     }
 
     function displayNotification(notification) {
@@ -482,12 +492,28 @@ Item {
     }
 
     onHistoryChanged: {
-        rebuildGroups()
+        if (menuOpened) {
+            _groupsDirty = false
+            rebuildGroups()
+        } else {
+            _groupsDirty = true
+        }
         if (storeLoaded) saveTimer.restart()
+    }
+    onMenuOpenedChanged: {
+        if (menuOpened && _groupsDirty) {
+            _groupsDirty = false
+            rebuildGroups()
+        }
     }
     onGroupingEnabledChanged: {
         expandedGroups = Object.create(null)
-        rebuildGroups()
+        if (menuOpened) {
+            _groupsDirty = false
+            rebuildGroups()
+        } else {
+            _groupsDirty = true
+        }
     }
     onQuietChanged: {
         if (!quiet) return

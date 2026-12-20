@@ -134,6 +134,82 @@ pub struct MonitorSetting {
     pub disabled: bool,
 }
 
+/// Egy sajat billentyukombinacio a Settings > Keybindings oldalrol. Mindig egy
+/// parancsot indit (`hl.dsp.exec_cmd`), opcionalisan ablakszabalyokkal, amiket
+/// a Hyprland az elinditott folyamat PID-jere illeszt.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CustomBind {
+    /// Stabil azonosito; uj kotesnel ures, a backend tolti ki.
+    #[serde(default)]
+    pub id: String,
+    /// Normalizalt alak: `SUPER + SHIFT + T`.
+    pub keys: String,
+    pub command: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    /// Kikapcsolva nem kerul a konfigba, igy az eredeti kotes ervenyes marad.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub disabled: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub repeating: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub locked: bool,
+    #[serde(default, skip_serializing_if = "WindowRules::is_empty")]
+    pub window: WindowRules,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum WindowMode {
+    /// Amit a Hyprland es a felhasznalo sajat szabalyai adnak.
+    #[default]
+    Default,
+    Float,
+    Tile,
+    Maximize,
+    Fullscreen,
+}
+
+/// Az elinditott ablakra vonatkozo statikus szabalyok. A meret, a kozepre
+/// igazitas es a rogzites csak lebego ablakra ertelmes, ezert csak `Float`
+/// modban kerulnek a konfigba.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct WindowRules {
+    #[serde(default, skip_serializing_if = "WindowMode::is_default")]
+    pub mode: WindowMode,
+    /// Pixel (`900`) vagy a monitor szazaleka (`60%`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub width: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub height: String,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub center: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub pin: bool,
+    /// `3`, `name:web`, `special:magic`; ures: az aktualis munkaterulet.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub workspace: String,
+    /// A munkaterulet nem valt at az uj ablakhoz.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub silent: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_initial_focus: bool,
+}
+
+impl WindowMode {
+    fn is_default(&self) -> bool {
+        *self == WindowMode::Default
+    }
+}
+
+impl WindowRules {
+    fn is_empty(&self) -> bool {
+        *self == WindowRules::default()
+    }
+}
+
 /// A lemezen tarolt beallitasok. Ures store eseten a kijelzomodul csak a
 /// fejleckommentet, a tuning modul pedig a Settings ablakszabalyt tartalmazza.
 /// Letezniuk mindig kell, mert a Lua `require` hibaval all meg egy hianyzo
@@ -144,6 +220,8 @@ pub struct Store {
     pub monitors: Vec<MonitorSetting>,
     #[serde(default)]
     pub options: BTreeMap<String, Value>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub binds: Vec<CustomBind>,
 }
 
 impl Store {
@@ -173,7 +251,10 @@ impl Store {
     /// beallitas is eltunjon a konfigbol.
     pub fn render(&self) -> Result<()> {
         write_if_changed(&paths::hypr_display_module(), &render_display_lua(&self.monitors))?;
-        write_if_changed(&paths::hypr_tuning_module(), &render_tuning_lua(&self.options))?;
+        write_if_changed(
+            &paths::hypr_tuning_module(),
+            &render_tuning_lua(&self.options, &self.binds),
+        )?;
         Ok(())
     }
 
@@ -239,18 +320,35 @@ impl Hypr {
     }
 
     fn snapshot() -> Value {
+        let (available, monitors_list, _) = query_monitors();
         json!({
-            "available": hyprctl(&["version"]).is_ok(),
-            "monitors": monitors(),
+            "available": available,
+            "monitors": Value::Array(monitors_list),
             "options": read_options(),
         })
     }
 
     /// Snapshot egy lezart valtoztatas utan. A greeter is ekkor kapja meg az uj
-    /// elrendezest -- egy meg nem erositett elonezet nem kerul bele.
+    /// elrendezest -- egy meg nem erositett elonezet nem kerul bele. A monitorokat
+    /// es az opciokat egyszer kerdezzuk le mindket celra, igy 5 helyett csak 2
+    /// `hyprctl` hivas tortenik.
     fn settled_snapshot() -> Value {
-        sync_greeter_layout();
-        Self::snapshot()
+        let (available, monitors_list, live) = query_monitors();
+        let mut keys = Vec::with_capacity(OPTION_KEYS.len() + 1);
+        keys.extend_from_slice(OPTION_KEYS);
+        keys.push("input:kb_options");
+        let mut options = read_option_values(&keys);
+
+        if !live.is_empty() {
+            write_greeter_layout_from(&live, &options);
+        }
+        options.remove("input:kb_options");
+
+        json!({
+            "available": available,
+            "monitors": Value::Array(monitors_list),
+            "options": Value::Object(options),
+        })
     }
 
     /// Elonezet inditasa: ervenyesites, elo alkalmazas, es egy fegyverbe
@@ -388,8 +486,26 @@ impl Module for Hypr {
                     "Egy fuggo elonezet azonnali visszavonasa.",
                 )
                 .param("token", "string", true, "A previewMonitors adta token."),
+                MethodDescription::new(
+                    "setBind",
+                    "Sajat billentyukombinacio felvetele vagy modositasa, eloben es a konfigban.",
+                )
+                .param(
+                    "bind",
+                    "object",
+                    true,
+                    "CustomBind: keys, command, description, disabled, repeating, locked, \
+                     window (mode, width, height, center, pin, workspace, silent, \
+                     noInitialFocus). Ures id: uj kotes.",
+                ),
+                MethodDescription::new("removeBind", "Sajat billentyukombinacio torlese.").param(
+                    "id",
+                    "string",
+                    true,
+                    "A kotes azonositoja.",
+                ),
                 MethodDescription::new("reset", "Perzisztalt beallitasok eldobasa a store-bol.")
-                    .param("scope", "string", true, "options, monitors vagy all."),
+                    .param("scope", "string", true, "options, monitors, binds vagy all."),
                 MethodDescription::new(
                     "gameMode",
                     "Jatek mod: animaciok, blur es arnyek ki, csak eloben. \
@@ -488,6 +604,33 @@ impl Module for Hypr {
                 drop(state);
                 sink.push(tokio::task::spawn_blocking(Hypr::settled_snapshot).await?);
                 Ok(reverted)
+            }
+
+            "setBind" => {
+                let bind: CustomBind = params
+                    .get("bind")
+                    .cloned()
+                    .ok_or_else(|| ModuleError::invalid_params("hianyzik a 'bind' objektum"))
+                    .and_then(|value| {
+                        serde_json::from_value(value).map_err(|err| {
+                            ModuleError::invalid_params(format!("rossz 'bind': {err}"))
+                        })
+                    })?;
+
+                let _state = self.state.lock().await;
+                Ok(tokio::task::spawn_blocking(move || set_bind(bind)).await??)
+            }
+
+            "removeBind" => {
+                let id = params
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .filter(|id| !id.trim().is_empty())
+                    .ok_or_else(|| ModuleError::invalid_params("hianyzik az 'id'"))?
+                    .to_string();
+
+                let _state = self.state.lock().await;
+                Ok(tokio::task::spawn_blocking(move || remove_bind(&id)).await??)
             }
 
             "reset" => {
@@ -698,6 +841,206 @@ fn persist_monitors(monitors: Vec<MonitorSetting>) -> Result<Store> {
     Ok(store)
 }
 
+/// Egy sajat kotes felvetele vagy modositasa. Elobb lemezre kerul (a generalt
+/// modul a kovetkezo induláskor is ervenyes), utana eloben is ervenyre jut.
+///
+/// Ha a kotes felszabadit egy kombinaciot (uj billentyuk, kikapcsolas), az
+/// eredeti kotest -- amit a mienk `hl.unbind`-dal leszedett -- csak egy reload
+/// adja vissza. Mas esetben eleg az `eval`, ami nem bantja a tobbi elo
+/// allapotot.
+fn set_bind(mut bind: CustomBind) -> Result<Value> {
+    let mut store = Store::load();
+    validate_bind(&mut bind, &store.binds)?;
+    if bind.id.is_empty() {
+        bind.id = next_bind_id();
+    }
+
+    let previous = store.binds.iter().position(|item| item.id == bind.id);
+    let frees_keys = previous.map(|index| &store.binds[index]).is_some_and(|old| {
+        !old.disabled && (bind.disabled || !old.keys.eq_ignore_ascii_case(&bind.keys))
+    });
+    match previous {
+        Some(index) => store.binds[index] = bind.clone(),
+        None => store.binds.push(bind.clone()),
+    }
+
+    store.render()?;
+    store.save()?;
+
+    let live = if frees_keys {
+        hyprctl(&["reload"]).is_ok()
+    } else if bind.disabled {
+        true
+    } else {
+        match hyprctl(&["eval", &render_bind_lua(&bind)]) {
+            Ok(_) => true,
+            Err(err) => {
+                tracing::warn!(%err, "a kotes nem allithato be eloben");
+                false
+            }
+        }
+    };
+
+    Ok(json!({ "bind": bind, "binds": store.binds, "live": live }))
+}
+
+fn remove_bind(id: &str) -> Result<Value> {
+    let mut store = Store::load();
+    let index = store
+        .binds
+        .iter()
+        .position(|item| item.id == id)
+        .ok_or_else(|| ModuleError::invalid_params(format!("ismeretlen kotes: {id}")))?;
+    let removed = store.binds.remove(index);
+
+    store.render()?;
+    store.save()?;
+    let live = removed.disabled || hyprctl(&["reload"]).is_ok();
+    Ok(json!({ "binds": store.binds, "live": live }))
+}
+
+fn next_bind_id() -> String {
+    static COUNTER: AtomicU64 = AtomicU64::new(1);
+    let serial = COUNTER.fetch_add(1, Ordering::Relaxed);
+    let millis = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis())
+        .unwrap_or_default();
+    format!("bind-{millis:x}-{serial}")
+}
+
+/// A Hyprland modosito-nevei es aliasai, a kanonikus nevre kepezve.
+const MODIFIER_ALIASES: &[(&str, &str)] = &[
+    ("SUPER", "SUPER"),
+    ("WIN", "SUPER"),
+    ("LOGO", "SUPER"),
+    ("META", "SUPER"),
+    ("MOD4", "SUPER"),
+    ("CTRL", "CTRL"),
+    ("CONTROL", "CTRL"),
+    ("ALT", "ALT"),
+    ("MOD1", "ALT"),
+    ("SHIFT", "SHIFT"),
+    ("CAPS", "CAPS"),
+    ("MOD2", "MOD2"),
+    ("MOD3", "MOD3"),
+    ("MOD5", "MOD5"),
+];
+
+/// A kiirt sorrend; ugyanaz, mint a KeybindingsController megjelenitesi
+/// sorrendje, igy a ket oldal ugyanazt a kombinaciot ugyanugy irja.
+const MODIFIER_ORDER: &[&str] = &["SUPER", "CTRL", "ALT", "SHIFT", "CAPS", "MOD2", "MOD3", "MOD5"];
+
+/// `super+shift + t` -> `SUPER + SHIFT + t`. A billentyu neve marad, ahogy
+/// volt: a Hyprland az xkb keysym-nevet kis- es nagybetutol fuggetlenul
+/// ismeri fel, a `code:NN` es `mouse:NNN` alak pedig csak igy ervenyes.
+fn normalize_keys(text: &str) -> Result<String, ModuleError> {
+    let parts: Vec<&str> = text.split('+').map(str::trim).collect();
+    let (key, modifiers) = parts.split_last().unwrap_or((&"", &[]));
+
+    if key.is_empty() {
+        return Err(ModuleError::invalid_params("a kombinaciobol hianyzik a billentyu"));
+    }
+    if key.len() > 64 || !key.chars().all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == ':')
+    {
+        return Err(ModuleError::invalid_params(format!("ismeretlen billentyunev: {key}")));
+    }
+
+    let mut canonical = BTreeSet::new();
+    for modifier in modifiers {
+        let upper = modifier.to_ascii_uppercase();
+        let name = MODIFIER_ALIASES
+            .iter()
+            .find(|(alias, _)| *alias == upper)
+            .map(|(_, name)| *name)
+            .ok_or_else(|| {
+                ModuleError::invalid_params(format!("ismeretlen modosito: {modifier}"))
+            })?;
+        canonical.insert(name);
+    }
+
+    // Egy modosito nelkuli betu vagy szam elvenne a gepelest.
+    if canonical.is_empty() && key.chars().count() == 1 {
+        return Err(ModuleError::invalid_params(
+            "egy betu vagy szam modosito nelkul nem kotheto: elvenne a gepelest",
+        ));
+    }
+
+    let mut out: Vec<&str> =
+        MODIFIER_ORDER.iter().copied().filter(|name| canonical.contains(name)).collect();
+    out.push(key);
+    Ok(out.join(" + "))
+}
+
+/// Sortores vagy mas vezerlokarakter a generalt Lua-t torne el.
+fn check_plain_text(field: &str, value: &str, max: usize) -> Result<(), ModuleError> {
+    if value.chars().any(char::is_control) {
+        return Err(ModuleError::invalid_params(format!("a '{field}' nem tartalmazhat sortorest")));
+    }
+    if value.chars().count() > max {
+        return Err(ModuleError::invalid_params(format!("a '{field}' tul hosszu")));
+    }
+    Ok(())
+}
+
+/// `900` vagy `60%`. Ures: nincs meret.
+fn check_size(field: &str, value: &str) -> Result<(), ModuleError> {
+    if value.is_empty() || size_expression(value, "monitor_w").is_some() {
+        return Ok(());
+    }
+    Err(ModuleError::invalid_params(format!(
+        "a '{field}' pixel (pl. 900) vagy szazalek (pl. 60%) lehet"
+    )))
+}
+
+fn validate_bind(bind: &mut CustomBind, existing: &[CustomBind]) -> Result<(), ModuleError> {
+    bind.keys = normalize_keys(&bind.keys)?;
+    bind.command = bind.command.trim().to_string();
+    bind.description = bind.description.trim().to_string();
+
+    if bind.command.is_empty() {
+        return Err(ModuleError::invalid_params("hianyzik a parancs"));
+    }
+    check_plain_text("command", &bind.command, 4096)?;
+    check_plain_text("description", &bind.description, 120)?;
+
+    let window = &mut bind.window;
+    window.width = window.width.trim().replace(' ', "");
+    window.height = window.height.trim().replace(' ', "");
+    window.workspace = window.workspace.trim().to_string();
+    check_size("width", &window.width)?;
+    check_size("height", &window.height)?;
+    if window.width.is_empty() != window.height.is_empty() {
+        return Err(ModuleError::invalid_params(
+            "a szelesseg es a magassag csak egyutt adhato meg",
+        ));
+    }
+    if window.workspace.chars().count() > 32
+        || !window
+            .workspace
+            .chars()
+            .all(|ch| ch.is_ascii_alphanumeric() || matches!(ch, ':' | '_' | '-' | '+' | '.'))
+    {
+        return Err(ModuleError::invalid_params(format!(
+            "ervenytelen munkaterulet: {}",
+            window.workspace
+        )));
+    }
+    if window.workspace.is_empty() {
+        window.silent = false;
+    }
+
+    if !bind.disabled
+        && let Some(other) = existing.iter().find(|item| {
+            item.id != bind.id && !item.disabled && item.keys.eq_ignore_ascii_case(&bind.keys)
+        })
+    {
+        let name = if other.description.is_empty() { &other.command } else { &other.description };
+        return Err(ModuleError::invalid_params(format!("a {} mar foglalt: {name}", bind.keys)));
+    }
+    Ok(())
+}
+
 /// Egyetlen `hyprctl eval` az egesz elrendezesre. Egy hivas egy chunkban: a
 /// kijelzok pozicioja egymashoz kepest ertelmes, ezert nem akarunk kozottuk
 /// olyan pillanatot, amikor csak a fele allt at.
@@ -747,6 +1090,10 @@ pub fn sync_greeter_layout() {
     }
 
     let options = read_option_values(&["input:kb_layout", "input:kb_variant", "input:kb_options"]);
+    write_greeter_layout_from(&live, &options);
+}
+
+fn write_greeter_layout_from(live: &[LiveMonitor], options: &Map<String, Value>) {
     let text = |key: &str| {
         options
             .get(key)
@@ -762,7 +1109,7 @@ pub fn sync_greeter_layout() {
         options: text("input:kb_options"),
     };
 
-    greeter::write_layout(&snapshot_settings(&live), &keyboard);
+    greeter::write_layout(&snapshot_settings(live), &keyboard);
 }
 
 fn next_token() -> String {
@@ -809,6 +1156,7 @@ fn reset(scope: &str) -> Result<Store> {
     match scope {
         "options" => store.options.clear(),
         "monitors" => store.monitors.clear(),
+        "binds" => store.binds.clear(),
         "all" => store = Store::default(),
         other => return Err(ModuleError::invalid_params(format!("rossz scope: {other}")).into()),
     }
@@ -1087,14 +1435,17 @@ fn first_overlap(layout: &[ResolvedMonitor]) -> Option<(String, String)> {
 
 /// A csatlakoztatott kijelzok, a kikapcsoltakat is beleertve, EDID-azonositoval
 /// kiegeszitve. Az EDID azert kell, mert a connector nevek nem stabilak
-/// (`crate::edid`).
-fn monitors() -> Value {
+/// (`crate::edid`). Egyetlen `hyprctl` hivassal adja vissza az elerhetoseget,
+/// a JSON listat es a tipusos `LiveMonitor` vektort is.
+fn query_monitors() -> (bool, Vec<Value>, Vec<LiveMonitor>) {
     let Ok(text) = hyprctl(&["-j", "monitors", "all"]) else {
-        return Value::Array(Vec::new());
+        return (hyprctl(&["version"]).is_ok(), Vec::new(), Vec::new());
     };
     let Ok(Value::Array(mut list)) = serde_json::from_str::<Value>(&text) else {
-        return Value::Array(Vec::new());
+        return (true, Vec::new(), Vec::new());
     };
+
+    let live: Vec<LiveMonitor> = list.iter().filter_map(LiveMonitor::from_value).collect();
 
     for monitor in &mut list {
         let Some(object) = monitor.as_object_mut() else {
@@ -1115,7 +1466,11 @@ fn monitors() -> Value {
         }
     }
 
-    Value::Array(list)
+    (true, list, live)
+}
+
+fn monitors() -> Value {
+    Value::Array(query_monitors().1)
 }
 
 /// Egyetlen `hyprctl --batch` hivas az osszes ismert kulcsra. Kulon
@@ -1243,7 +1598,7 @@ fn render_monitor_lua(setting: &MonitorSetting) -> String {
 
 /// A lapos `general:gaps_in` kulcsokbol egy beagyazott `hl.config` tabla lesz.
 /// A `BTreeMap` rendezettsege teszi a kimenetet determinisztikussa.
-fn render_tuning_lua(options: &BTreeMap<String, Value>) -> String {
+fn render_tuning_lua(options: &BTreeMap<String, Value>, binds: &[CustomBind]) -> String {
     let mut out = String::from(HEADER);
     out.push('\n');
     out.push_str(SETTINGS_WINDOW_RULE);
@@ -1251,7 +1606,97 @@ fn render_tuning_lua(options: &BTreeMap<String, Value>) -> String {
     out.push_str(POPUP_LAYER_RULE);
     out.push_str(SESSION_LOCK_RESTORE);
     out.push_str(&render_options_lua(options));
+    out.push_str(&render_binds_lua(binds));
     out
+}
+
+/// A sajat kotesek a modul vegen: a `vellum_tuning` a require-lista vegen ul,
+/// igy a `hl.unbind` a DMS-, Vellum- es kezzel irt kotesekre is hat.
+fn render_binds_lua(binds: &[CustomBind]) -> String {
+    let active: Vec<&CustomBind> = binds.iter().filter(|bind| !bind.disabled).collect();
+    if active.is_empty() {
+        return String::new();
+    }
+
+    let mut out = String::from("\n-- Custom keybinds (Vellum Settings > Keybindings)\n");
+    for bind in active {
+        out.push_str(&render_bind_lua(bind));
+    }
+    out
+}
+
+/// Egy kotes Lua-ja. Ugyanez megy a generalt modulba es az elo `eval`-ba.
+fn render_bind_lua(bind: &CustomBind) -> String {
+    let keys = lua_string(&bind.keys);
+    let command = lua_string(&bind.command);
+    let rules = render_exec_rules(&bind.window);
+    let dispatcher = if rules.is_empty() {
+        format!("hl.dsp.exec_cmd({command})")
+    } else {
+        format!("hl.dsp.exec_cmd({command}, {{ {} }})", rules.join(", "))
+    };
+
+    let mut options = Vec::new();
+    if bind.repeating {
+        options.push("repeating = true".to_string());
+    }
+    if bind.locked {
+        options.push("locked = true".to_string());
+    }
+    let description = if bind.description.is_empty() { &bind.command } else { &bind.description };
+    options.push(format!("description = {}", lua_string(description)));
+
+    format!("hl.unbind({keys})\nhl.bind({keys}, {dispatcher}, {{ {} }})\n", options.join(", "))
+}
+
+/// Az `exec_cmd` szabalytablaja: ugyanazok a statikus ablakszabaly-effektek,
+/// mint a `hl.window_rule`-ban, csak az elinditott PID-re illesztve.
+fn render_exec_rules(window: &WindowRules) -> Vec<String> {
+    let mut rules = Vec::new();
+    match window.mode {
+        WindowMode::Default => {}
+        WindowMode::Float => {
+            rules.push("float = true".to_string());
+            if let (Some(width), Some(height)) = (
+                size_expression(&window.width, "monitor_w"),
+                size_expression(&window.height, "monitor_h"),
+            ) {
+                rules.push(format!("size = {{ {width}, {height} }}"));
+            }
+            if window.center {
+                rules.push("center = true".to_string());
+            }
+            if window.pin {
+                rules.push("pin = true".to_string());
+            }
+        }
+        WindowMode::Tile => rules.push("tile = true".to_string()),
+        WindowMode::Maximize => rules.push("maximize = true".to_string()),
+        WindowMode::Fullscreen => rules.push("fullscreen = true".to_string()),
+    }
+    if !window.workspace.is_empty() {
+        let target = if window.silent {
+            format!("{} silent", window.workspace)
+        } else {
+            window.workspace.clone()
+        };
+        rules.push(format!("workspace = {}", lua_string(&target)));
+    }
+    if window.no_initial_focus {
+        rules.push("no_initial_focus = true".to_string());
+    }
+    rules
+}
+
+/// `900` -> `900`, `60%` -> `"monitor_w*0.6"`. A Hyprland a meret-kifejezest
+/// a monitorhoz merten szamolja ki.
+fn size_expression(value: &str, axis: &str) -> Option<String> {
+    if let Some(percent) = value.strip_suffix('%') {
+        let percent: u32 = percent.parse().ok().filter(|value| (1..=100).contains(value))?;
+        return Some(lua_string(&format!("{axis}*{}", format_number(f64::from(percent) / 100.0))));
+    }
+    let pixels: u32 = value.parse().ok().filter(|value| (1..=16384).contains(value))?;
+    Some(pixels.to_string())
 }
 
 /// Egyetlen `hl.config` hivas a megadott opciokbol. Fejlec nelkul az elo
@@ -1410,7 +1855,7 @@ mod tests {
     #[test]
     fn empty_store_still_renders_a_valid_module() {
         assert_eq!(render_display_lua(&[]), HEADER);
-        let tuning = render_tuning_lua(&BTreeMap::new());
+        let tuning = render_tuning_lua(&BTreeMap::new(), &[]);
         assert!(tuning.starts_with(HEADER));
         assert!(tuning.contains("name = \"vellum-settings\""));
         assert!(tuning.contains("float = true"));
@@ -1419,12 +1864,15 @@ mod tests {
 
     #[test]
     fn nested_keys_become_nested_tables() {
-        let rendered = render_tuning_lua(&options(&[
-            ("general:gaps_in", json!(8)),
-            ("decoration:blur:enabled", json!(true)),
-            ("decoration:rounding", json!(6)),
-            ("input:touchpad:tap-to-click", json!(false)),
-        ]));
+        let rendered = render_tuning_lua(
+            &options(&[
+                ("general:gaps_in", json!(8)),
+                ("decoration:blur:enabled", json!(true)),
+                ("decoration:rounding", json!(6)),
+                ("input:touchpad:tap-to-click", json!(false)),
+            ]),
+            &[],
+        );
 
         assert_eq!(
             rendered,
@@ -1715,5 +2163,130 @@ mod tests {
         assert_eq!(lua_string("a\"b\\c"), "\"a\\\"b\\\\c\"");
         assert_eq!(lua_key("gaps_in"), "gaps_in");
         assert_eq!(lua_key("tap-to-click"), "[\"tap-to-click\"]");
+    }
+
+    fn bind(keys: &str, command: &str) -> CustomBind {
+        CustomBind { keys: keys.to_string(), command: command.to_string(), ..Default::default() }
+    }
+
+    #[test]
+    fn keys_are_normalized_to_hyprland_order() {
+        assert_eq!(normalize_keys("shift+super + t").unwrap(), "SUPER + SHIFT + t");
+        assert_eq!(normalize_keys("Control + Alt + Delete").unwrap(), "CTRL + ALT + Delete");
+        assert_eq!(normalize_keys("SUPER + code:49").unwrap(), "SUPER + code:49");
+        assert_eq!(normalize_keys("XF86AudioPlay").unwrap(), "XF86AudioPlay");
+    }
+
+    #[test]
+    fn broken_or_typing_keys_are_rejected() {
+        assert!(normalize_keys("SUPER + ").is_err());
+        assert!(normalize_keys("HYPER + T").is_err());
+        assert!(normalize_keys("SUPER + \"").is_err());
+        // Modosito nelkuli betu elvenne a gepelest.
+        assert!(normalize_keys("T").is_err());
+    }
+
+    #[test]
+    fn a_plain_bind_has_no_rule_table() {
+        assert_eq!(
+            render_bind_lua(&bind("SUPER + T", "kitty")),
+            "hl.unbind(\"SUPER + T\")\n\
+             hl.bind(\"SUPER + T\", hl.dsp.exec_cmd(\"kitty\"), { description = \"kitty\" })\n"
+        );
+    }
+
+    #[test]
+    fn floating_rules_and_flags_reach_exec_cmd() {
+        let mut floating = bind("SUPER + SHIFT + T", "kitty --class \"x\"");
+        floating.description = "Floating terminal".to_string();
+        floating.repeating = true;
+        floating.window = WindowRules {
+            mode: WindowMode::Float,
+            width: "60%".to_string(),
+            height: "700".to_string(),
+            center: true,
+            workspace: "3".to_string(),
+            silent: true,
+            ..Default::default()
+        };
+        assert_eq!(
+            render_bind_lua(&floating),
+            "hl.unbind(\"SUPER + SHIFT + T\")\n\
+             hl.bind(\"SUPER + SHIFT + T\", hl.dsp.exec_cmd(\"kitty --class \\\"x\\\"\", \
+             { float = true, size = { \"monitor_w*0.6\", 700 }, center = true, \
+             workspace = \"3 silent\" }), \
+             { repeating = true, description = \"Floating terminal\" })\n"
+        );
+    }
+
+    #[test]
+    fn float_only_rules_are_dropped_in_other_modes() {
+        let window = WindowRules {
+            mode: WindowMode::Maximize,
+            width: "900".to_string(),
+            height: "600".to_string(),
+            center: true,
+            pin: true,
+            ..Default::default()
+        };
+        assert_eq!(render_exec_rules(&window), vec!["maximize = true".to_string()]);
+    }
+
+    #[test]
+    fn disabled_binds_stay_out_of_the_module() {
+        let mut off = bind("SUPER + T", "kitty");
+        off.disabled = true;
+        assert_eq!(render_binds_lua(&[off.clone()]), "");
+        let rendered = render_tuning_lua(&BTreeMap::new(), &[off, bind("SUPER + B", "zen")]);
+        assert!(rendered.ends_with(
+            "-- Custom keybinds (Vellum Settings > Keybindings)\n\
+             hl.unbind(\"SUPER + B\")\n\
+             hl.bind(\"SUPER + B\", hl.dsp.exec_cmd(\"zen\"), { description = \"zen\" })\n"
+        ));
+    }
+
+    #[test]
+    fn bind_validation_catches_what_would_break_the_config() {
+        let mut newline = bind("SUPER + T", "kitty\nrm");
+        assert!(validate_bind(&mut newline, &[]).is_err());
+
+        let mut half_size = bind("SUPER + T", "kitty");
+        half_size.window.width = "900".to_string();
+        assert!(validate_bind(&mut half_size, &[]).is_err());
+
+        let mut bad_size = bind("SUPER + T", "kitty");
+        bad_size.window.width = "800x600".to_string();
+        bad_size.window.height = "600".to_string();
+        assert!(validate_bind(&mut bad_size, &[]).is_err());
+
+        let mut bad_workspace = bind("SUPER + T", "kitty");
+        bad_workspace.window.workspace = "3\" }) os.exit(".to_string();
+        assert!(validate_bind(&mut bad_workspace, &[]).is_err());
+
+        let mut empty = bind("SUPER + T", "   ");
+        assert!(validate_bind(&mut empty, &[]).is_err());
+    }
+
+    #[test]
+    fn two_active_binds_cannot_share_keys() {
+        let mut taken = bind("SUPER + T", "kitty");
+        taken.id = "a".to_string();
+        let mut clash = bind("super + t", "foot");
+        clash.id = "b".to_string();
+        assert!(validate_bind(&mut clash.clone(), &[taken.clone()]).is_err());
+
+        // Kikapcsolt kotes nem foglal; sajat magat sem utkozteti.
+        clash.disabled = true;
+        assert!(validate_bind(&mut clash, &[taken.clone()]).is_ok());
+        assert!(validate_bind(&mut taken.clone(), &[taken]).is_ok());
+    }
+
+    #[test]
+    fn a_store_without_binds_keeps_its_old_shape() {
+        let text = serde_json::to_string(&Store::default()).unwrap();
+        assert_eq!(text, "{\"monitors\":[],\"options\":{}}");
+        let parsed: Store = serde_json::from_str("{\"binds\":[{\"keys\":\"SUPER + T\",\"command\":\"kitty\",\"window\":{\"mode\":\"float\",\"noInitialFocus\":true}}]}").unwrap();
+        assert_eq!(parsed.binds[0].window.mode, WindowMode::Float);
+        assert!(parsed.binds[0].window.no_initial_focus);
     }
 }

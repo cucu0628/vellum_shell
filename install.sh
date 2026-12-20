@@ -43,11 +43,11 @@ arch_repo_packages=(
   glib2
   greetd
   grep
-  grim
   gum
   hyprland
   imagemagick
   inetutils
+  inter-font
   iproute2
   jq
   kconfig
@@ -70,7 +70,6 @@ arch_repo_packages=(
   quickshell
   rust
   sed
-  slurp
   sudo
   udisks2
   util-linux
@@ -86,7 +85,7 @@ arch_repo_packages=(
 )
 
 arch_aur_packages=(
-  wayfreeze-git
+  hyprscreenshot
   yaru-icon-theme
 )
 
@@ -115,9 +114,9 @@ fedora_packages=(
   glib2
   greetd
   grep
-  grim
   gtk4-devel
   gum
+  hyprscreenshot
   iproute
   jq
   kitty
@@ -139,9 +138,9 @@ fedora_packages=(
   qalculate
   qt6ct
   quickshell
+  rsms-inter-fonts
   rust
   sed
-  slurp
   sudo
   tar
   udisks2
@@ -1051,7 +1050,8 @@ install_fedora_copr_plugin() {
   }
 }
 
-# Az OpenMono Kinky (szoveg) es az OpenMono Nerd (ikonok) a shell betui. Egyik
+# A shell szovege Interrel megy (csomagbol jon), az ikonok OpenMono Nerddel, a
+# lock screen es a greeter pedig OpenMono Kinkyvel. Az OpenMonot egyik
 # disztribucio sem csomagolja, ezert a rogzitett kiadast a felhasznalo
 # fontjai koze tesszuk; a keskeny szelessegek nem kellenek a shellnek.
 openmono_version=1.001
@@ -1081,18 +1081,6 @@ install_openmono() {
     -exec install -m 644 -t "$font_dir" {} +
   rm -rf "$work"
   fc-cache -f "$font_dir" >/dev/null
-}
-
-install_fedora_source_tools() {
-  if ! has wayfreeze && [[ ! -x $HOME/.local/bin/wayfreeze ]]; then
-    printf 'Building wayfreeze from source...\n'
-    (
-      wayfreeze_src=$(mktemp -d)
-      trap 'rm -rf "$wayfreeze_src"' EXIT
-      git clone --depth 1 https://github.com/Jappie3/wayfreeze.git "$wayfreeze_src"
-      cargo install --locked --path "$wayfreeze_src" --root "$HOME/.local"
-    )
-  fi
 }
 
 install_fedora_power_profiles() {
@@ -1152,14 +1140,11 @@ install_fedora_packages() {
     printf 'Every required Fedora package is already installed.\n'
   fi
   install_fedora_power_profiles
-  install_fedora_source_tools
 
   missing_commands=()
   for required_command in cargo hyprctl jq nmcli quickshell; do
     has "$required_command" || missing_commands+=("$required_command")
   done
-  # A wayfreeze nem kotelezo: nelkule a kepernyokep a hyprpickerrel fagyaszt,
-  # vagy fagyasztas nelkul keszul (lasd scripts/screenshot-capture).
   if (( ${#missing_commands[@]} > 0 )); then
     printf 'Error: still missing after the Fedora install: %s\n' "${missing_commands[*]}" >&2
     printf 'Check that this is a supported Fedora release and that the COPR/DNF transaction succeeded.\n' >&2

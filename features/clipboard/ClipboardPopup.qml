@@ -102,7 +102,7 @@ PanelWindow {
         if (opened) {
             resetClipboard();
             refreshClipboard();
-            focusTimer.start();
+            Qt.callLater(() => { if (opened) searchInput.forceInputFocus(); });
         }
     }
     onQueryChanged: {
@@ -128,13 +128,6 @@ PanelWindow {
         right: true
     }
 
-    Timer {
-        id: focusTimer
-
-        interval: 80
-        onTriggered: searchInput.forceInputFocus()
-    }
-
     MouseArea {
         anchors.fill: parent
         enabled: opened
@@ -155,7 +148,10 @@ PanelWindow {
         // koztuk 2; uresen a lista helyen egy 44 px-es uzenet all.
         height: Math.min(520, clipboardWindow.height - clipboardWindow.sheetTop - 12,
             visibleItems.length > 0 ? 93 + 28 + visibleItems.length * 50 - 2 : 93 + 44)
-        Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.OutQuint } }
+        Behavior on height {
+            enabled: sheet.shown && sheet.reveal > 0
+            SharedUi.SlideMotion {}
+        }
         clip: true
 
         SharedUi.PopupFrame {
@@ -236,7 +232,7 @@ PanelWindow {
                     height: Math.max(0, parent.height - y - (footer.visible ? footer.height + parent.spacing : 0))
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         visible: visibleItems.length === 0
                         anchors.centerIn: parent
                         text: !clipboardController.available && clipboardController.entries.length === 0
@@ -307,7 +303,7 @@ PanelWindow {
                     height: 16
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: parent.left
                         anchors.verticalCenter: parent.verticalCenter
                         text: {
@@ -325,7 +321,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: "↵ paste   ctrl+p pin   del remove   esc close"
                         color: mutedFg
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 9
                     }
 

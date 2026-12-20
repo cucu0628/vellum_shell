@@ -53,7 +53,7 @@ Item {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.centerIn: parent
             visible: streamRow.iconSource === ""
             text: streamRow.title !== "" ? streamRow.title.charAt(0).toUpperCase() : "?"
@@ -103,7 +103,7 @@ Item {
         spacing: 2
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             text: streamRow.title
             textFormat: Text.PlainText
@@ -113,7 +113,7 @@ Item {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             text: streamRow.detail
             textFormat: Text.PlainText
@@ -138,7 +138,7 @@ Item {
 
     Text {
         id: percentText
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
 
         anchors.right: parent.right
         anchors.verticalCenter: parent.verticalCenter

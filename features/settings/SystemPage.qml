@@ -8,6 +8,8 @@ import "../../ui" as SharedUi
 Flickable {
     id: page
 
+    SharedUi.WheelScroll { flickable: page }
+
     required property var controller
     required property var systemController
     property var theme: null
@@ -341,7 +343,7 @@ Flickable {
                         text: factRow.modelData.value
                         textFormat: Text.PlainText
                         color: factRow.modelData.label === "Failed user services" && factRow.modelData.value !== "None" ? page.accent : page.foreground
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 11
                         horizontalAlignment: Text.AlignRight
                         elide: Text.ElideLeft

@@ -9,6 +9,7 @@ Rectangle {
     property alias text: input.text
     // Jelszomezokent: TextInput.Password.
     property alias echoMode: input.echoMode
+    readonly property alias inputFocused: input.activeFocus
     property bool opened: false
     property string indicator: "⌕"
     property string placeholder: "Search..."
@@ -37,6 +38,11 @@ Rectangle {
 
     function selectAll() {
         input.selectAll()
+    }
+
+    // Reszleges kijeloles, pl. egy fajlnev torzse a kiterjesztes nelkul.
+    function select(start, end) {
+        input.select(start, end)
     }
 
     height: 40
@@ -91,7 +97,7 @@ Rectangle {
         color: field.foreground
         selectionColor: Qt.rgba(field.accent.r, field.accent.g, field.accent.b, 0.35)
         selectedTextColor: field.foreground
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
         font.pixelSize: field.prominent ? 18 : 13
         clip: true
         focus: field.opened
@@ -104,7 +110,7 @@ Rectangle {
             visible: parent.text === ""
             anchors.fill: parent
             verticalAlignment: Text.AlignVCenter
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             font.pixelSize: field.prominent ? 18 : 13
             elide: Text.ElideRight
         }

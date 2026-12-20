@@ -217,7 +217,7 @@ Column {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             topPadding: 4
             visible: form.error !== ""
@@ -233,7 +233,7 @@ Column {
             height: 52
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.left: parent.left
                 anchors.right: buttons.left
                 anchors.rightMargin: 16

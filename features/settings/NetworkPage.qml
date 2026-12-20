@@ -11,6 +11,8 @@ import "../../ui" as SharedUi
 Flickable {
     id: page
 
+    SharedUi.WheelScroll { flickable: page }
+
     property var backend: null
     property var networkStatus: null
     property var theme: null
@@ -53,18 +55,28 @@ Flickable {
         return parts.join("  ·  ")
     }
 
+    // O(1) indexek a delegate-ekhez, hogy sok mentett profilnal vagy AP-nel
+    // ne fusson O(N^2) linearis kereses minden frissiteskor.
+    readonly property var networksBySsid: {
+        var map = Object.create(null)
+        for (var i = 0; i < network.networks.length; i++) map[network.networks[i].ssid] = network.networks[i]
+        return map
+    }
+
+    readonly property var connectionsByUuid: {
+        var map = Object.create(null)
+        for (var i = 0; i < network.connections.length; i++) map[network.connections[i].uuid] = network.connections[i]
+        return map
+    }
+
     function networkFor(ssid, networks) {
-        for (var i = 0; i < networks.length; i++) {
-            if (networks[i].ssid === ssid) return networks[i]
-        }
-        return ({ "ssid": ssid, "signal": 0, "security": "", "secure": false, "enterprise": false, "active": false, "device": "" })
+        return networksBySsid[ssid]
+            || ({ "ssid": ssid, "signal": 0, "security": "", "secure": false, "enterprise": false, "active": false, "device": "" })
     }
 
     function connectionFor(uuid, connections) {
-        for (var i = 0; i < connections.length; i++) {
-            if (connections[i].uuid === uuid) return connections[i]
-        }
-        return ({ "uuid": uuid, "name": "", "kind": "other", "device": "", "active": false, "autoconnect": false })
+        return connectionsByUuid[uuid]
+            || ({ "uuid": uuid, "name": "", "kind": "other", "device": "", "active": false, "autoconnect": false })
     }
 
     function applyFocus() {
@@ -114,7 +126,7 @@ Flickable {
         spacing: 24
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: !network.available
             text: "Network settings need the Vellum daemon, which is not reachable right now."
@@ -265,7 +277,7 @@ Flickable {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 height: 44
                 visible: network.wifiEnabled && network.networks.length === 0 && !network.scanning
@@ -358,7 +370,7 @@ Flickable {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 height: 44
                 visible: network.loaded && network.connections.length === 0 && network.error === ""
@@ -371,7 +383,7 @@ Flickable {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             visible: network.error !== ""
             text: network.error

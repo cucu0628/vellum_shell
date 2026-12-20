@@ -150,13 +150,13 @@ pub async fn listen(hub: Arc<Hub>, path: &Path) -> Result<()> {
 /// csatorna sender oldalarol nem lehet lezarni.
 #[derive(Clone)]
 struct ClientOut {
-    tx: mpsc::Sender<String>,
+    tx: mpsc::Sender<Arc<str>>,
     closed: Arc<AtomicBool>,
     closing: Arc<Notify>,
 }
 
 impl ClientOut {
-    fn new(tx: mpsc::Sender<String>) -> Self {
+    fn new(tx: mpsc::Sender<Arc<str>>) -> Self {
         Self { tx, closed: Arc::new(AtomicBool::new(false)), closing: Arc::new(Notify::new()) }
     }
 
@@ -173,11 +173,11 @@ impl ClientOut {
         }
     }
 
-    fn send(&self, line: String) -> bool {
+    fn send(&self, line: impl Into<Arc<str>>) -> bool {
         if self.closed.load(Ordering::Relaxed) {
             return false;
         }
-        match self.tx.try_send(line) {
+        match self.tx.try_send(line.into()) {
             Ok(()) => true,
             Err(mpsc::error::TrySendError::Full(_)) => {
                 tracing::warn!(limit = CLIENT_QUEUE, "a kliens kimeneti sora megtelt, bontunk");
@@ -241,7 +241,7 @@ async fn serve_client(hub: Arc<Hub>, stream: UnixStream) -> Result<()> {
     let (read_half, mut write_half) = stream.into_split();
     let mut reader = BufReader::new(read_half);
 
-    let (queue_tx, mut out_rx) = mpsc::channel::<String>(CLIENT_QUEUE);
+    let (queue_tx, mut out_rx) = mpsc::channel::<Arc<str>>(CLIENT_QUEUE);
     let out_tx = ClientOut::new(queue_tx);
     let subscriptions: Arc<Mutex<HashSet<String>>> = Arc::new(Mutex::new(HashSet::new()));
     let calls = Arc::new(Semaphore::new(MAX_INFLIGHT_CALLS));
@@ -272,8 +272,8 @@ async fn serve_client(hub: Arc<Hub>, stream: UnixStream) -> Result<()> {
             loop {
                 match events.recv().await {
                     Ok(event) => {
-                        if subscriptions.lock().await.contains(&event.topic)
-                            && !out_tx.send(Outgoing::Event(event).to_line())
+                        if subscriptions.lock().await.contains(event.topic.as_ref())
+                            && !out_tx.send(event.line)
                         {
                             break;
                         }
@@ -284,11 +284,10 @@ async fn serve_client(hub: Arc<Hub>, stream: UnixStream) -> Result<()> {
                         tracing::warn!(skipped, "kliens lemaradt, snapshot ujrakuldese");
                         let topics = subscriptions.lock().await.clone();
                         for topic in topics {
-                            if let Some(data) = hub.snapshot(&topic).await {
-                                let event = crate::ipc::protocol::Event { topic, data };
-                                if !out_tx.send(Outgoing::Event(event).to_line()) {
-                                    return;
-                                }
+                            if let Some(line) = hub.snapshot(&topic).await
+                                && !out_tx.send(line)
+                            {
+                                return;
                             }
                         }
                     }
@@ -391,9 +390,8 @@ async fn handle_line(
                 }
                 // Azonnali snapshot, ha van mar. Ha meg nincs, a modul run()-ja
                 // fogja kitolni, es az eventen keresztul erkezik meg.
-                if let Some(data) = hub.snapshot(topic).await {
-                    let event = crate::ipc::protocol::Event { topic: topic.clone(), data };
-                    out_tx.send(Outgoing::Event(event).to_line());
+                if let Some(line) = hub.snapshot(topic).await {
+                    out_tx.send(line);
                 }
             }
 
@@ -628,7 +626,7 @@ mod tests {
     async fn too_many_concurrent_calls_are_refused_not_queued() {
         let hub = Hub::new(vec![Arc::new(Dummy) as Arc<dyn Module>]);
         let subscriptions: Arc<Mutex<HashSet<String>>> = Arc::new(Mutex::new(HashSet::new()));
-        let (queue_tx, mut out_rx) = mpsc::channel::<String>(CLIENT_QUEUE);
+        let (queue_tx, mut out_rx) = mpsc::channel::<Arc<str>>(CLIENT_QUEUE);
         let out_tx = ClientOut::new(queue_tx);
 
         // Minden permit elfogy, mielott a hivas beerkezne.

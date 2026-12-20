@@ -22,6 +22,9 @@ FloatingWindow {
     property var networkStatus: null
     property var bluetoothStatus: null
     property string networkFocus: ""
+    // core/PluginRegistry.qml, es a Plugins oldalon lenyitando plugin.
+    property var plugins: null
+    property string pluginFocus: ""
     required property string shellDir
     property alias activePage: settingsController.activePage
 
@@ -89,12 +92,26 @@ FloatingWindow {
         "description": "Connect Google Calendar to show your events in the calendar panel.",
         "keywords": "google events oauth sign in account sync"
     }, {
+        "id": "ai",
+        "label": "AI usage",
+        "icon": "󰚩",
+        "group": "Shell",
+        "description": "Choose which AI subscriptions the AI panel shows, or add your own.",
+        "keywords": "ai claude codex antigravity gemini copilot github cursor provider limits quota subscription custom command"
+    }, {
         "id": "keybindings",
         "label": "Keybindings",
         "icon": "󰌆",
         "group": "Shell",
         "description": "Every shortcut Hyprland currently has bound.",
         "keywords": "shortcuts hotkeys keys binds"
+    }, {
+        "id": "plugins",
+        "label": "Plugins",
+        "icon": "󰐱",
+        "group": "Shell",
+        "description": "Turn installed plugins on or off and adjust their settings.",
+        "keywords": "plugin plugins extensions addons add-ons widgets modules manifest third party"
     }, {
         "id": "defaults",
         "label": "Default apps",
@@ -126,31 +143,53 @@ FloatingWindow {
     }
     signal closeRequested()
     signal networkFocusConsumed()
+    signal pluginFocusConsumed()
 
-    // A `settingsController` sajat `opened` bindingjere ujratolt, a tobbi
-    // controller viszont nem figyeli az ablakot -- azokat itt inditjuk. Igy a
-    // shell.qml-nek nem kell az ablak eletciklusaba nyulnia.
-    function reload() {
-        settingsController.reload();
-        systemState.reload();
-        defaultAppsState.reload();
-        autostartState.reload();
-        keybindingsState.reload();
+    // Nyitaskor csak az eppen lathato oldal controllere indul el: ne fusson le
+    // 7+ kulso parancs (systemctl, 9x xdg-mime, hyprctl binds...) akkor is, ha
+    // a felhasznalo csak a Display vagy Sound oldalra nyitotta meg az ablakot.
+    property var _loadedPages: ({})
+
+    function ensurePageLoaded(pageId, force) {
+        if (!visible)
+            return ;
+
+        if (!force && _loadedPages[pageId])
+            return ;
+
+        if (pageId === "system") {
+            _loadedPages[pageId] = true;
+            systemState.reload();
+        } else if (pageId === "default-apps") {
+            _loadedPages[pageId] = true;
+            defaultAppsState.reload();
+        } else if (pageId === "autostart") {
+            _loadedPages[pageId] = true;
+            autostartState.reload();
+        } else if (pageId === "keybindings") {
+            _loadedPages[pageId] = true;
+            keybindingsState.reload();
+        }
     }
 
-    Component.onCompleted: {
-        systemState.reload();
-        defaultAppsState.reload();
-        autostartState.reload();
-        keybindingsState.reload();
+    // A `settingsController` sajat `opened` bindingjere ujratolt, a tobbi
+    // controller pedig akkor, amikor az adott oldalra lep a felhasznalo.
+    function reload() {
+        settingsController.reload();
+        ensurePageLoaded(settingsController.activePage, true);
     }
 
     onVisibleChanged: {
         if (visible) {
-            systemState.reload();
-            defaultAppsState.reload();
-            autostartState.reload();
-            keybindingsState.reload();
+            _loadedPages = {};
+            ensurePageLoaded(settingsController.activePage, false);
+        }
+    }
+
+    Connections {
+        target: settingsController
+        function onActivePageChanged() {
+            window.ensurePageLoaded(settingsController.activePage, false);
         }
     }
 
@@ -189,6 +228,7 @@ FloatingWindow {
     KeybindingsController {
         id: keybindingsState
         shellDir: window.shellDir
+        backend: window.backend
     }
 
     // Oldalvaltas a tartalombol is: Ctrl+Tab / Ctrl+Shift+Tab es
@@ -266,15 +306,13 @@ FloatingWindow {
                 anchors.horizontalCenter: parent.horizontalCenter
                 width: Math.min(parent.width - 64, contentPane.maxContentWidth)
 
-                NumberAnimation {
+                SharedUi.SlideMotion {
                     id: pageReveal
 
                     target: content
                     property: "reveal"
                     from: 0
                     to: 1
-                    duration: 260
-                    easing.type: Easing.OutCubic
                 }
 
                 Connections {
@@ -299,14 +337,14 @@ FloatingWindow {
                         width: parent.width
                         text: window.currentPage.label
                         color: window.foreground
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 24
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         width: parent.width
                         text: window.currentPage.description
                         color: window.muted
@@ -344,7 +382,7 @@ FloatingWindow {
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.left: noticeGlyph.right
                         anchors.leftMargin: 12
                         anchors.right: parent.right
@@ -375,7 +413,7 @@ FloatingWindow {
                     enabled: !hyprPage || settingsController.backendAvailable
                     opacity: content.reveal
                     transform: Translate {
-                        y: Math.round((1 - content.reveal) * 10)
+                        y: (1 - content.reveal) * 8
                     }
                     sourceComponent: {
                         switch (settingsController.activePage) {
@@ -395,12 +433,16 @@ FloatingWindow {
                             return defaultAppsPage;
                         case "calendar":
                             return calendarPage;
+                        case "ai":
+                            return aiPage;
                         case "system":
                             return systemPage;
                         case "autostart":
                             return autostartPage;
                         case "keybindings":
                             return keybindingsPage;
+                        case "plugins":
+                            return pluginsPage;
                         default:
                             return displayPage;
                         }
@@ -506,6 +548,16 @@ FloatingWindow {
     }
 
     Component {
+        id: aiPage
+
+        AiPage {
+            backend: window.backend
+            theme: window.theme
+        }
+
+    }
+
+    Component {
         id: systemPage
 
         SystemPage {
@@ -522,6 +574,18 @@ FloatingWindow {
         AutostartPage {
             controller: autostartState
             theme: window.theme
+        }
+
+    }
+
+    Component {
+        id: pluginsPage
+
+        PluginsPage {
+            registry: window.plugins
+            focusPlugin: window.pluginFocus
+            theme: window.theme
+            onFocusConsumed: window.pluginFocusConsumed()
         }
 
     }

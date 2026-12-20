@@ -11,13 +11,21 @@ shell_path="$shell_dir/shell.qml"
 # `kill` utan meghalt, mielott az uj peldanyt elinditotta volna. Ezert eloszor
 # egy sajat munkamenetbe lepunk at, es elengedjuk a hivo csoveit is, hogy a
 # kesobbi kiiratasok ne kapjanak SIGPIPE-ot.
-if [[ -z ${VELLUM_REFRESH_DETACHED:-} ]] && command -v setsid >/dev/null 2>&1; then
-  export VELLUM_REFRESH_DETACHED=1
-  if [[ -t 1 ]]; then
-    exec setsid --fork -- "$self"
+# A setsid a terminalrol levalaszt, de a hivo systemd scope-jaban hagy.
+# Ha a terminal vagy a szerkeszto kilep, vele egyutt a shell is megszunhet.
+# Meg a regi peldany leallitasa elott valtsunk sajat scope-ra, ha lehet.
+# A jelzo argumentum, igy a kovetkezo frissites nem orokli.
+if [[ ${1:-} != --detached ]] && command -v setsid >/dev/null 2>&1; then
+  if [[ ! -t 1 ]]; then
+    exec >/dev/null 2>&1
   fi
-  exec setsid --fork -- "$self" >/dev/null 2>&1
+  if command -v systemd-run >/dev/null 2>&1 &&
+    systemd-run --user --scope --quiet -- setsid --fork -- "$self" --detached; then
+    exit 0
+  fi
+  exec setsid --fork -- "$self" --detached
 fi
+unset VELLUM_REFRESH_DETACHED
 
 # Ketszer megnyomott "refresh shell" eseten a masodik futas kilone az elso mar
 # elindult peldanyat. Egyszerre egy frissites fusson.

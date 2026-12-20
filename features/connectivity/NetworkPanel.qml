@@ -165,7 +165,7 @@ Item {
             visible: networkPanel.wifiAvailable
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.centerIn: parent
                 width: parent.width - 32
                 visible: !wifiEnabled || (!scanning && networks.length === 0)
@@ -213,12 +213,9 @@ Item {
                             }
 
                             onChosenChanged: {
-                                passwordField.text = "";
                                 if (!chosen)
                                     return ;
                                 revealTimer.restart();
-                                if (modelData.secure)
-                                    Qt.callLater(passwordField.forceInputFocus);
                             }
 
                             Timer {
@@ -255,6 +252,8 @@ Item {
                             }
 
                             Item {
+                                id: drawer
+
                                 width: parent.width
                                 height: networkEntry.chosen ? networkPanel.passwordDrawerHeight - 4 : 0
                                 visible: height > 0
@@ -265,86 +264,91 @@ Item {
                                         duration: 220
                                         easing.type: Easing.OutCubic
                                     }
-
                                 }
 
-                                // Felulrol rogzitve: nyitaskor elobb a mezo latszik.
-                                Rectangle {
+                                // A jelszourlap csak a kivalasztott halozatnal peldanyosul,
+                                // ne hozzon letre 30 rejtett SearchField-et egy Wi-Fi keresessel.
+                                Loader {
                                     anchors.left: parent.left
                                     anchors.right: parent.right
                                     anchors.top: parent.top
                                     anchors.topMargin: 4
                                     height: networkPanel.passwordDrawerHeight - 8
-                                    radius: 10
-                                    color: inkBg
+                                    active: networkEntry.chosen || drawer.height > 0
+                                    sourceComponent: Component {
+                                        Rectangle {
+                                            radius: 10
+                                            color: inkBg
 
-                                    Column {
-                                        anchors.fill: parent
-                                        anchors.margins: 8
-                                        spacing: 4
+                                            Column {
+                                                anchors.fill: parent
+                                                anchors.margins: 8
+                                                spacing: 4
 
-                                        Row {
-                                            width: parent.width
-                                            height: 36
-                                            spacing: 8
+                                                Row {
+                                                    width: parent.width
+                                                    height: 36
+                                                    spacing: 8
 
-                                            SharedUi.SearchField {
-                                                id: passwordField
+                                                    SharedUi.SearchField {
+                                                        id: passwordField
 
-                                                width: parent.width - connectChip.width - parent.spacing
-                                                height: parent.height
-                                                enabled: networkEntry.modelData.secure
-                                                opacity: networkEntry.modelData.secure ? 1 : 0.7
-                                                indicator: ""
-                                                inputLeftMargin: 12
-                                                inputVerticalPadding: 8
-                                                echoMode: TextInput.Password
-                                                placeholder: networkEntry.modelData.secure ? "Wi-Fi password" : "No password required"
-                                                foreground: panelFg
-                                                accent: panelAccent
-                                                muted: mutedFg
-                                                surface: panelBg
-                                                onTextEdited: (text) => networkPanel.password = text
-                                                onKeyPressed: (event) => {
-                                                    if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                                                        networkPanel.connectSelected();
-                                                        event.accepted = true;
-                                                    } else if (event.key === Qt.Key_Escape) {
-                                                        networkPanel.chooseNetwork(networkEntry.modelData);
-                                                        event.accepted = true;
+                                                        width: parent.width - connectChip.width - parent.spacing
+                                                        height: parent.height
+                                                        enabled: networkEntry.modelData.secure
+                                                        opacity: networkEntry.modelData.secure ? 1 : 0.7
+                                                        indicator: ""
+                                                        inputLeftMargin: 12
+                                                        inputVerticalPadding: 8
+                                                        echoMode: TextInput.Password
+                                                        placeholder: networkEntry.modelData.secure ? "Wi-Fi password" : "No password required"
+                                                        foreground: panelFg
+                                                        accent: panelAccent
+                                                        muted: mutedFg
+                                                        surface: panelBg
+                                                        Component.onCompleted: {
+                                                            if (networkEntry.chosen && networkEntry.modelData.secure)
+                                                                Qt.callLater(passwordField.forceInputFocus)
+                                                        }
+                                                        onTextEdited: (text) => networkPanel.password = text
+                                                        onKeyPressed: (event) => {
+                                                            if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
+                                                                networkPanel.connectSelected();
+                                                                event.accepted = true;
+                                                            } else if (event.key === Qt.Key_Escape) {
+                                                                networkPanel.chooseNetwork(networkEntry.modelData);
+                                                                event.accepted = true;
+                                                            }
+                                                        }
+                                                    }
+
+                                                    SharedUi.HeaderChip {
+                                                        id: connectChip
+
+                                                        width: 104
+                                                        height: parent.height
+                                                        theme: networkPanel.theme
+                                                        emphasized: true
+                                                        enabled: !connecting
+                                                        label: connecting ? "Connecting…" : "Connect"
+                                                        accessibleName: qsTr("Connect to %1").arg(networkEntry.modelData.ssid)
+                                                        onClicked: networkPanel.connectSelected()
                                                     }
                                                 }
+
+                                                Text {
+                                                    font.family: "Inter"
+                                                    width: parent.width
+                                                    text: errorMessage !== "" ? errorMessage : "Esc cancels"
+                                                    textFormat: Text.PlainText
+                                                    color: errorMessage !== "" ? panelAccent : mutedFg
+                                                    font.pixelSize: 10
+                                                    elide: Text.ElideRight
+                                                }
                                             }
-
-                                            SharedUi.HeaderChip {
-                                                id: connectChip
-
-                                                width: 104
-                                                height: parent.height
-                                                theme: networkPanel.theme
-                                                emphasized: true
-                                                enabled: !connecting
-                                                label: connecting ? "Connecting…" : "Connect"
-                                                accessibleName: qsTr("Connect to %1").arg(networkEntry.modelData.ssid)
-                                                onClicked: networkPanel.connectSelected()
-                                            }
-
                                         }
-
-                                        Text {
-                                            font.family: "OpenMono Kinky"
-                                            width: parent.width
-                                            text: errorMessage !== "" ? errorMessage : "Esc cancels"
-                                            textFormat: Text.PlainText
-                                            color: errorMessage !== "" ? panelAccent : mutedFg
-                                            font.pixelSize: 10
-                                            elide: Text.ElideRight
-                                        }
-
                                     }
-
                                 }
-
                             }
 
                         }

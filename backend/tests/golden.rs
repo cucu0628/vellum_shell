@@ -1,7 +1,7 @@
 //! Golden teszt: a Rust generatorok kimenetenek byte-ra egyeznie kell a
 //! rogzitett elvart kimenettel.
 //!
-//! A baseline eredetileg a `backend/tests/capture-golden.sh` segitsegevel, a
+//! A baseline eredetileg a (azota torolt) bash generatorokkal, a
 //! migracio elott keszult egy homokozo HOME-ban. A szandekos generatorvaltozasok
 //! erintett elvarasait azota celzottan frissitjuk. Ez a teszt ugyanolyan
 //! homokozoban futtatja a Rust valtozatot, es osszeveti a ket kimenetet.
@@ -105,10 +105,7 @@ fn generators_match_golden_baseline() {
     let repo = repo_root();
     let golden_root = golden_dir();
 
-    assert!(
-        golden_root.is_dir(),
-        "hianyzik a golden baseline; futtasd: backend/tests/capture-golden.sh"
-    );
+    assert!(golden_root.is_dir(), "hianyzik a golden baseline (backend/tests/golden)");
 
     let mut slugs: Vec<String> = std::fs::read_dir(repo.join("themes"))
         .unwrap()

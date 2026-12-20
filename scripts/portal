@@ -1,0 +1,249 @@
+#!/usr/bin/env bash
+# A Vellum portal-backend bekapcsolasa: az xdg-desktop-portal a GTK portal
+# helyett a Vellum daemont hivja -- fajl- es alkalmazasvalaszto, engedelykeres,
+# fiokadatok, inditok, hatterkep, ertesitesek, beallitasok, gatlasok, e-mail.
+#
+#   portal enable   -> .portal fajl, D-Bus aktivalas, a portals.conf sorai, a
+#                      GTK portal Settings-feluletenek elrejtese, ujrainditas
+#   portal disable  -> mindezek visszavonasa
+#   portal status   -> mi van most beallitva
+#
+# Root nem kell: az xdg-desktop-portal a $XDG_DATA_HOME alatt is keres .portal
+# fajlt, a beallitast pedig a felhasznaloi portals.conf adja. A konfiguracios
+# fajlbol csak a sajat, megjelolt sorainkat irjuk es toroljuk.
+#
+# A kepernyokep, a kepernyomegosztas es a globalis gyorsbillentyuk az
+# xdg-desktop-portal-hyprland-nal maradnak. A nyomtatasi parbeszed a GTK
+# portale: a daemon tovabbitja, igy az csak nyomtataskor indul el. Shell
+# nelkul a parbeszedek szinten a GTK-hoz kerulnek.
+set -euo pipefail
+
+bus_name="org.freedesktop.impl.portal.desktop.vellum"
+data_home=${XDG_DATA_HOME:-$HOME/.local/share}
+config_home=${XDG_CONFIG_HOME:-$HOME/.config}
+portals_dir="$data_home/xdg-desktop-portal/portals"
+portal_file="$portals_dir/vellum.portal"
+service_file="$data_home/dbus-1/services/$bus_name.service"
+binary="$HOME/.local/bin/vellum"
+
+# A GTK portal felhasznaloi arnyeka, a Settings-felulet nelkul. A frontend a
+# Settings-et minden konfiguraciobol (a rendszer hyprland-portals.conf-jabol
+# is) osszegyujti: enelkul a GTK portal indulaskor is elindulna.
+system_gtk="/usr/share/xdg-desktop-portal/portals/gtk.portal"
+shadow_file="$portals_dir/gtk.portal"
+shadow_marker="# vellum-shell: GTK portal without Settings (scripts/portal); disable removes it"
+
+interfaces=(FileChooser AppChooser Print Notification Inhibit Access Account Email
+  DynamicLauncher Settings Wallpaper)
+
+# A portal az elso XDG_CURRENT_DESKTOP nevet kisbetusen keresi.
+desktop=${XDG_CURRENT_DESKTOP:-Hyprland}
+desktop=${desktop%%:*}
+desktop=${desktop,,}
+conf="$config_home/xdg-desktop-portal/$desktop-portals.conf"
+system_conf="/usr/share/xdg-desktop-portal/$desktop-portals.conf"
+
+begin_marker="# vellum-shell: portal backend (scripts/portal)"
+end_marker="# vellum-shell: end"
+created_marker="# vellum-shell: created by scripts/portal; disable removes it"
+saved_prefix="# vellum-shell: was "
+# A korabbi, csak fajlvalasztos `scripts/filechooser-portal` jelolesei.
+legacy_marker="# vellum-shell: file chooser (scripts/filechooser-portal)"
+legacy_created="# vellum-shell: created by scripts/filechooser-portal; disable removes it"
+
+usage() {
+  sed -n '2,18p' "$0" | sed 's/^# \{0,1\}//'
+}
+
+has_owner() {
+  busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus \
+    NameHasOwner s "$bus_name" 2>/dev/null | grep -q 'true'
+}
+
+daemon_has_topic() {
+  [[ -x $binary ]] && "$binary" describe 2>/dev/null | grep -Eq '"topic": *"portal"'
+}
+
+conf_enabled() {
+  [[ -f $conf ]] && grep -qxF "$begin_marker" "$conf"
+}
+
+shadow_ours() {
+  [[ -f $shadow_file ]] && grep -qxF "$shadow_marker" "$shadow_file"
+}
+
+restart_portal() {
+  # A dbus-broker magatol nem olvassa ujra a szolgaltatasfajlokat.
+  busctl --user call org.freedesktop.DBus /org/freedesktop/DBus org.freedesktop.DBus \
+    ReloadConfig >/dev/null 2>&1 || true
+  if systemctl --user is-active --quiet xdg-desktop-portal.service; then
+    printf 'Az xdg-desktop-portal ujrainditasa...\n'
+    systemctl --user restart xdg-desktop-portal.service
+  fi
+}
+
+# A sajat blokk a [preferred] szakasz elejere. Az altalunk beallitott kulcsok
+# (default, es a Vellum feluletei) korabbi sorai megjegyzesbe kerulnek, hogy a
+# `disable` visszaallithassa oket.
+write_conf() {
+  local tmp keys block iface
+  mkdir -p "$(dirname "$conf")"
+  if [[ ! -f $conf ]]; then
+    {
+      printf '%s\n' "$created_marker"
+      if [[ -f $system_conf ]]; then
+        cat "$system_conf"
+        printf '\n'
+      else
+        printf '[preferred]\n'
+      fi
+    } >"$conf"
+  fi
+  if ! grep -q '^\[preferred\]' "$conf"; then
+    printf '\n[preferred]\n' >>"$conf"
+  fi
+
+  keys="default"
+  for iface in "${interfaces[@]}"; do
+    keys+=" org.freedesktop.impl.portal.$iface"
+  done
+  # A GTK a lista vegen: ha a vellum.portal egyszer eltunne, a frontend ra esik
+  # vissza. Amig megvan, a GTK-ra egyetlen felulet sem jut.
+  block="$begin_marker"$'\n'"default=hyprland;vellum;gtk"
+  block+=$'\n'"org.freedesktop.impl.portal.Settings=vellum"
+  block+=$'\n'"org.freedesktop.impl.portal.Access=vellum"
+  block+=$'\n'"$end_marker"
+
+  tmp=$(mktemp "$conf.XXXXXX")
+  awk -v block="$block" -v keys="$keys" -v saved="$saved_prefix" '
+    BEGIN {
+      split(keys, list, " ")
+      for (i in list) owned[list[i]] = 1
+      section = ""
+    }
+    /^\[/ {
+      section = substr($0, 2, index($0, "]") - 2)
+      print
+      if (section == "preferred" && !done) { print block; done = 1 }
+      next
+    }
+    section == "preferred" && index($0, "=") > 1 {
+      key = substr($0, 1, index($0, "=") - 1)
+      gsub(/[ \t]+$/, "", key)
+      if (key in owned) { print saved $0; next }
+    }
+    { print }
+  ' "$conf" >"$tmp"
+  mv "$tmp" "$conf"
+}
+
+# A sajat sorok torlese (a korabbi fajlvalasztos jelolesekkel egyutt) es a
+# megjegyzesbe tett sorok visszaallitasa.
+restore_conf() {
+  local tmp
+  [[ -f $conf ]] || return 0
+  if grep -qxF "$created_marker" "$conf" || grep -qxF "$legacy_created" "$conf"; then
+    rm -f "$conf"
+    return 0
+  fi
+  tmp=$(mktemp "$conf.XXXXXX")
+  awk -v begin="$begin_marker" -v end="$end_marker" -v legacy="$legacy_marker" \
+    -v saved="$saved_prefix" '
+    $0 == begin { inside = 1; next }
+    inside { if ($0 == end) inside = 0; next }
+    $0 == legacy { skip_next = 1; next }
+    skip_next { skip_next = 0; next }
+    index($0, saved) == 1 { print substr($0, length(saved) + 1); next }
+    { print }
+  ' "$conf" >"$tmp"
+  mv "$tmp" "$conf"
+}
+
+write_shadow() {
+  if [[ ! -f $system_gtk ]]; then
+    return 0
+  fi
+  if [[ -f $shadow_file ]] && ! shadow_ours; then
+    printf 'Figyelmeztetes: %s mar letezik, es nem a Vellume; nem irom felul.\n' \
+      "$shadow_file" >&2
+    return 0
+  fi
+  {
+    printf '%s\n' "$shadow_marker"
+    sed 's/org\.freedesktop\.impl\.portal\.Settings;//' "$system_gtk"
+  } >"$shadow_file"
+}
+
+enable() {
+  local iface list=""
+  if ! daemon_has_topic; then
+    printf 'Hiba: a futo Vellum daemon nem ismeri a portal-backendet.\n' >&2
+    printf 'Futtasd elobb a scripts/backend-install-t, majd ezt ujra.\n' >&2
+    exit 1
+  fi
+
+  for iface in "${interfaces[@]}"; do
+    list+="org.freedesktop.impl.portal.$iface;"
+  done
+  mkdir -p "$portals_dir" "$(dirname "$service_file")"
+  printf '[portal]\nDBusName=%s\nInterfaces=%s\n' "$bus_name" "$list" >"$portal_file"
+  printf '[D-BUS Service]\nName=%s\nExec=%s daemon\nSystemdService=vellum-shelld.service\n' \
+    "$bus_name" "$binary" >"$service_file"
+  write_shadow
+  # Ujrairas: a korabbi (pl. csak fajlvalasztos) blokk helyett a mostani.
+  restore_conf
+  write_conf
+
+  for _ in $(seq 1 20); do
+    has_owner && break
+    sleep 0.25
+  done
+  if ! has_owner; then
+    printf 'Figyelmeztetes: a daemon meg nem foglalta a %s nevet.\n' "$bus_name" >&2
+    printf 'Reszletek: vellum watch health\n' >&2
+  fi
+
+  restart_portal
+  # A mar futo GTK portalra nincs szukseg; nyomtataskor ujra elindul.
+  systemctl --user stop xdg-desktop-portal-gtk.service >/dev/null 2>&1 || true
+  printf '\nA portal-parbeszedeket es -szolgaltatasokat mostantol a Vellum adja.\n'
+  printf '  konfiguracio: %s\n' "$conf"
+  printf 'Visszavonas: %s disable\n' "$0"
+}
+
+disable() {
+  restore_conf
+  rm -f "$portal_file" "$service_file"
+  if shadow_ours; then
+    rm -f "$shadow_file"
+  fi
+  restart_portal
+  printf '\nA portal-feluletek ujra a GTK portale.\n'
+}
+
+status() {
+  local state="ki"
+  conf_enabled && [[ -f $portal_file ]] && state="be"
+  printf 'Vellum portal-backend: %s\n' "$state"
+  printf '  portals.conf:   %s%s\n' "$conf" "$(conf_enabled && printf ' (Vellum blokk)' || true)"
+  if [[ -f $conf ]] && grep -qxF "$legacy_marker" "$conf"; then
+    printf '                  (a regi, csak fajlvalasztos sor; enable frissiti)\n'
+  fi
+  printf '  .portal fajl:   %s\n' "$([[ -f $portal_file ]] && printf 'megvan' || printf 'nincs')"
+  printf '  GTK arnyek:     %s\n' "$(shadow_ours && printf 'megvan' || printf 'nincs')"
+  printf '  D-Bus nev:      %s\n' "$(has_owner && printf 'foglalt' || printf 'szabad')"
+  printf '  daemon modul:   %s\n' "$(daemon_has_topic && printf 'van' || printf 'nincs (backend-install)')"
+  printf '  GTK portal:     %s\n' \
+    "$(systemctl --user is-active xdg-desktop-portal-gtk.service 2>/dev/null || true)"
+}
+
+case ${1:-} in
+  enable) enable ;;
+  disable) disable ;;
+  status) status ;;
+  -h | --help | help) usage ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

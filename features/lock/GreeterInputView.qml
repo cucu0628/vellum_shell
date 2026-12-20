@@ -1,11 +1,11 @@
 import QtQuick
 import "." as LockUi
-import "../../ui" as SharedUi
 
-// A greeter beviteli monitora. Ugyanaz a nyomdai kompozicio, mint a zarolo
-// InputLockView-ban: ora es jelszomezo a bal also sarokban. A greeter tobblete
-// ugyanabban az oszlopban ul -- felhasznalo a cimben, munkamenet es kiosztas a
-// mezo alatt --, a rendszermuveletek pedig a jobb also sarokban.
+// A greeter beviteli monitora, ugyanaz a filmkocka, mint a zarolasnal. A
+// greeter mindig "felvetel kozben" van (`live`): a felhasznalot es a
+// munkamenetet latni kell, mielott barki gepelne. A bal oszlopban a
+// felhasznalo (valaszto), a fenycsik es az allapotsor; az also savban balra az
+// ora, jobbra a munkamenet, a kiosztas es a rendszermuveletek.
 FocusScope {
     id: view
 
@@ -16,10 +16,9 @@ FocusScope {
     property string openChoice: ""
 
     readonly property bool clockShown: lockRoot.revealStep >= 2 && !lockRoot.closing
-    readonly property bool bodyShown: lockRoot.revealStep >= 3 && !lockRoot.closing
-    readonly property int sideMargin: Math.round(Math.max(48, Math.min(96, view.width * 0.06)))
-    readonly property int bottomMargin: Math.round(view.sideMargin * 1.1)
-    readonly property color paper: lockRoot.background
+    readonly property bool bodyShown: lockRoot.revealStep >= 3 && lockRoot.live && !lockRoot.thawing
+    readonly property int columnWidth: Math.min(384, view.width - frame.sideMargin * 2)
+    readonly property int matteCenter: Math.round(view.height - frame.matte / 2)
 
     function toggleChoice(name) {
         view.openChoice = view.openChoice === name ? "" : name
@@ -41,145 +40,151 @@ FocusScope {
         }
     }
 
-    // Kattintas a lap barmely ures pontjara bezarja a nyitott listat.
+    LockUi.LockFrame {
+        id: frame
+
+        width: view.width
+        height: view.height
+    }
+
+    // Kattintas a lap barmely ures pontjara bezarja a nyitott listat, vagy
+    // visszaadja a fokuszt a mezonek.
     MouseArea {
         anchors.fill: parent
-        enabled: view.openChoice !== ""
-        onClicked: view.closeChoice()
-    }
-
-    SharedUi.ShellLogo {
-        x: view.sideMargin
-        y: Math.round(view.sideMargin * 0.75)
-        size: 22
-        color: view.lockRoot.accent
-        opacity: view.clockShown ? 1 : 0
-
-        Behavior on opacity {
-            NumberAnimation { duration: view.lockRoot.closing ? 130 : 460; easing.type: Easing.OutCubic }
+        onClicked: {
+            if (view.openChoice !== "") view.closeChoice()
+            else passwordField.forceInputFocus()
         }
     }
 
-    Column {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: view.sideMargin
-        anchors.bottomMargin: view.bottomMargin
-        spacing: 32
-
-        LockUi.LockReveal {
-            lockRoot: view.lockRoot
-            shown: view.clockShown
-            width: clock.implicitWidth
-            height: clock.implicitHeight
-
-            LockUi.LockClock {
-                id: clock
-
-                lockRoot: view.lockRoot
-                timeSize: Math.round(Math.max(120, Math.min(200, view.height * 0.2)))
-            }
-        }
-
-        LockUi.LockReveal {
-            lockRoot: view.lockRoot
-            shown: view.bodyShown
-            offset: 10
-            width: Math.min(360, view.width - view.sideMargin * 2)
-            height: loginColumn.implicitHeight
-
-            Column {
-                id: loginColumn
-
-                width: parent.width
-                spacing: 12
-
-                LockUi.GreeterChoice {
-                    width: parent.width
-                    lockRoot: view.lockRoot
-                    title: true
-                    label: view.lockRoot.userLabel !== "" ? view.lockRoot.userLabel : "No user account"
-                    detail: view.lockRoot.hostName
-                    accessibleName: "User"
-                    entries: view.lockRoot.users
-                    currentIndex: view.lockRoot.userIndex
-                    open: view.openChoice === "user"
-                    onToggled: view.toggleChoice("user")
-                    onDismissed: view.closeChoice()
-                    onPicked: (index) => {
-                        view.lockRoot.selectUser(index)
-                        view.closeChoice()
-                    }
-                }
-
-                LockUi.PasswordField {
-                    id: passwordField
-
-                    width: parent.width
-                    lockRoot: view.lockRoot
-                    placeholder: view.lockRoot.prompt !== "" ? view.lockRoot.prompt : "Password"
-                    fill: Qt.rgba(view.paper.r, view.paper.g, view.paper.b, 0.6)
-                }
-
-                LockUi.LockStatusLine {
-                    width: parent.width
-                    lockRoot: view.lockRoot
-                }
-
-                Row {
-                    spacing: 8
-
-                    LockUi.GreeterChoice {
-                        lockRoot: view.lockRoot
-                        glyph: "󰍹"
-                        label: view.lockRoot.sessionLabel !== "" ? view.lockRoot.sessionLabel : "No session"
-                        accessibleName: "Session"
-                        entries: view.lockRoot.sessions
-                        currentIndex: view.lockRoot.sessionIndex
-                        open: view.openChoice === "session"
-                        onToggled: view.toggleChoice("session")
-                        onDismissed: view.closeChoice()
-                        onPicked: (index) => {
-                            view.lockRoot.selectSession(index)
-                            view.closeChoice()
-                        }
-                    }
-
-                    LockUi.GreeterActionButton {
-                        lockRoot: view.lockRoot
-                        visible: view.lockRoot.keyboardLayouts.length > 1
-                        height: 28
-                        glyph: "󰌌"
-                        label: view.lockRoot.keyboardLabel
-                        accessibleName: "Keyboard layout"
-                        onActivated: {
-                            view.lockRoot.nextKeyboardLayout()
-                            passwordField.forceInputFocus()
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // Rendszermuveletek: a bejelentkezes oszlopan kivul, mert nem annak reszei.
     LockUi.LockReveal {
-        anchors.right: parent.right
-        anchors.bottom: parent.bottom
-        anchors.rightMargin: view.sideMargin
-        anchors.bottomMargin: view.bottomMargin - 2
+        x: frame.sideMargin
+        y: view.matteCenter - Math.round(height / 2)
+        width: clock.implicitWidth
+        height: clock.implicitHeight
+        lockRoot: view.lockRoot
+        shown: view.clockShown
+        offset: 8
+
+        LockUi.LockClock {
+            id: clock
+
+            lockRoot: view.lockRoot
+        }
+    }
+
+    LockUi.LockReveal {
+        x: frame.sideMargin
+        y: frame.lineY - 28 - passwordField.lineOffset
+        width: view.columnWidth
+        height: entry.implicitHeight
         lockRoot: view.lockRoot
         shown: view.bodyShown
-        offset: 10
-        width: actions.implicitWidth
-        height: actions.implicitHeight
+        offset: 8
+
+        Column {
+            id: entry
+
+            width: parent.width
+
+            LockUi.GreeterChoice {
+                width: parent.width
+                lockRoot: view.lockRoot
+                title: true
+                label: view.lockRoot.userLabel !== "" ? view.lockRoot.userLabel : "No user account"
+                detail: view.lockRoot.hostName
+                accessibleName: "User"
+                entries: view.lockRoot.users
+                currentIndex: view.lockRoot.userIndex
+                open: view.openChoice === "user"
+                onToggled: view.toggleChoice("user")
+                onDismissed: view.closeChoice()
+                onPicked: (index) => {
+                    view.lockRoot.selectUser(index)
+                    view.closeChoice()
+                }
+            }
+
+            LockUi.PasswordField {
+                id: passwordField
+
+                width: parent.width
+                lockRoot: view.lockRoot
+                placeholder: view.lockRoot.prompt !== "" ? view.lockRoot.prompt : "Type your password"
+                lineWidth: frame.lineWidth
+                flareWidth: frame.flareWidth
+                lineShown: view.lockRoot.revealStep >= 3
+            }
+
+            Item {
+                width: 1
+                height: 12
+            }
+
+            LockUi.LockStatusLine {
+                width: parent.width
+                lockRoot: view.lockRoot
+                actionText: "Enter to sign in"
+            }
+        }
+    }
+
+    // Az also sav jobb fele: elobb ami a belepeshez tartozik (munkamenet,
+    // kiosztas), kulon csoportban a rendszermuveletek.
+    LockUi.LockReveal {
+        anchors.right: parent.right
+        anchors.rightMargin: frame.sideMargin
+        y: view.matteCenter - Math.round(height / 2)
+        width: controls.implicitWidth
+        height: controls.implicitHeight
+        lockRoot: view.lockRoot
+        shown: view.clockShown
+        offset: 8
 
         Row {
-            id: actions
+            id: controls
 
             spacing: 4
 
+            LockUi.GreeterChoice {
+                anchors.verticalCenter: parent.verticalCenter
+                lockRoot: view.lockRoot
+                glyph: "󰍹"
+                label: view.lockRoot.sessionLabel !== "" ? view.lockRoot.sessionLabel : "No session"
+                accessibleName: "Session"
+                entries: view.lockRoot.sessions
+                currentIndex: view.lockRoot.sessionIndex
+                open: view.openChoice === "session"
+                popupRightAligned: true
+                onToggled: view.toggleChoice("session")
+                onDismissed: view.closeChoice()
+                onPicked: (index) => {
+                    view.lockRoot.selectSession(index)
+                    view.closeChoice()
+                }
+            }
+
             LockUi.GreeterActionButton {
+                anchors.verticalCenter: parent.verticalCenter
+                lockRoot: view.lockRoot
+                visible: view.lockRoot.keyboardLayouts.length > 1
+                height: 28
+                glyph: "󰌌"
+                label: view.lockRoot.keyboardLabel
+                accessibleName: "Keyboard layout"
+                onActivated: {
+                    view.lockRoot.nextKeyboardLayout()
+                    passwordField.forceInputFocus()
+                }
+            }
+
+            Item {
+                width: 20
+                height: 1
+            }
+
+            LockUi.GreeterActionButton {
+                anchors.verticalCenter: parent.verticalCenter
                 lockRoot: view.lockRoot
                 glyph: "󰤄"
                 accessibleName: "Sleep"
@@ -188,6 +193,7 @@ FocusScope {
             }
 
             LockUi.GreeterActionButton {
+                anchors.verticalCenter: parent.verticalCenter
                 lockRoot: view.lockRoot
                 glyph: "󰜉"
                 accessibleName: "Restart"
@@ -196,6 +202,7 @@ FocusScope {
             }
 
             LockUi.GreeterActionButton {
+                anchors.verticalCenter: parent.verticalCenter
                 lockRoot: view.lockRoot
                 glyph: "󰐥"
                 accessibleName: "Shut down"

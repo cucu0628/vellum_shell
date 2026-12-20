@@ -95,7 +95,7 @@ Rectangle {
             anchors.verticalCenter: mark.verticalCenter
             text: "Settings"
             color: sidebar.foreground
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             font.pixelSize: 20
             font.weight: Font.Medium
             elide: Text.ElideRight
@@ -136,6 +136,8 @@ Rectangle {
 
     Flickable {
         id: navigationScroll
+
+        SharedUi.WheelScroll { flickable: navigationScroll }
 
         anchors.left: parent.left
         anchors.right: parent.right
@@ -178,7 +180,7 @@ Rectangle {
                     spacing: 2
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         x: 24
                         height: 28
                         visible: group.modelData.name !== ""
@@ -212,7 +214,7 @@ Rectangle {
                             scale: entryPress.pressed ? 0.98 : 1
 
                             Behavior on color { ColorAnimation { duration: 140; easing.type: Easing.OutCubic } }
-                            Behavior on scale { SpringAnimation { spring: 9; damping: 0.55; epsilon: 0.0005 } }
+                            Behavior on scale { SharedUi.PressMotion { pressed: entryPress.pressed } }
 
                             SharedUi.IconGlyph {
                                 id: glyph
@@ -230,7 +232,7 @@ Rectangle {
                             }
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 anchors.left: glyph.right
                                 anchors.leftMargin: 12
                                 anchors.right: parent.right
@@ -277,7 +279,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             x: 24
             y: 12
             width: navigationScroll.width - 48
@@ -323,7 +325,7 @@ Rectangle {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.left: statusDot.right
             anchors.leftMargin: 10
             anchors.right: parent.right

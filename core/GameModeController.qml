@@ -120,13 +120,19 @@ Item {
         if (needsQuery) queryTimer.restart()
     }
 
-    function matchesGameClass(appId) {
-        if (appId === "" || windowClassPattern === "") return false
+    // A minta csak beallitasvaltáskor fordul le ujra, nem minden ablakellenorzesnel.
+    readonly property var windowClassRegex: {
+        if (windowClassPattern === "") return null
         try {
-            return new RegExp(windowClassPattern).test(appId)
+            return new RegExp(windowClassPattern)
         } catch (error) {
-            return false
+            return null
         }
+    }
+
+    function matchesGameClass(appId) {
+        if (appId === "" || !windowClassRegex) return false
+        return windowClassRegex.test(appId)
     }
 
     // Takarja-e teljes kepernyos ablak az adott kepernyot (es vele a savot).

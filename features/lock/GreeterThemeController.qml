@@ -16,7 +16,6 @@ QtObject {
 
     property var data: ({})
     readonly property var colors: data && data.colors ? data.colors : ({})
-    readonly property string themeName: data && data.name ? data.name : ""
 
     // Ugyanaz a "kereszt" lekepezes, mint a LockThemeController-ben: a MUTED
     // kulcs az `outline`-ba megy, a LIGHT_FOREGROUND pedig a `muted`-be.
@@ -27,6 +26,9 @@ QtObject {
     readonly property string muted: colors.LIGHT_FOREGROUND || "#bac2de"
     readonly property string outline: colors.MUTED || "#9399b2"
     readonly property string alert: colors.RED || "#d7472f"
+    readonly property string warning: colors.YELLOW || "#e5c07b"
+    readonly property string bright: colors.BRIGHT_FOREGROUND || foreground
+    readonly property string darker: colors.DARKER_BACKGROUND || colors.DARK_BACKGROUND || background
 
     // Relativ nev az allapotmappahoz kepest; ures, ha nincs masolat.
     readonly property string wallpaper: data && data.background

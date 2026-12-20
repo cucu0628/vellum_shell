@@ -55,7 +55,7 @@ SharedUi.DashPanel {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.verticalCenter: parent.verticalCenter
             text: card.temp
             color: card.foreground
@@ -69,7 +69,7 @@ SharedUi.DashPanel {
             spacing: 2
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 text: card.description || qsTr("Loading…")
                 color: card.foreground
@@ -78,7 +78,7 @@ SharedUi.DashPanel {
             }
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 width: parent.width
                 visible: card.today !== null
                 text: card.today ? qsTr("%1 / %2").arg(card.today.low).arg(card.today.high) : ""
@@ -123,7 +123,7 @@ SharedUi.DashPanel {
                 spacing: 4
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: card.weekday(day.index + 1)
                     color: card.muted
@@ -138,7 +138,7 @@ SharedUi.DashPanel {
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: day.range ? day.range.high : day.modelData.temp
                     color: card.foreground
@@ -147,7 +147,7 @@ SharedUi.DashPanel {
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     anchors.horizontalCenter: parent.horizontalCenter
                     visible: day.range !== null
                     text: day.range ? day.range.low : ""
@@ -159,7 +159,7 @@ SharedUi.DashPanel {
     }
 
     Text {
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: divider.bottom

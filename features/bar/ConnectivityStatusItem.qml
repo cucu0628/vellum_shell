@@ -69,7 +69,7 @@ Item {
 
         Text {
             id: label
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             text: root.vpnName
             color: root.theme.accent
             font.pixelSize: 11

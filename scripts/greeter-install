@@ -79,6 +79,7 @@ install_tree() {
   install -m 644 "$base/GreeterShell.qml" "$staging/shell.qml"
   install -m 644 "$base"/features/lock/*.qml "$staging/features/lock/"
   install -m 644 "$base"/features/lock/*.png "$staging/features/lock/"
+  install -m 644 "$base"/features/lock/*.js "$staging/features/lock/"
   install -m 644 "$base"/ui/*.qml "$staging/ui/"
   install -m 644 "$base/greeter/hyprland.lua" "$staging/hyprland.lua"
   local font_source

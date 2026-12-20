@@ -221,7 +221,7 @@ Item {
     }
 
     Text {
-        font.family: "OpenMono Kinky"
+        font.family: "Inter"
         anchors.centerIn: parent
         visible: canvas.layout.length === 0
         text: "No active displays"
@@ -266,7 +266,7 @@ Item {
                 spacing: 2
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: screenBox.modelData.name
                     color: screenBox.isSelected ? canvas.accent : canvas.foreground
@@ -278,7 +278,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: screenBox.modelData.width + " × " + screenBox.modelData.height
                     color: canvas.muted
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     font.pixelSize: 10
                 }
 

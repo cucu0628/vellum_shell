@@ -71,6 +71,7 @@ Item {
 
         anchors.fill: parent
         z: backdrop.frontIsA ? 1 : 0
+        visible: !backdrop.live && source.toString() !== ""
         sourceSize: backdrop.textureSize
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
@@ -85,6 +86,7 @@ Item {
         anchors.fill: parent
         z: backdrop.frontIsA ? 0 : 1
         opacity: 0
+        visible: !backdrop.live && source.toString() !== ""
         sourceSize: backdrop.textureSize
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
@@ -100,6 +102,8 @@ Item {
         to: 1
         duration: 320
         easing.type: Easing.OutCubic
+        // Az atuszas vegen elengedjuk a takart regi hatterkep texturajat.
+        onFinished: if (backdrop.pending === "") backdrop.back.source = ""
     }
 
     Loader {

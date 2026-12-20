@@ -17,9 +17,6 @@ Item {
     readonly property var pairedDevices: devices.filter((device) => device && (device.paired || device.bonded))
     readonly property bool connected: connectedDevices.length > 0
     readonly property var primaryDevice: connectedDevices.length > 0 ? connectedDevices[0] : null
-    readonly property string primaryName: primaryDevice
-        ? (primaryDevice.name || primaryDevice.deviceName || primaryDevice.address || "")
-        : ""
 
     function deviceLabel(device) {
         if (!device) return ""

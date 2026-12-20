@@ -1,38 +1,29 @@
 import QtQuick
 
-// A zarolokepernyo oraja nyomdai szedesben: felul a het napja kurzivan,
-// akcentessel, alatta nagy serif ora, majd a teljes datum. Balra zart blokk,
-// a nezetek a bal also sarokba teszik.
-Column {
+// Az ora a filmkocka "feliratakent": kis meretu ido es mellette a datum, az
+// also sav kozepvonalan. Nyugalomban a kep aljan all, gepeleskor a becsuszo
+// also sav kozepere esik -- a ket helyzet ugyanaz a pont, az ora nem mozdul.
+Row {
     id: clock
 
     required property var lockRoot
-    property int timeSize: 160
 
-    spacing: 0
-
-    Text {
-        text: Qt.formatDate(clock.lockRoot.currentTime, "dddd")
-        color: clock.lockRoot.accent
-        font.family: "OpenMono Kinky"
-        font.italic: true
-        font.pixelSize: 26
-        leftPadding: 4
-    }
+    spacing: 24
 
     Text {
+        anchors.verticalCenter: parent.verticalCenter
         text: clock.lockRoot.timeText
         color: clock.lockRoot.foreground
         font.family: "OpenMono Kinky"
-        font.pixelSize: clock.timeSize
-        lineHeight: 0.92
+        font.pixelSize: 26
+        font.letterSpacing: 2
     }
 
     Text {
-        font.family: "OpenMono Kinky"
-        text: Qt.formatDate(clock.lockRoot.currentTime, "MMMM d, yyyy")
+        anchors.verticalCenter: parent.verticalCenter
+        text: Qt.formatDate(clock.lockRoot.currentTime, "dddd, d MMMM")
         color: clock.lockRoot.muted
-        font.pixelSize: 15
-        leftPadding: 6
+        font.family: "OpenMono Kinky"
+        font.pixelSize: 13
     }
 }

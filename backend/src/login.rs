@@ -46,6 +46,10 @@ pub trait LoginSession {
 
     fn set_brightness(&self, subsystem: &str, name: &str, brightness: u32) -> zbus::Result<()>;
 
+    /// A zarolokepernyo allapota; a shell `setLocked` hivasa allitja.
+    #[zbus(property)]
+    fn locked_hint(&self) -> zbus::Result<bool>;
+
     #[zbus(signal)]
     fn lock(&self) -> zbus::Result<()>;
 }
@@ -62,10 +66,18 @@ pub async fn graphical_session(
     // SAFETY: a getuid() mindig sikeres es nincs mellekhatasa.
     let uid = unsafe { libc::getuid() };
     let user_path = manager.get_user(uid).await?;
-    let user = LoginUserProxy::builder(connection).path(user_path)?.build().await?;
+    let user = LoginUserProxy::builder(connection)
+        .path(user_path)?
+        .cache_properties(zbus::proxy::CacheProperties::No)
+        .build()
+        .await?;
     let (_, session_path) = user.display().await?;
     if session_path.as_str() == "/" {
         return Err(anyhow!("nincs grafikus munkamenet"));
     }
-    Ok(LoginSessionProxy::builder(connection).path(session_path)?.build().await?)
+    Ok(LoginSessionProxy::builder(connection)
+        .path(session_path)?
+        .cache_properties(zbus::proxy::CacheProperties::No)
+        .build()
+        .await?)
 }

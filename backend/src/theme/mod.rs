@@ -10,8 +10,36 @@ pub mod render;
 use anyhow::{Context, Result};
 use palette::{Palette, TerminalColors, ThemeSummary};
 use std::path::PathBuf;
+use std::sync::OnceLock;
+use tokio::sync::watch;
 
 pub const DYNAMIC_SLUG: &str = "dynamic-matugen";
+
+/// A temavaltasok szamlaloja. Minden sikeres `apply` es `set_wallpaper` utan
+/// no; a `theme` topic es a portal Settings-felulete ebbol tudja, hogy
+/// kivulrol (pl. a portal Wallpaper-hivasabol) is valtozott a tema.
+fn changes_sender() -> &'static watch::Sender<u64> {
+    static CHANGES: OnceLock<watch::Sender<u64>> = OnceLock::new();
+    CHANGES.get_or_init(|| watch::channel(0).0)
+}
+
+/// Feliratkozas a temavaltasokra.
+pub fn changes() -> watch::Receiver<u64> {
+    changes_sender().subscribe()
+}
+
+fn notify_changed() {
+    changes_sender().send_modify(|count| *count += 1);
+}
+
+/// A temat modosito muveletek kozos zarja. Az `apply` es a `set_wallpaper`
+/// ugyanazokat az allapotfajlokat es generalt kimeneteket irja; parhuzamosan
+/// futva az egyik palettajaval generalt fajlok mellett a masik slugja maradna
+/// bejegyezve.
+pub fn mutation() -> &'static tokio::sync::Mutex<()> {
+    static MUTATION: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
+    &MUTATION
+}
 
 /// Futtathat-e a generator rendszerszintu mellekhatast (`gsettings`,
 /// `systemctl restart`, `magick`).
@@ -169,6 +197,7 @@ pub fn apply(slug: &str, wallpaper: Option<&str>, include_zen: bool) -> Result<A
     }
 
     commit_state(slug, wallpaper)?;
+    notify_changed();
 
     Ok(ApplyReport {
         slug: slug.to_string(),
@@ -211,6 +240,7 @@ pub fn set_wallpaper(path: &str) -> Result<()> {
         anyhow::bail!("a hatterkep nem letezik: {path}");
     }
     write_state(&paths::current_wallpaper_file(), path)?;
+    notify_changed();
 
     // A greeter sajat masolatot tart a hatterkeprol, mert a `/home` 0700 alatt
     // nem eri el az eredetit. Enelkul a bejelentkezo kepernyo csak a kovetkezo

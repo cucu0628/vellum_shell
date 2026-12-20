@@ -13,7 +13,20 @@ use vellum_shell_backend::modules;
 /// Ha ez a lista valtozik, a QML oldalt (`core/Backend.qml` hivoi) es a README
 /// IPC szakaszat is at kell nezni, majd ezt a listat frissiteni.
 const CONTRACT: &[(&str, &[&str])] = &[
-    ("audio", &["devices()", "moveStream(stream,target)", "setProfile(device,index)"]),
+    (
+        "ai",
+        &[
+            "addCustom(name,command)",
+            "refresh()",
+            "removeCustom(id)",
+            "setEnabled(id,enabled)",
+            "updateCustom(id,name,command)",
+        ],
+    ),
+    (
+        "audio",
+        &["devices()", "moveStream(stream,target)", "position(player)", "setProfile(device,index)"],
+    ),
     ("brightness", &["set(percent)", "step(delta)"]),
     (
         "calendar",
@@ -37,8 +50,10 @@ const CONTRACT: &[(&str, &[&str])] = &[
             "prepare()",
             "previewMonitors(monitors)",
             "read()",
+            "removeBind(id)",
             "reset(scope)",
             "revertMonitors(token)",
+            "setBind(bind)",
             "setMonitors(monitors)",
             "setOptions(values)",
             "stored()",
@@ -61,6 +76,7 @@ const CONTRACT: &[(&str, &[&str])] = &[
             "setWifiEnabled(enabled)",
         ],
     ),
+    ("portal", &["cancel(id)", "resolve(path)", "respond(id)"]),
     ("privacy", &[]),
     ("removable", &["mount(path)", "powerOff(path)", "unmount(path)"]),
     ("session", &["setLocked(locked)", "sleepReady()"]),
@@ -155,5 +171,32 @@ fn every_method_is_documented() {
                 );
             }
         }
+    }
+}
+
+/// A QML kliens csak a `core/Backend.qml`-ben felsorolt topicokat fogadja el;
+/// egy ott hianyzo uj topic allapotat csendben eldobja ("ismeretlen topic").
+#[test]
+fn every_streaming_topic_is_known_to_the_qml_client() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../core/Backend.qml");
+    let source = std::fs::read_to_string(&path).expect("core/Backend.qml olvashato");
+    let names = source
+        .lines()
+        .find(|line| line.contains("property var topicNames:"))
+        .expect("a Backend.qml-ben van topicNames");
+    for module in modules::registry() {
+        let description = module.describe();
+        if !description.streams {
+            continue;
+        }
+        let topic = description.topic;
+        assert!(
+            names.contains(&format!("\"{topic}\"")),
+            "a(z) `{topic}` topic hianyzik a core/Backend.qml topicNames listajabol"
+        );
+        assert!(
+            source.contains(&format!("property var {topic}\n")),
+            "a(z) `{topic}` topicnak nincs propertyje a core/Backend.qml topics objektumaban"
+        );
     }
 }

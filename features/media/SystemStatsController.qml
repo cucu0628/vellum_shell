@@ -44,15 +44,25 @@ Item {
     height: 0
     visible: false
 
-    onActiveChanged: {
+    property bool _subscribed: false
+
+    function syncSubscription() {
         if (!backend) return
-        if (active) backend.subscribe("sysstats")
-        else backend.unsubscribe("sysstats")
+        if (active && !_subscribed) {
+            _subscribed = true
+            backend.subscribe("sysstats")
+        } else if (!active && _subscribed) {
+            _subscribed = false
+            backend.unsubscribe("sysstats")
+        }
     }
 
-    // Az onActiveChanged nem fut le, ha a controller mar aktivkent jon letre
-    // (a shell szintjen mindig az): ilyenkor itt iratkozunk fel.
-    Component.onCompleted: if (backend && active) backend.subscribe("sysstats")
-
-    Component.onDestruction: if (backend && active) backend.unsubscribe("sysstats")
+    onActiveChanged: syncSubscription()
+    Component.onCompleted: syncSubscription()
+    Component.onDestruction: {
+        if (backend && _subscribed) {
+            _subscribed = false
+            backend.unsubscribe("sysstats")
+        }
+    }
 }

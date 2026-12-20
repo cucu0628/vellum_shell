@@ -1,3 +1,9 @@
+//@ pragma Env QSG_USE_SIMPLE_ANIMATION_DRIVER=1
+//@ pragma Env mesa_glthread=false
+//@ pragma Env QML_PIXMAP_CACHE_LIMIT=40960
+// Vegyes frissitesu kijelzokon (pl. 60 Hz + 144 Hz) a `threaded` render loop
+// mellett ez a driver valos eltelt idovel lepteti az animaciokat, igy a
+// gyorsabb monitoron valoban 144 Hz-en futnak (nem 16 ms-os lepesekben).
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -21,6 +27,7 @@ import "features/connectivity" as ConnectivityFeature
 import "features/notifications" as NotificationFeature
 import "features/osd" as OsdFeature
 import "features/polkit" as PolkitFeature
+import "features/portal" as PortalFeature
 import "features/privacy" as PrivacyFeature
 import "features/removable" as RemovableFeature
 import "features/screensaver" as ScreensaverFeature
@@ -103,10 +110,31 @@ ShellRoot {
     }
     readonly property var shellSettings: settingsStore
 
+    // Pluginok: `plugins/<id>/plugin.json` + QML belepesi pontok. A
+    // bekapcsolt allapot a settings.json `plugins` szekcioja; egy hibas
+    // plugin csak magat tiltja le, a shell tovabb fut.
+    Core.PluginRegistry {
+        id: pluginRegistry
+
+        shellDir: shellRoot.shellDir
+        settings: shellRoot.shellSettings
+        theme: shellRoot.shellTheme
+        backend: shellRoot.shellBackend
+        barHeight: shellRoot.barHeight
+        gameMode: shellRoot.gameModeState
+        focusedScreenProvider: function() { return shellRoot.focusedScreen() }
+        openSettingsProvider: function(pluginId) {
+            settingsApp.pluginFocus = pluginId
+            popupCoordinator.openSettingsPage("plugins")
+        }
+    }
+    readonly property var shellPlugins: pluginRegistry
+
     Core.BarLayoutController {
         id: barLayoutController
 
         settings: shellRoot.shellSettings
+        extraModules: pluginRegistry.barModules
     }
     readonly property var barLayoutState: barLayoutController
 
@@ -137,10 +165,12 @@ ShellRoot {
 
     LiveWallpaperFeature.LiveAudio {
         id: liveAudio
-        spectrum: cavaController.spectrum
+        spectrum: running ? cavaController.spectrum : []
         // Jatek kozben a hatter ugyis takarasban van: a kepkockankenti
-        // elemzes all, a jelenet a nyugalmi helyzeteben marad.
-        running: (liveScenes.reactsToMusic(wallpaperStore.shownScene) && !gameMode.active) || themeSwitcher.opened
+        // elemzes all, a jelenet a nyugalmi helyzeteben marad. A temavalaszto
+        // csak hatterkep-modban mutat elo hatteret.
+        running: (liveScenes.reactsToMusic(wallpaperStore.shownScene) && !gameMode.active)
+            || (themeSwitcher.opened && themeSwitcher.mode === "wallpaper")
     }
 
     // A munkamenet eleji inditokepernyot (SplashShell.qml) az elso kesz
@@ -229,15 +259,17 @@ ShellRoot {
         id: cavaController
         // A hangpanel fo csuszkaja is a spektrumot mutatja: amig nyitva van,
         // akkor is fut, ha nem az aktiv MPRIS-lejatszo szol (pl. egy bongeszo).
-        // Jatek modban a takart sav jelzojeert nem fut, csak a nyitott panelekert.
-        active: (shellRoot.activePlayer && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing && !gameMode.active)
+        // A dashboard viszont csak tenyleges lejatszas kozben rajzol spektrumot:
+        // csendben ne inditson 30 fps-es cava folyamatot megnyitaskor.
+        readonly property bool playerPlaying: !!(shellRoot.activePlayer
+            && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing)
+        active: (playerPlaying && !gameMode.active)
             || audioPopup.opened
-            || mediaPopup.opened
+            || (mediaPopup.opened && playerPlaying)
             || liveAudio.running
     }
 
     Component.onCompleted: {
-        workspaceController.refresh()
         audioOsdReadyTimer.start()
     }
 
@@ -356,6 +388,8 @@ ShellRoot {
         property string requestedPage: ""
         // A Network oldalon rogton megnyitando 802.1X bejelentkezes halozata.
         property string networkFocus: ""
+        // A Plugins oldalon lenyitando plugin (egy plugin `api.openSettings()`-e).
+        property string pluginFocus: ""
 
         function showPage(page) {
             requestedPage = page
@@ -382,6 +416,9 @@ ShellRoot {
                     bluetoothStatus: bluetoothStatusController
                     networkFocus: settingsApp.networkFocus
                     onNetworkFocusConsumed: settingsApp.networkFocus = ""
+                    plugins: shellRoot.shellPlugins
+                    pluginFocus: settingsApp.pluginFocus
+                    onPluginFocusConsumed: settingsApp.pluginFocus = ""
                     shellDir: shellRoot.shellDir
                     visible: settingsApp.opened
                     Component.onCompleted: if (settingsApp.requestedPage !== "") activePage = settingsApp.requestedPage
@@ -504,10 +541,15 @@ ShellRoot {
     }
 
     // Popup shells stay lightweight while their full object trees are unloaded.
+    // A launcher szinkronban toltodik (azonnali nyitas), 15 mp tetlenseg utan
+    // viszont elengedi a teljes kepernyos Wayland-feluletet es az EmojiData-t;
+    // az ikonindex es a frecency kozos JS cache-ben marad.
     App.LazyPopup {
         id: appLauncher
-        loaded: true
-        unloadOnClose: false
+        loaded: false
+        unloadOnClose: true
+        unloadDelay: 15000
+        asynchronous: false
         popupComponent: Component {
             LauncherFeature.LauncherPopup {
                 theme: shellRoot.shellTheme
@@ -524,6 +566,7 @@ ShellRoot {
     ClipboardFeature.ClipboardController {
         id: clipboardStore
         backend: shellRoot.shellBackend
+        active: clipboardHistory.opened
     }
 
     App.LazyPopup {
@@ -556,11 +599,12 @@ ShellRoot {
 
     App.LazyPopup {
         id: audioPopup
+        unloadDelay: 2000
         popupComponent: Component {
             AudioFeature.AudioPopup {
                 theme: shellRoot.shellTheme
                 barHeight: shellRoot.barHeight
-                cavaSpectrum: cavaController.spectrum
+                cavaSpectrum: visible ? cavaController.spectrum : []
                 screen: audioPopup.screen
                 onAdvancedRequested: popupCoordinator.openSettingsPage("sound")
             }
@@ -636,9 +680,10 @@ ShellRoot {
         popupComponent: Component {
             AiFeature.AiUsagePopup {
                 theme: shellRoot.shellTheme
+                backend: shellRoot.shellBackend
                 barHeight: shellRoot.barHeight
                 screen: aiPopup.screen
-                shellDir: shellRoot.shellDir
+                onSettingsRequested: popupCoordinator.openSettingsPage("ai")
             }
         }
     }
@@ -652,6 +697,7 @@ ShellRoot {
         id: lockRoot
         backend: shellRoot.shellBackend
         shellSettings: shellRoot.shellSettings
+        idleInhibited: portal.idleInhibited
     }
 
     ScreensaverFeature.ScreensaverController {
@@ -663,6 +709,7 @@ ShellRoot {
         focusedScreenProvider: function() { return shellRoot.focusedScreen() }
         // Kontrollerrel jatszva nincs billentyu- vagy egerbemenet.
         blocked: lockRoot.sessionActive || gameMode.active
+        idleInhibited: portal.idleInhibited
     }
 
     NotificationFeature.NotificationsHost {
@@ -696,6 +743,53 @@ ShellRoot {
             sourceComponent: Component {
                 ConnectivityFeature.NetworkSecretDialog {
                     agent: networkSecretAgent
+                    theme: shellRoot.shellTheme
+                    screenProvider: function() { return shellRoot.focusedScreen() }
+                }
+            }
+        }
+    }
+
+    // Az xdg-desktop-portal kerdesei (fajl, alkalmazas, engedely, fiok,
+    // indito, hatterkep). A backend csak addig kuldi ide a kerdest, amig a
+    // controller feliratkozik; kulonben a GTK ablakai nyilnak meg.
+    PortalFeature.PortalController {
+        id: portal
+        backend: shellRoot.shellBackend
+    }
+
+    Item {
+        width: 0
+        height: 0
+        visible: false
+
+        Loader {
+            active: portal.dialog === "file"
+            sourceComponent: Component {
+                PortalFeature.FileChooserDialog {
+                    agent: portal
+                    theme: shellRoot.shellTheme
+                    screenProvider: function() { return shellRoot.focusedScreen() }
+                }
+            }
+        }
+
+        Loader {
+            active: portal.dialog === "appChooser"
+            sourceComponent: Component {
+                PortalFeature.AppChooserDialog {
+                    agent: portal
+                    theme: shellRoot.shellTheme
+                    screenProvider: function() { return shellRoot.focusedScreen() }
+                }
+            }
+        }
+
+        Loader {
+            active: ["access", "account", "launcher", "wallpaper"].indexOf(portal.dialog) >= 0
+            sourceComponent: Component {
+                PortalFeature.PortalPromptDialog {
+                    agent: portal
                     theme: shellRoot.shellTheme
                     screenProvider: function() { return shellRoot.focusedScreen() }
                 }
@@ -740,6 +834,7 @@ ShellRoot {
         audioController: audioSummaryController
         brightnessController: brightnessController
         gameMode: gameMode
+        plugins: shellRoot.shellPlugins
     }
 
     // AGRESSZÍV MONITOR SZŰRÉS (Csak egyedi nevű monitorok)
@@ -770,9 +865,14 @@ ShellRoot {
             visibleWorkspaceIds: shellRoot.visibleWorkspaceIds
             occupiedWorkspaceIds: shellRoot.occupiedWorkspaceIds
             layoutController: shellRoot.barLayoutState
+            pluginRegistry: shellRoot.shellPlugins
             activePlayer: shellRoot.activePlayer
             hasMediaSource: mprisController.players.length > 0
-            cavaValues: cavaController.values
+            cavaValues: (shellRoot.activePlayer
+                && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing
+                && !gameMode.active)
+                ? cavaController.values
+                : []
             settingsOpen: settingsApp.opened
             centerPopupOpen: mediaPopup.opened && mediaPopup.screen === targetScreen
             audioPopupOpen: audioPopup.opened && audioPopup.screen === targetScreen
@@ -838,7 +938,7 @@ ShellRoot {
                 selectedPlayerDbusName: mediaPopup.selectedPlayerDbusName
                 barHeight: shellRoot.barHeight
                 activePlayer: shellRoot.activePlayer
-                cavaValues: cavaController.spectrum
+                cavaValues: visible ? cavaController.spectrum : []
                 calendarNow: shellRoot.calendarNow
                 monthNames: shellRoot.monthNames
                 dayNames: shellRoot.dayNames

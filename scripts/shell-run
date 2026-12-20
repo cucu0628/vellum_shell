@@ -22,7 +22,39 @@ max_restarts=5
 window=60
 restarts=()
 
-export MALLOC_CONF='background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000'
+# Ha a shellt egy Electron-alapú terminalbol/IDE-bol (pl. VS Code, T3 Code)
+# inditjak ujra (`theme-refresh`), az `ELECTRON_RUN_AS_NODE=1` oroklodese
+# elrontana minden kesobb inditott Electron-alkalmazast.
+unset ELECTRON_RUN_AS_NODE
+
+# A jemalloc alapertelmezett `4 * CPU` arena-szama es OpenGL fallbacknel a Mesa
+# `glthread` (kontextusonkent 3 extra szal + gyurupuffer) sok tiz MB nevtelen
+# memoriat foglalt le tobb ablaknal. 2 jemalloc arenaval es kikapcsolt
+# `mesa_glthread`-del a memoriaigeny joval alacsonyabb marad, mikozben a Qt
+# alapertelmezett `threaded` render loopja megmarad, igy vegyes frissitesu
+# kijelzokon (pl. 60 Hz + 144 Hz) a gyorsabb monitor valoban teljes frissitesi
+# ratan animal. Mindegyik felulbiralhato kornyezetbol.
+export MALLOC_CONF="${VELLUM_MALLOC_CONF:-narenas:2,max_background_threads:1,background_thread:true,dirty_decay_ms:500,muzzy_decay_ms:500,tcache_max:4096}"
+export mesa_glthread="${mesa_glthread:-false}"
+export QML_PIXMAP_CACHE_LIMIT="${QML_PIXMAP_CACHE_LIMIT:-40960}"
+
+# Hardveres Vulkan ICD mellett a Qt6 RHI Vulkan-backendje keruli a Mesa OpenGL
+# (`libgallium` + 17 `gdrv0`/`traceq0` szal) terheleset; a szoftveres lavapipe
+# ICD tiltasaval a felesleges `libvulkan_lvp.so` betoltese is elmarad. Ha nincs
+# hardveres Vulkan (pl. VM), marad az OpenGL. `QSG_RHI_BACKEND=opengl` barmikor
+# visszaallithato.
+if [[ -z ${QSG_RHI_BACKEND:-} && -e /dev/dri/renderD128 ]]; then
+  for icd in \
+    /usr/share/vulkan/icd.d/radeon_icd*.json \
+    /usr/share/vulkan/icd.d/intel_icd*.json \
+    /usr/share/vulkan/icd.d/nvidia_icd*.json; do
+    if [[ -r $icd ]]; then
+      export QSG_RHI_BACKEND=vulkan
+      export VK_LOADER_DRIVERS_DISABLE="${VK_LOADER_DRIVERS_DISABLE:-*lvp*}"
+      break
+    fi
+  done
+fi
 
 # Teljes terheles alatt (jatek, forditas) a shell ugyanolyan prioritassal
 # versenyez a CPU-ert, mint a terhelest okozo folyamat, es a felulete akadozik.
@@ -45,32 +77,40 @@ rtkit_boost() {
 
 # Csak a felulet szalai: a render-szalak (ablakonkent egy, a popupoke az elso
 # megnyitaskor jon letre), a QML- es a Wayland-esemenyszal. A Mesa
-# hatterszalai szandekosan kimaradnak. Kiirja, hany szalat emelt meg.
+# hatterszalai szandekosan kimaradnak. A bezart popupok szalai megszunhetnek,
+# ezert minden korben csak az elo szalak foglaljak a keretet.
 boost_shell_threads() {
-  local pid=$1 budget=$2 boosted=0 task tid comm stat
+  local pid=$1 task tid comm stat
+  local remaining=$((boost_budget - 1)) # A foszal mar kapott prioritast.
+  local -a candidates=()
   for task in /proc/"$pid"/task/*; do
-    ((boosted < budget)) || break
     tid=${task##*/}
     [[ $tid == "$pid" ]] && continue
-    comm=$(cat "$task/comm" 2>/dev/null) || continue
+    IFS= read -r comm 2>/dev/null <"$task/comm" || continue
     case $comm in
       QSGRenderThread | WaylandEventThr | QQmlThread) ;;
       *) continue ;;
     esac
-    read -r -a stat <"$task/stat" 2>/dev/null || continue
-    ((${stat[18]:-0} > shell_nice)) || continue
-    if rtkit_boost "$pid" "$tid"; then
-      boosted=$((boosted + 1))
+    read -r -a stat 2>/dev/null <"$task/stat" || continue
+    if ((${stat[18]:-0} <= shell_nice)); then
+      remaining=$((remaining - 1))
+    else
+      candidates+=("$tid")
     fi
   done
-  echo "$boosted"
+  for tid in "${candidates[@]}"; do
+    ((remaining > 0)) || break
+    if rtkit_boost "$pid" "$tid"; then
+      remaining=$((remaining - 1))
+    fi
+  done
 }
 
 # A quickshell eloterben fut (igy a jelkezeles es a kilepesi kod valtozatlan),
 # ezert a segito a gyermekfolyamatot keresi meg. Az uj szalakat ritkan, olcso
 # /proc-olvasassal veszi eszre, es a shell-lel egyutt all le.
 boost_shell() {
-  local parent=$1 pid="" used=1 delay=4
+  local parent=$1 pid="" delay=0.4
   if [[ $shell_nice == 0 ]] || ! command -v busctl >/dev/null 2>&1; then
     return 0
   fi
@@ -80,11 +120,16 @@ boost_shell() {
   done
   [[ -n $pid ]] || return 0
   rtkit_boost "$pid" "$pid" || return 0
-  while ((used < boost_budget)); do
+  while true; do
     sleep "$delay"
-    delay=20
+    # Az elso ablakok render-szalai mar indulas kozben kapjanak prioritast.
+    # A lassabban letrejovo ablakokat a kovetkezo korben vesszuk fel.
+    case $delay in
+      0.4) delay=3.6 ;;
+      *) delay=20 ;;
+    esac
     [[ -d /proc/$pid ]] || return 0
-    used=$((used + $(boost_shell_threads "$pid" $((boost_budget - used)))))
+    boost_shell_threads "$pid"
   done
   return 0
 }

@@ -1,6 +1,5 @@
 import QtQuick
 import Quickshell
-import Quickshell.Bluetooth
 import Quickshell.Wayland
 import "../../core" as Core
 import "../../ui" as SharedUi
@@ -172,7 +171,10 @@ PanelWindow {
         height: Math.min(parent.height - bluetoothWindow.barHeight - 12, 36 + bluetoothWindow.contentHeight)
         clip: true
 
-        Behavior on height { NumberAnimation { duration: 210; easing.type: Easing.OutCubic } }
+        Behavior on height {
+            enabled: sheet.shown && sheet.reveal > 0
+            SharedUi.SlideMotion {}
+        }
 
         SharedUi.PopupFrame {
             id: sheet
@@ -252,7 +254,7 @@ PanelWindow {
                     visible: bluetoothWindow.showDevices
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width
                         visible: deviceList.length === 0
@@ -262,45 +264,41 @@ PanelWindow {
                         wrapMode: Text.WordWrap
                     }
 
-                    Flickable {
+                    ListView {
+                        id: deviceListView
+
                         anchors.fill: parent
                         visible: deviceList.length > 0
-                        contentHeight: deviceColumn.height
                         clip: true
+                        spacing: 4
+                        reuseItems: true
                         boundsBehavior: Flickable.StopAtBounds
+                        // ScriptModel: a lista frissulesekor (pl. kereses kozben) a
+                        // meglevo sorok megmaradnak, es csak a lathato eszkozok
+                        // sorai peldanyosulnak.
+                        model: ScriptModel { values: bluetoothWindow.deviceList }
 
-                        Column {
-                            id: deviceColumn
-                            width: parent.width
-                            spacing: 4
+                        SharedUi.WheelScroll { flickable: deviceListView }
 
-                            Repeater {
-                                // ScriptModel: a lista frissulesekor (pl. kereses kozben) a
-                                // meglevo sorok megmaradnak, csak az uj vagy eltunt eszkozok
-                                // sora jon letre / szunik meg.
-                                model: ScriptModel { values: bluetoothWindow.deviceList }
+                        // Jobb gomb: az eszkoz elfelejtese.
+                        delegate: SharedUi.ListRow {
+                            required property var modelData
 
-                                // Jobb gomb: az eszkoz elfelejtese.
-                                SharedUi.ListRow {
-                                    required property var modelData
-
-                                    width: deviceColumn.width
-                                    theme: bluetoothWindow.theme
-                                    glyph: deviceIcon(modelData)
-                                    title: deviceName(modelData)
-                                    subtitle: deviceStatus(modelData)
-                                    trailing: modelData.connected
-                                        ? "Disconnect"
-                                        : (modelData.pairing ? "Pairing…" : (modelData.paired || modelData.bonded ? "Connect" : "Pair"))
-                                    active: modelData.connected
-                                    selected: bluetoothWindow.pairingAddress !== "" && bluetoothWindow.pairingAddress === modelData.address
-                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                    accessibleName: (modelData.connected ? qsTr("Disconnect %1") : qsTr("Connect %1")).arg(deviceName(modelData))
-                                    onClicked: (event) => {
-                                        if (event.button === Qt.RightButton) forget(modelData)
-                                        else activate(modelData)
-                                    }
-                                }
+                            width: ListView.view.width
+                            theme: bluetoothWindow.theme
+                            glyph: deviceIcon(modelData)
+                            title: deviceName(modelData)
+                            subtitle: deviceStatus(modelData)
+                            trailing: modelData.connected
+                                ? "Disconnect"
+                                : (modelData.pairing ? "Pairing…" : (modelData.paired || modelData.bonded ? "Connect" : "Pair"))
+                            active: modelData.connected
+                            selected: bluetoothWindow.pairingAddress !== "" && bluetoothWindow.pairingAddress === modelData.address
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton
+                            accessibleName: (modelData.connected ? qsTr("Disconnect %1") : qsTr("Connect %1")).arg(deviceName(modelData))
+                            onClicked: (event) => {
+                                if (event.button === Qt.RightButton) forget(modelData)
+                                else activate(modelData)
                             }
                         }
                     }
@@ -330,7 +328,7 @@ PanelWindow {
                             spacing: 2
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 width: parent.width
                                 text: bluetoothWindow.pairingLabel
                                 textFormat: Text.PlainText
@@ -346,7 +344,7 @@ PanelWindow {
                                     ? bluetoothWindow.pairingPasskey
                                     : (bluetoothWindow.pairingPrompt !== "" ? bluetoothWindow.pairingPrompt : "Pairing…")
                                 color: bluetoothWindow.pairingPasskey !== "" ? panelAccent : mutedFg
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 font.pixelSize: bluetoothWindow.pairingPasskey !== "" ? 20 : 10
                                 font.letterSpacing: bluetoothWindow.pairingPasskey !== "" ? 4 : 0
                                 font.weight: bluetoothWindow.pairingPasskey !== "" ? Font.DemiBold : Font.Normal
@@ -354,7 +352,7 @@ PanelWindow {
                             }
 
                             Text {
-                                font.family: "OpenMono Kinky"
+                                font.family: "Inter"
                                 width: parent.width
                                 visible: bluetoothWindow.pairingPasskey !== "" || bluetoothWindow.agentStatus !== ""
                                 text: bluetoothWindow.pairingPasskey !== ""
@@ -402,7 +400,7 @@ PanelWindow {
                 }
 
                 Text {
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     width: parent.width
                     height: 14
                     visible: bluetoothWindow.errorMessage !== ""

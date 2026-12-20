@@ -59,12 +59,11 @@ impl Clipboard {
         self.control.lock().map(|control| control.is_some()).unwrap_or(false)
     }
 
-    fn snapshot(&self) -> Value {
+    async fn snapshot_async(&self) -> Value {
         let available = self.available();
-        match self.store.lock() {
-            Ok(store) => store.snapshot(available),
-            Err(_) => json!({ "available": available, "entries": [] }),
-        }
+        self.with_store(move |store| store.snapshot(available))
+            .await
+            .unwrap_or_else(|_| json!({ "available": available, "entries": [] }))
     }
 
     /// A tarolo muveletei fajlt irnak: a tokio-szalon kivul futnak.
@@ -159,7 +158,7 @@ impl Module for Clipboard {
     }
 
     async fn run(self: Arc<Self>, sink: StateSink) -> Result<()> {
-        let (tx, mut rx) = mpsc::unbounded_channel();
+        let (tx, mut rx) = mpsc::channel(32);
         let started = wayland::spawn(tx);
 
         let (control, thread) = match started {
@@ -167,14 +166,14 @@ impl Module for Clipboard {
             Err(err) => {
                 // Az elozmeny Wayland nelkul is olvashato; az ujraprobalkozast a
                 // hub vegzi novekvo kozokkel.
-                sink.push(self.snapshot());
+                sink.push(self.snapshot_async().await);
                 return Err(err);
             }
         };
         if let Ok(mut slot) = self.control.lock() {
-            *slot = Some(control);
+            *slot = Some(control.clone());
         }
-        sink.push(self.snapshot());
+        sink.push(self.snapshot_async().await);
 
         while let Some(event) = rx.recv().await {
             match event {
@@ -182,22 +181,35 @@ impl Module for Clipboard {
                     let added = self.with_store(move |store| store.add(&mime, &data)).await?;
                     match added {
                         Ok(Added::Skipped) => {}
-                        Ok(_) => sink.push(self.snapshot()),
+                        Ok(_) => sink.push(self.snapshot_async().await),
                         Err(err) => tracing::warn!(%err, "a vagolap tartalma nem tarolhato"),
                     }
                 }
                 WatchEvent::Cleared { generation } => {
-                    // A legutobbi bejegyzest kinaljuk fel tovabb -- de csak ha
-                    // a kiurulast nem kovette rogton egy uj masolas.
-                    tokio::time::sleep(RESTORE_DELAY).await;
-                    let newest = self
-                        .with_store(|store| store.entries().first().map(|entry| entry.id))
-                        .await?;
-                    if let Some(id) = newest
-                        && let Err(err) = self.copy(id, Some(generation)).await
-                    {
-                        tracing::debug!(%err, "a vagolap nem allithato vissza");
-                    }
+                    // Kulon taszkban varunk, hogy a kozben erkezo `Captured`
+                    // esemenyek ne akadjanak meg, es a lemezolvasas elott
+                    // ellenorizzuk a `generation`-t: normál masolasnal igy
+                    // semennyi fajlt nem olvasunk feleslegesen.
+                    let module = Arc::clone(&self);
+                    let control = control.clone();
+                    tokio::spawn(async move {
+                        tokio::time::sleep(RESTORE_DELAY).await;
+                        if control.generation() != generation {
+                            return;
+                        }
+                        let Ok(Some(id)) = module
+                            .with_store(|store| store.entries().first().map(|entry| entry.id))
+                            .await
+                        else {
+                            return;
+                        };
+                        if control.generation() != generation {
+                            return;
+                        }
+                        if let Err(err) = module.copy(id, Some(generation)).await {
+                            tracing::debug!(%err, "a vagolap nem allithato vissza");
+                        }
+                    });
                 }
             }
         }
@@ -205,16 +217,16 @@ impl Module for Clipboard {
         if let Ok(mut slot) = self.control.lock() {
             *slot = None;
         }
-        sink.push(self.snapshot());
-        match thread.join() {
-            Ok(Err(err)) => Err(err),
+        sink.push(self.snapshot_async().await);
+        match tokio::task::spawn_blocking(move || thread.join()).await {
+            Ok(Ok(Err(err))) => Err(err),
             _ => Err(anyhow::anyhow!("a vagolap-figyelo varatlanul leallt")),
         }
     }
 
     async fn call(self: Arc<Self>, method: &str, params: Value, sink: &StateSink) -> Result<Value> {
         let result = match method {
-            "history" => return Ok(self.snapshot()),
+            "history" => return Ok(self.snapshot_async().await),
             "copy" => {
                 let id = Self::id_param(&params)?;
                 self.copy(id, None).await?;
@@ -247,7 +259,7 @@ impl Module for Clipboard {
             }
             other => return Err(ModuleError::UnknownMethod(other.to_string()).into()),
         };
-        sink.push(self.snapshot());
+        sink.push(self.snapshot_async().await);
         Ok(result)
     }
 }

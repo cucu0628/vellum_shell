@@ -45,7 +45,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             text: root.percentage + "%"
             color: root.percentage <= 15 ? root.theme.accent : root.theme.foreground
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             font.pixelSize: 10
             font.weight: Font.DemiBold
         }

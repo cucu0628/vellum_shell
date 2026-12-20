@@ -93,8 +93,9 @@ Item {
     // A spektrum szintje egy 0..1 kozotti pozicion. A cava savjai kozott
     // koszinuszos interpolacio: a csucsok kerekek, nem lepcsosek.
     function spectrumLevel(position) {
+        if (!isPlaying || !spectrum.visible) return 0
         var values = cavaValues
-        if (!isPlaying || !values || values.length < 2) return 0
+        if (!values || values.length < 2) return 0
         var scaled = Math.max(0, Math.min(1, position)) * (values.length - 1)
         var lower = Math.floor(scaled)
         var upper = Math.min(values.length - 1, lower + 1)
@@ -107,7 +108,7 @@ Item {
     implicitHeight: hasTrack || choosing ? 164 : 44
     clip: true
 
-    Behavior on implicitHeight { NumberAnimation { duration: 260; easing.type: Easing.OutQuint } }
+    Behavior on implicitHeight { SharedUi.SlideMotion { duration: 220 } }
 
     ClippingRectangle {
         anchors.fill: parent
@@ -124,10 +125,15 @@ Item {
             sourceSize: Qt.size(96, 96)
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
+            cache: false
             visible: false
         }
 
+        // A 64 px-es elmosast csak boritovaltaskor/atmeretezeskor szamoljuk ki
+        // egyszer (`live: false`), nem minden 30 fps-es cava-kepkockan ujra.
         MultiEffect {
+            id: blurEffect
+
             anchors.fill: parent
             source: backdropSource
             visible: band.hasTrack && backdropSource.status === Image.Ready
@@ -136,7 +142,29 @@ Item {
             blurMax: 64
             blur: 1
             saturation: 0.15
+        }
+
+        ShaderEffectSource {
+            id: blurredBackdrop
+
+            anchors.fill: parent
+            sourceItem: band.hasTrack && backdropSource.status === Image.Ready ? blurEffect : null
+            visible: band.hasTrack && backdropSource.status === Image.Ready
+            live: false
+            hideSource: true
             opacity: 0.5
+
+            onSourceItemChanged: if (sourceItem) Qt.callLater(blurredBackdrop.scheduleUpdate)
+            onWidthChanged: if (sourceItem) Qt.callLater(blurredBackdrop.scheduleUpdate)
+            onHeightChanged: if (sourceItem) Qt.callLater(blurredBackdrop.scheduleUpdate)
+        }
+
+        Connections {
+            target: backdropSource
+            function onStatusChanged() {
+                if (backdropSource.status === Image.Ready && blurredBackdrop.sourceItem)
+                    Qt.callLater(blurredBackdrop.scheduleUpdate)
+            }
         }
 
         // Fatyol a temaszinbol, jobbra erosodve: a szoveg alatt mindig olvashato.
@@ -216,14 +244,14 @@ Item {
                         text: band.trackTitle
                         textFormat: Text.PlainText
                         color: band.foreground
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         font.pixelSize: 21
                         font.weight: Font.Medium
                         elide: Text.ElideRight
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         width: parent.width
                         text: band.trackArtist
                         textFormat: Text.PlainText
@@ -261,7 +289,7 @@ Item {
                         }
 
                         Text {
-                            font.family: "OpenMono Kinky"
+                            font.family: "Inter"
                             anchors.verticalCenter: parent.verticalCenter
                             text: band.player ? (band.player.identity || "Media") : ""
                             textFormat: Text.PlainText
@@ -313,14 +341,16 @@ Item {
 
                         x: spectrum.offset + index * (spectrum.barWidth + spectrum.gap)
                         anchors.verticalCenter: parent.verticalCenter
+                        anchors.alignWhenCentered: false
                         width: spectrum.barWidth
+                        // A cava mar eleve simitott (integral=90, gravity=95,
+                        // 30 fps): a ~92 csik mindegyiken futtatott 2-2
+                        // NumberAnimation (184 animacio 30 Hz-en ujrainditva)
+                        // helyett kozvetlenul kovetjuk a mintakat.
                         height: Math.max(spectrum.barWidth, spectrum.height * level)
                         radius: width / 2
                         color: band.accent
                         opacity: band.isPlaying ? 0.35 + 0.65 * level : 0.22
-
-                        Behavior on height { NumberAnimation { duration: 90; easing.type: Easing.OutQuad } }
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
                     }
                 }
             }
@@ -336,7 +366,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: band.player && band.player.lengthSupported ? band.formatTime(band.currentPosition) : "--:--"
                     color: band.muted
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     font.pixelSize: 10
                 }
 
@@ -347,7 +377,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: band.player && band.player.lengthSupported ? band.formatTime(band.player.length) : "--:--"
                     color: band.muted
-                    font.family: "OpenMono Kinky"
+                    font.family: "Inter"
                     font.pixelSize: 10
                 }
 
@@ -546,7 +576,7 @@ Item {
             height: 24
 
             Text {
-                font.family: "OpenMono Kinky"
+                font.family: "Inter"
                 anchors.left: parent.left
                 anchors.verticalCenter: parent.verticalCenter
                 text: qsTr("Choose what the dashboard shows")
@@ -628,7 +658,7 @@ Item {
                     spacing: 1
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         width: parent.width
                         text: choice.automatic ? qsTr("Automatic") : (choice.modelData.identity || choice.modelData.dbusName || "Media")
                         textFormat: Text.PlainText
@@ -639,7 +669,7 @@ Item {
                     }
 
                     Text {
-                        font.family: "OpenMono Kinky"
+                        font.family: "Inter"
                         width: parent.width
                         text: choice.automatic
                             ? qsTr("Follow whatever is playing")
@@ -698,7 +728,7 @@ Item {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             anchors.left: quietGlyph.right
             anchors.leftMargin: 10
             anchors.right: resume.left

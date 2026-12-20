@@ -136,7 +136,7 @@ Item {
         spacing: 1
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             horizontalAlignment: Text.AlignRight
             text: "↓ " + (trace.throughput ? trace.throughput.format(trace.throughput.downRate) : "")
@@ -147,7 +147,7 @@ Item {
         }
 
         Text {
-            font.family: "OpenMono Kinky"
+            font.family: "Inter"
             width: parent.width
             horizontalAlignment: Text.AlignRight
             text: "↑ " + (trace.throughput ? trace.throughput.format(trace.throughput.upRate) : "")

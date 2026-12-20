@@ -45,26 +45,37 @@ Item {
     height: 0
     visible: false
 
-    // Lazy topic: a backend csak akkor figyeli a Hyprland esemenyeit, amig az
-    // ablak nyitva van. Ez inditja el a modul `run` hurkat is, ami kiirja a
-    // generalt Lua modulokat.
-    onOpenedChanged: {
+    property bool _subscribed: false
+
+    function syncSubscription() {
         if (!backend)
             return ;
 
-        if (opened) {
+        if (opened && !_subscribed) {
+            _subscribed = true;
             backend.subscribe("hypr");
             reload();
-        } else {
+        } else if (!opened && _subscribed) {
             // Egy meg nem erositett kijelzovaltas nem maradhat allva csak
             // azert, mert bezartuk az ablakot. A backend orajat ez csak
             // megelozi -- az ugyanigy visszaallitana.
             revertPreview();
+            _subscribed = false;
             backend.unsubscribe("hypr");
         }
     }
 
-    Component.onDestruction: if (backend && opened) backend.unsubscribe("hypr")
+    // Lazy topic: a backend csak akkor figyeli a Hyprland esemenyeit, amig az
+    // ablak nyitva van. Ez inditja el a modul `run` hurkat is, ami kiirja a
+    // generalt Lua modulokat.
+    onOpenedChanged: syncSubscription()
+    Component.onCompleted: syncSubscription()
+    Component.onDestruction: {
+        if (backend && _subscribed) {
+            _subscribed = false;
+            backend.unsubscribe("hypr");
+        }
+    }
 
     // Monitor hotplug es `hyprctl reload` eseten a backend magatol tolja az uj
     // allapotot; a sajat, meg nem nyugtazott ertekeinket viszont nem dobjuk el.

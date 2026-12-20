@@ -6,8 +6,8 @@ Item {
 
     required property string shellDir
     property string pendingMode: ""
-    // Egy fuggo (pl. beragadt) kijeloles nem blokkolhatja a kovetkezo Printet:
-    // ilyenkor leallitjuk, es a leallas utan indul az uj.
+    // Egy nyitva hagyott hyprscreenshot-kijeloles nem blokkolhatja a kovetkezo
+    // Printet: ilyenkor leallitjuk, es a leallas utan indul az uj.
     property bool restartPending: false
 
     function start() {
