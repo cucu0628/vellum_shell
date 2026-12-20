@@ -1,0 +1,440 @@
+#!/usr/bin/env bash
+# Eldobhato teszt-VM a telepito kiprobalasahoz, a nullarol.
+#
+#   test-vm create [arch|fedora]   friss cloud image + elso boot (csomagok), majd
+#                                  egy "clean" pillanatkep; nehany perc
+#   test-vm start  [arch|fedora]   ablakos inditas, 3D-gyorsitassal (virgl)
+#   test-vm push   [arch|fedora]   a helyi munkafa (commitolatlan valtozasokkal)
+#                                  a vendeg ~/.config/quickshell/vellum_shell-be
+#   test-vm ssh    [arch|fedora] [parancs...]
+#   test-vm clipboard [arch|fedora]  ketiranyu szoveges vagolap host <-> vendeg
+#                                  (a `start` maga is elinditja)
+#   test-vm stop   [arch|fedora]   a futo VM leallitasa (aramtalanitas)
+#   test-vm reset  [arch|fedora]   vissza a "clean" pillanatkepre (leallitva)
+#   test-vm destroy [arch|fedora]  a VM torlese (a letoltott image marad)
+#   test-vm status
+#
+# QEMU user-modu halozattal fut, root es libvirt nelkul. A vendegben a
+# felhasznalo `vellum`, a jelszava `vellum`; a sudo jelszot ker, mint egy valodi
+# telepitesnel. Az ssh a VM sajat kulcsaval megy, a ~/.ssh-hoz nem nyulunk.
+#
+# A QEMU-ablakba nem lehet beilleszteni: a konzolon nincs vagolap. A telepiteshez
+# a `test-vm ssh` adjon terminalt a sajat terminalunkban; a vendeg Hyprlandje
+# alatt pedig a vagolap-hid (wl-clipboard ssh-n at) szinkronizal.
+set -euo pipefail
+shopt -s inherit_errexit
+
+self=$(readlink -f -- "${BASH_SOURCE[0]}")
+repo_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cache_dir="${XDG_CACHE_HOME:-$HOME/.cache}/vellum-test-vm"
+state_root="${XDG_DATA_HOME:-$HOME/.local/share}/vellum-test-vm"
+fedora_version=${VELLUM_VM_FEDORA:-45}
+memory=${VELLUM_VM_MEMORY:-8G}
+cpus=${VELLUM_VM_CPUS:-6}
+disk_size=${VELLUM_VM_DISK:-40G}
+display=${VELLUM_VM_DISPLAY:-gtk,gl=on}
+guest_user=vellum
+guest_password=vellum
+
+usage() {
+  awk 'NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "${BASH_SOURCE[0]}"
+}
+
+die() {
+  printf 'test-vm: %s\n' "$*" >&2
+  exit 1
+}
+
+need() {
+  local command
+  for command in "$@"; do
+    command -v "$command" >/dev/null 2>&1 || die "missing command: $command"
+  done
+}
+
+# A disztribucio a parancs utani elso argumentum lehet; alapertelmezes: arch.
+distro=arch
+parse_distro() {
+  case ${1:-} in
+    arch | fedora)
+      distro=$1
+      return 0
+      ;;
+  esac
+  return 1
+}
+
+vm_dir() { printf '%s/%s' "$state_root" "$distro"; }
+disk() { printf '%s/disk.qcow2' "$(vm_dir)"; }
+ssh_key() { printf '%s/id_ed25519' "$(vm_dir)"; }
+
+ssh_port() {
+  case $distro in
+    arch) echo 2222 ;;
+    fedora) echo 2223 ;;
+  esac
+}
+
+running_pid() {
+  local pidfile pid
+  pidfile="$(vm_dir)/qemu.pid"
+  [[ -r $pidfile ]] || return 1
+  pid=$(<"$pidfile")
+  [[ -n $pid && -d /proc/$pid ]] && grep -q qemu "/proc/$pid/comm" 2>/dev/null || return 1
+  echo "$pid"
+}
+
+# --- Alap image ---------------------------------------------------------------
+
+# Kiirja a letoltendo fajl nevet, URL-jet es a vart SHA256-ot (tabbal elvalasztva).
+image_source() {
+  local base listing name sums hash
+  case $distro in
+    arch)
+      base=https://geo.mirror.pkgbuild.com/images/latest
+      listing=$(curl -fsSL "$base/") || die "cannot reach $base"
+      name=$(grep -oE 'Arch-Linux-x86_64-cloudimg-[0-9.]+\.qcow2"' <<<"$listing" | sed -n 1p | tr -d '"')
+      [[ -n $name ]] || die "no Arch cloud image listed at $base"
+      hash=$(curl -fsSL "$base/$name.SHA256" | awk '{print $1}')
+      ;;
+    fedora)
+      base=https://dl.fedoraproject.org/pub/fedora/linux/releases/$fedora_version/Cloud/x86_64/images
+      listing=$(curl -fsSL "$base/") || die "cannot reach $base"
+      name=$(grep -oE "Fedora-Cloud-Base-Generic-$fedora_version-[0-9.]+\.x86_64\.qcow2\"" <<<"$listing" | sed -n 1p | tr -d '"')
+      sums=$(grep -oE "Fedora-Cloud-$fedora_version-[0-9.]+-x86_64-CHECKSUM\"" <<<"$listing" | sed -n 1p | tr -d '"')
+      [[ -n $name && -n $sums ]] || die "no Fedora $fedora_version cloud image listed at $base"
+      hash=$(curl -fsSL "$base/$sums" | sed -n "s/^SHA256 ($name) = \([0-9a-f]*\)$/\1/p")
+      ;;
+  esac
+  [[ $hash =~ ^[0-9a-f]{64}$ ]] || die "no checksum found for $name"
+  printf '%s\t%s\t%s\n' "$name" "$base/$name" "$hash"
+}
+
+# Letolti (ha meg nincs meg) es ellenorzi az alap image-et; kiirja az utvonalat.
+base_image() {
+  local src name url hash target
+  src=$(image_source)
+  IFS=$'\t' read -r name url hash <<<"$src"
+  target="$cache_dir/$name"
+  mkdir -p "$cache_dir"
+  if [[ ! -r $target ]]; then
+    printf 'Downloading %s\n' "$name" >&2
+    curl -fL --progress-bar -o "$target.part" "$url"
+    if [[ $(sha256sum "$target.part" | awk '{print $1}') != "$hash" ]]; then
+      rm -f "$target.part"
+      die "checksum mismatch for $name"
+    fi
+    mv "$target.part" "$target"
+    chmod a-w "$target"
+  fi
+  printf '%s\n' "$target"
+}
+
+# --- cloud-init ---------------------------------------------------------------
+
+write_seed() {
+  local dir=$1 seed_dir provision pubkey
+  seed_dir="$dir/seed"
+  rm -rf "$seed_dir"
+  mkdir -p "$seed_dir"
+  pubkey=$(<"$(ssh_key).pub")
+
+  # Csak annyi, amennyi a repo eleresehez kell; a tobbit a telepito dolga.
+  case $distro in
+    arch) provision='pacman -Syu --noconfirm --needed git rsync' ;;
+    fedora) provision='dnf -y install git rsync' ;;
+  esac
+
+  cat >"$seed_dir/meta-data" <<EOF
+instance-id: vellum-test-$distro
+local-hostname: vellum-$distro
+EOF
+
+  cat >"$seed_dir/user-data" <<EOF
+#cloud-config
+users:
+  - name: $guest_user
+    gecos: Vellum Test
+    groups: [wheel]
+    sudo: "ALL=(ALL) ALL"
+    shell: /bin/bash
+    lock_passwd: false
+    plain_text_passwd: $guest_password
+    ssh_authorized_keys:
+      - $pubkey
+ssh_pwauth: true
+write_files:
+  - path: /etc/motd
+    content: |
+
+      Vellum test VM ($distro). User: $guest_user, password: $guest_password.
+      Pasting does not work on this console: open a shell from a host terminal
+      with \`scripts/test-vm ssh $distro\` and paste there.
+
+      Latest pushed branch, as a new user would install it:
+        curl -fsSL https://raw.githubusercontent.com/cucu0628/vellum_shell/main/install.sh | bash
+
+      Your local working tree: run \`scripts/test-vm push $distro\` on the host, then:
+        cd ~/.config/quickshell/vellum_shell && ./install.sh
+
+runcmd:
+  - [sh, -c, "$provision && echo VELLUM_TEST_VM_READY > /dev/ttyS0"]
+power_state:
+  mode: poweroff
+  timeout: 60
+  condition: true
+EOF
+
+  mkisofs -quiet -output "$dir/seed.iso" -volid cidata -joliet -rock \
+    "$seed_dir/user-data" "$seed_dir/meta-data"
+}
+
+# --- QEMU ---------------------------------------------------------------------
+
+qemu_args() {
+  local dir
+  dir=$(vm_dir)
+  printf '%s\n' \
+    -name "vellum-test-$distro" \
+    -machine q35,accel=kvm -cpu host -smp "$cpus" -m "$memory" \
+    -drive "file=$dir/disk.qcow2,if=virtio,format=qcow2,discard=unmap" \
+    -drive "file=$dir/seed.iso,media=cdrom,format=raw,readonly=on" \
+    -nic "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$(ssh_port)-:22" \
+    -device virtio-tablet-pci -device virtio-keyboard-pci \
+    -audiodev pipewire,id=snd -device intel-hda -device hda-duplex,audiodev=snd \
+    -pidfile "$dir/qemu.pid"
+}
+
+ssh_opts() {
+  printf '%s\n' -i "$(ssh_key)" -p "$(ssh_port)" \
+    -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR \
+    -o ConnectTimeout=5
+}
+
+# Boot kozben a QEMU portatiranyitasa elfogadja a kapcsolatot, de az sshd
+# meg nem fut: az ssh ilyenkor "Connection reset by peer"-rel all le.
+wait_for_ssh() {
+  local -a opts
+  mapfile -t opts < <(ssh_opts)
+  running_pid >/dev/null || die "the $distro VM is not running; start it with: test-vm start $distro"
+  for attempt in $(seq 90); do
+    ssh -n "${opts[@]}" "$guest_user@127.0.0.1" true 2>/dev/null && return 0
+    ((attempt == 1)) && printf 'Waiting for the %s VM to boot...\n' "$distro" >&2
+    sleep 2
+  done
+  die "the VM does not answer on ssh (port $(ssh_port)); is it running? (test-vm start $distro)"
+}
+
+# --- Parancsok ----------------------------------------------------------------
+
+cmd_create() {
+  local dir base log
+  need qemu-system-x86_64 qemu-img mkisofs curl sha256sum ssh-keygen
+  [[ -r /dev/kvm && -w /dev/kvm ]] || die "/dev/kvm is not accessible"
+  dir=$(vm_dir)
+  [[ -e $dir/disk.qcow2 ]] && die "the $distro VM already exists; use reset or destroy"
+
+  base=$(base_image)
+  mkdir -p "$dir"
+  [[ -r $(ssh_key) ]] || ssh-keygen -q -t ed25519 -N '' -C "vellum-test-$distro" -f "$(ssh_key)"
+  write_seed "$dir"
+  qemu-img create -q -f qcow2 -b "$base" -F qcow2 "$dir/disk.qcow2" "$disk_size"
+
+  # Elso boot ablak nelkul: a cloud-init letrehozza a felhasznalot, feltolti a
+  # git/rsync csomagot, majd leallitja a gepet.
+  log="$dir/firstboot.log"
+  printf 'First boot of the %s VM (packages, user). This takes a few minutes.\nLog: %s\n' "$distro" "$log"
+  local -a args
+  mapfile -t args < <(qemu_args)
+  if ! timeout 45m qemu-system-x86_64 "${args[@]}" -display none -serial "file:$log"; then
+    die "the first boot did not finish; see $log"
+  fi
+  grep -q VELLUM_TEST_VM_READY "$log" || die "provisioning failed; see $log"
+
+  qemu-img snapshot -c clean "$dir/disk.qcow2"
+  printf 'Ready. Start it with: %s start %s\n' "$0" "$distro"
+}
+
+cmd_start() {
+  local dir
+  dir=$(vm_dir)
+  [[ -e $dir/disk.qcow2 ]] || die "no $distro VM yet; run: test-vm create $distro"
+  running_pid >/dev/null && die "the $distro VM is already running"
+  local -a args
+  mapfile -t args < <(qemu_args)
+  printf 'Starting the %s VM. ssh: %s ssh %s. Ctrl+Alt+G grabs the keyboard (Super keys).\n' \
+    "$distro" "$0" "$distro"
+
+  # A vagolap-hid sajat folyamatcsoportban fut, hogy a VM leallasakor minden
+  # gyermekevel (wl-paste, ssh) egyutt lehessen leallitani.
+  local bridge_pid="$dir/clipboard/pid" bridge=""
+  if command -v wl-paste >/dev/null 2>&1 && command -v wl-copy >/dev/null 2>&1; then
+    mkdir -p "$dir/clipboard"
+    rm -f "$bridge_pid"
+    setsid "$self" clipboard "$distro" >/dev/null 2>&1 &
+    bridge=1
+  else
+    printf 'No clipboard sharing: wl-clipboard is missing on the host.\n' >&2
+  fi
+  qemu-system-x86_64 "${args[@]}" -device virtio-vga-gl -display "$display" || true
+  # A setsid forkolhat, ezert a csoport azonositojat a hid maga irja ki.
+  if [[ -n $bridge && -r $bridge_pid ]]; then
+    kill -- "-$(<"$bridge_pid")" 2>/dev/null || true
+  fi
+  return 0
+}
+
+# --- Vagolap-hid --------------------------------------------------------------
+#
+# Szoveg mindket iranyba, wl-clipboarddal mindket oldalon. A vendegben csak akkor
+# mukodik, ha fut egy Wayland-kompozitor es telepitve van a wl-clipboard (a
+# telepito felrakja). Minden tartalom base64-ben, soronkent utazik. A
+# visszhangot (A -> B -> A) a legutobb atkuldott tartalom hash-e szuri ki.
+
+# A vendeg Wayland-socketje es futasi konyvtara, a vendeg oldalan kiertekelve.
+# shellcheck disable=SC2016
+guest_wayland='export XDG_RUNTIME_DIR=/run/user/$(id -u); s=$(ls "$XDG_RUNTIME_DIR" 2>/dev/null | grep -m1 -E "^wayland-[0-9]+$")'
+
+# A tavoli parancsok a vendegben ertekelodnek ki.
+# shellcheck disable=SC2016
+cmd_clipboard() {
+  local dir watcher line hash remote
+  local -a opts
+  need wl-paste wl-copy base64 sha256sum ssh
+  dir="$(vm_dir)/clipboard"
+  mkdir -p "$dir"
+  : >"$dir/from-host"
+  : >"$dir/from-guest"
+  # Sajat munkamenetben ($$ = folyamatcsoport) a `start` ezzel allitja le.
+  printf '%s\n' "$$" >"$dir/pid"
+  mapfile -t opts < <(ssh_opts)
+
+  # Host -> vendeg: minden valtozasnal a `_clip-send` kapja meg a tartalmat.
+  wl-paste --no-newline --type text --watch "$self" _clip-send "$distro" &
+  watcher=$!
+  trap 'kill "$watcher" 2>/dev/null' EXIT
+
+  # Vendeg -> host: a vendeg wl-paste-je soronkent egy base64 tartalmat ir ki.
+  remote="$guest_wayland; while :; do"
+  remote+=' if [ -n "$s" ] && command -v wl-paste >/dev/null; then'
+  remote+=' WAYLAND_DISPLAY=$s wl-paste --no-newline --type text --watch sh -c "base64 -w0; echo";'
+  remote+=" fi; sleep 2; $guest_wayland; done"
+  while :; do
+    ssh "${opts[@]}" -o ServerAliveInterval=10 -o ServerAliveCountMax=2 \
+      "$guest_user@127.0.0.1" "$remote" 2>/dev/null \
+      | while IFS= read -r line; do
+        [[ -n $line ]] || continue
+        hash=$(printf '%s' "$line" | sha256sum | cut -c1-64)
+        [[ $hash == "$(<"$dir/from-host")" ]] && continue
+        printf '%s\n' "$hash" >"$dir/from-guest"
+        printf '%s' "$line" | base64 -d | wl-copy >/dev/null 2>&1 || true
+      done
+    sleep 3
+  done
+}
+
+# A host wl-paste --watch hivja: a stdin a host vagolapjanak uj tartalma.
+# shellcheck disable=SC2029
+cmd_clip_send() {
+  local dir line hash
+  local -a opts
+  dir="$(vm_dir)/clipboard"
+  line=$(base64 -w0)
+  [[ -n $line ]] || return 0
+  hash=$(printf '%s' "$line" | sha256sum | cut -c1-64)
+  [[ $hash == "$(<"$dir/from-guest")" ]] && return 0
+  printf '%s\n' "$hash" >"$dir/from-host"
+  mapfile -t opts < <(ssh_opts)
+  printf '%s' "$line" | ssh "${opts[@]}" "$guest_user@127.0.0.1" \
+    "$guest_wayland; [ -n \"\$s\" ] && command -v wl-copy >/dev/null || exit 0; base64 -d | WAYLAND_DISPLAY=\$s wl-copy >/dev/null 2>&1" \
+    2>/dev/null || true
+}
+
+cmd_ssh() {
+  local -a opts
+  wait_for_ssh
+  mapfile -t opts < <(ssh_opts)
+  exec ssh "${opts[@]}" "$guest_user@127.0.0.1" "$@"
+}
+
+# A git altal kovetett es a nem ignoralt uj fajlok, plusz a .git: ugyanaz, mint
+# egy friss klon a commitolatlan valtozasokkal, a build-kimenetek nelkul.
+cmd_push() {
+  local target=.config/quickshell/vellum_shell
+  local -a opts
+  need rsync git
+  wait_for_ssh
+  mapfile -t opts < <(ssh_opts)
+  git -C "$repo_dir" ls-files -co --exclude-standard -z \
+    | rsync -a --mkpath --from0 --files-from=- --delete-missing-args \
+      -e "ssh ${opts[*]}" "$repo_dir/" "$guest_user@127.0.0.1:$target/"
+  rsync -a --delete -e "ssh ${opts[*]}" "$repo_dir/.git/" "$guest_user@127.0.0.1:$target/.git/"
+  printf 'Pushed %s to ~/%s in the %s VM.\n' "$(git -C "$repo_dir" rev-parse --abbrev-ref HEAD)" "$target" "$distro"
+}
+
+# Aramtalanitas: a vendegben a `sudo poweroff` a kimeletes ut. A QEMU a SIGTERM
+# utan neha beragad, ezert par masodperc mulva SIGKILL.
+cmd_stop() {
+  local pid
+  pid=$(running_pid) || die "the $distro VM is not running"
+  kill "$pid"
+  for _ in $(seq 20); do
+    [[ -d /proc/$pid ]] || break
+    sleep 0.5
+  done
+  [[ -d /proc/$pid ]] && kill -9 "$pid"
+  printf 'Stopped the %s VM.\n' "$distro"
+}
+
+cmd_reset() {
+  local dir
+  dir=$(vm_dir)
+  [[ -e $dir/disk.qcow2 ]] || die "no $distro VM yet"
+  running_pid >/dev/null && die "shut the $distro VM down first"
+  qemu-img snapshot -a clean "$dir/disk.qcow2"
+  printf 'The %s VM is back to its freshly provisioned state.\n' "$distro"
+}
+
+cmd_destroy() {
+  local dir
+  dir=$(vm_dir)
+  [[ -d $dir ]] || die "no $distro VM"
+  running_pid >/dev/null && die "shut the $distro VM down first"
+  rm -rf -- "$dir"
+  printf 'Removed the %s VM. Base images stay in %s.\n' "$distro" "$cache_dir"
+}
+
+cmd_status() {
+  local name pid
+  for name in arch fedora; do
+    distro=$name
+    if [[ ! -e $(disk) ]]; then
+      printf '%-7s not created\n' "$name"
+    elif pid=$(running_pid); then
+      printf '%-7s running (pid %s, ssh port %s)\n' "$name" "$pid" "$(ssh_port)"
+    else
+      printf '%-7s stopped\n' "$name"
+    fi
+  done
+}
+
+command=${1:-help}
+shift || true
+parse_distro "${1:-}" && shift
+case $command in
+  create) cmd_create ;;
+  start) cmd_start ;;
+  ssh) cmd_ssh "$@" ;;
+  push) cmd_push ;;
+  clipboard) cmd_clipboard ;;
+  _clip-send) cmd_clip_send ;;
+  stop) cmd_stop ;;
+  reset) cmd_reset ;;
+  destroy) cmd_destroy ;;
+  status) cmd_status ;;
+  help | -h | --help) usage ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

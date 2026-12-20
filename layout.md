@@ -343,6 +343,7 @@ vellum_shell/
 │   ├── settings-autostart
 │   ├── settings-migrate              # Régi beállításfájlok átemelése a `settings.json`-ba
 │   ├── shell-run                     # Felügyelt Quickshell: összeomlás után újraindítja
+│   ├── test-vm                       # Eldobható QEMU teszt-VM (Arch/Fedora) a telepítő kipróbálásához
 │   ├── shell-start
 │   ├── theme-refresh
 │   ├── tui-install
