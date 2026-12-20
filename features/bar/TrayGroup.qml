@@ -48,32 +48,13 @@ Item {
             height: parent.height
             opacity: root.hasItems ? 1 : 0.45
 
-            Canvas {
-                id: trayArrow
+            SharedUi.IconGlyph {
                 anchors.centerIn: parent
                 anchors.verticalCenterOffset: -1
-                width: 14
-                height: 14
-                property color iconColor: root.contextMenuOpen ? root.theme.accent : (root.hasItems ? root.theme.foreground : "#9f8f7c")
-                onIconColorChanged: requestPaint()
-                onPaint: {
-                    var ctx = getContext("2d")
-                    ctx.clearRect(0, 0, width, height)
-                    ctx.strokeStyle = iconColor
-                    ctx.lineWidth = 2
-                    ctx.lineCap = "round"
-                    ctx.lineJoin = "round"
-                    ctx.beginPath()
-                    ctx.moveTo(root.expanded ? 3 : 11, 2)
-                    ctx.lineTo(root.expanded ? 11 : 3, 7)
-                    ctx.lineTo(root.expanded ? 3 : 11, 12)
-                    ctx.stroke()
-                }
-                Connections {
-                    target: root
-                    function onExpandedChanged() { trayArrow.requestPaint() }
-                }
-                Behavior on iconColor { ColorAnimation { duration: 120 } }
+                text: root.expanded ? "󰅂" : "󰅁"
+                iconSize: 12
+                color: root.contextMenuOpen ? root.theme.accent : (root.hasItems ? root.theme.foreground : "#9f8f7c")
+                Behavior on color { ColorAnimation { duration: 120 } }
             }
         }
 

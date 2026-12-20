@@ -124,13 +124,26 @@ Item {
         })
     }
 
-    // Lazy topic: a daemon csak akkor kerdezi a Google-t, ha valaki nezi.
-    onActiveChanged: {
+    property bool _subscribed: false
+
+    function syncSubscription() {
         if (!backend) return
-        if (active) backend.subscribe("calendar")
-        else backend.unsubscribe("calendar")
+        if (active && !_subscribed) {
+            _subscribed = true
+            backend.subscribe("calendar")
+        } else if (!active && _subscribed) {
+            _subscribed = false
+            backend.unsubscribe("calendar")
+        }
     }
 
-    Component.onCompleted: if (backend && active) backend.subscribe("calendar")
-    Component.onDestruction: if (backend && active) backend.unsubscribe("calendar")
+    // Lazy topic: a daemon csak akkor kerdezi a Google-t, ha valaki nezi.
+    onActiveChanged: syncSubscription()
+    Component.onCompleted: syncSubscription()
+    Component.onDestruction: {
+        if (backend && _subscribed) {
+            _subscribed = false
+            backend.unsubscribe("calendar")
+        }
+    }
 }

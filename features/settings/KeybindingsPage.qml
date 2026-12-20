@@ -14,6 +14,7 @@ Item {
     property string mode: "custom"
     property string query: ""
     property bool editing: false
+    property var pendingBind: null
 
     readonly property string foreground: theme ? theme.foreground : "#e8ddc7"
     readonly property string accent: theme ? theme.accent : "#b7372f"
@@ -43,8 +44,10 @@ Item {
     }
 
     function openEditor(bind) {
-        editor.open(bind);
+        pendingBind = bind;
         editing = true;
+        if (editorLoader.item)
+            editorLoader.item.open(bind);
     }
 
     // A lista masodik sora: a parancs (ha van kulon neve) es az ablakszabalyok.
@@ -187,6 +190,7 @@ Item {
                 anchors.topMargin: 4
                 anchors.bottomMargin: 4
                 clip: true
+                reuseItems: true
                 model: page.controller.customBinds
                 boundsBehavior: Flickable.StopAtBounds
 
@@ -360,6 +364,7 @@ Item {
                 anchors.topMargin: 4
                 anchors.bottomMargin: 4
                 clip: true
+                reuseItems: true
                 model: page.filteredBindings
                 boundsBehavior: Flickable.StopAtBounds
 
@@ -420,13 +425,23 @@ Item {
         }
     }
 
-    KeybindEditor {
-        id: editor
+    // A 670 soros szerkeszto csak tenyleges szerkesztes/felvetel idejere epul fel.
+    Loader {
+        id: editorLoader
 
         anchors.fill: parent
-        visible: page.editing
-        controller: page.controller
-        theme: page.theme
-        onClosed: page.editing = false
+        active: page.editing
+        sourceComponent: Component {
+            KeybindEditor {
+                anchors.fill: parent
+                controller: page.controller
+                theme: page.theme
+                Component.onCompleted: open(page.pendingBind)
+                onClosed: {
+                    page.editing = false;
+                    page.pendingBind = null;
+                }
+            }
+        }
     }
 }

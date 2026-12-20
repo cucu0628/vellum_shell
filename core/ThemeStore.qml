@@ -136,7 +136,9 @@ Item {
         id: currentThemeFile
 
         path: store.shellDir !== "" ? store.shellDir + "/current-theme" : ""
-        watchChanges: true
+        // Ha a daemon kapcsolodik, o kuldi a palettat; nincs szukseg parhuzamos
+        // fajlfigyelesre es ujra-parse-olasra.
+        watchChanges: !(store.backend && store.backend.connected)
         printErrors: false
         onLoaded: {
             var slug = currentThemeFile.text().trim()
@@ -153,7 +155,7 @@ Item {
         path: store.shellDir !== "" && store.fileSlug !== ""
             ? store.shellDir + "/themes/" + store.fileSlug + "/theme.conf"
             : ""
-        watchChanges: true
+        watchChanges: !(store.backend && store.backend.connected)
         printErrors: false
         onLoaded: store.fileColors = store.parsePalette(themeConfFile.text())
         onFileChanged: themeConfFile.reload()

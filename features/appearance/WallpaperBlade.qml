@@ -39,13 +39,15 @@ Item {
         sourceSize: blade.textureSize
         fillMode: Image.PreserveAspectCrop
         // A puszta Image texturaja a teljes dekodolt kep, a vagas nelkul: a
-        // reteg viszont azt adja, amit a Crop mutatna.
+        // reteg viszont azt adja, amit a Crop mutatna. A reteget nem szabad
+        // menet kozben kapcsolgatni, mert a ShapePath.fillItem csak a kezdeti
+        // textureProvider-re iratkozik fel, kulonben feher eket rajzol.
         layer.enabled: true
         layer.smooth: true
         retainWhileLoading: true
         asynchronous: true
         smooth: true
-        cache: true
+        cache: false
     }
 
     Item {

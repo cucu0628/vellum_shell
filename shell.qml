@@ -1,3 +1,9 @@
+//@ pragma Env QSG_USE_SIMPLE_ANIMATION_DRIVER=1
+//@ pragma Env mesa_glthread=false
+//@ pragma Env QML_PIXMAP_CACHE_LIMIT=40960
+// Vegyes frissitesu kijelzokon (pl. 60 Hz + 144 Hz) a `threaded` render loop
+// mellett ez a driver valos eltelt idovel lepteti az animaciokat, igy a
+// gyorsabb monitoron valoban 144 Hz-en futnak (nem 16 ms-os lepesekben).
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
@@ -161,8 +167,10 @@ ShellRoot {
         id: liveAudio
         spectrum: running ? cavaController.spectrum : []
         // Jatek kozben a hatter ugyis takarasban van: a kepkockankenti
-        // elemzes all, a jelenet a nyugalmi helyzeteben marad.
-        running: (liveScenes.reactsToMusic(wallpaperStore.shownScene) && !gameMode.active) || themeSwitcher.opened
+        // elemzes all, a jelenet a nyugalmi helyzeteben marad. A temavalaszto
+        // csak hatterkep-modban mutat elo hatteret.
+        running: (liveScenes.reactsToMusic(wallpaperStore.shownScene) && !gameMode.active)
+            || (themeSwitcher.opened && themeSwitcher.mode === "wallpaper")
     }
 
     // A munkamenet eleji inditokepernyot (SplashShell.qml) az elso kesz
@@ -251,15 +259,17 @@ ShellRoot {
         id: cavaController
         // A hangpanel fo csuszkaja is a spektrumot mutatja: amig nyitva van,
         // akkor is fut, ha nem az aktiv MPRIS-lejatszo szol (pl. egy bongeszo).
-        // Jatek modban a takart sav jelzojeert nem fut, csak a nyitott panelekert.
-        active: (shellRoot.activePlayer && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing && !gameMode.active)
+        // A dashboard viszont csak tenyleges lejatszas kozben rajzol spektrumot:
+        // csendben ne inditson 30 fps-es cava folyamatot megnyitaskor.
+        readonly property bool playerPlaying: !!(shellRoot.activePlayer
+            && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing)
+        active: (playerPlaying && !gameMode.active)
             || audioPopup.opened
-            || mediaPopup.opened
+            || (mediaPopup.opened && playerPlaying)
             || liveAudio.running
     }
 
     Component.onCompleted: {
-        workspaceController.refresh()
         audioOsdReadyTimer.start()
     }
 
@@ -531,10 +541,15 @@ ShellRoot {
     }
 
     // Popup shells stay lightweight while their full object trees are unloaded.
+    // A launcher szinkronban toltodik (azonnali nyitas), 15 mp tetlenseg utan
+    // viszont elengedi a teljes kepernyos Wayland-feluletet es az EmojiData-t;
+    // az ikonindex es a frecency kozos JS cache-ben marad.
     App.LazyPopup {
         id: appLauncher
-        loaded: true
-        unloadOnClose: false
+        loaded: false
+        unloadOnClose: true
+        unloadDelay: 15000
+        asynchronous: false
         popupComponent: Component {
             LauncherFeature.LauncherPopup {
                 theme: shellRoot.shellTheme
@@ -551,6 +566,7 @@ ShellRoot {
     ClipboardFeature.ClipboardController {
         id: clipboardStore
         backend: shellRoot.shellBackend
+        active: clipboardHistory.opened
     }
 
     App.LazyPopup {
@@ -852,7 +868,11 @@ ShellRoot {
             pluginRegistry: shellRoot.shellPlugins
             activePlayer: shellRoot.activePlayer
             hasMediaSource: mprisController.players.length > 0
-            cavaValues: cavaController.values
+            cavaValues: (shellRoot.activePlayer
+                && shellRoot.activePlayer.playbackState === MprisPlaybackState.Playing
+                && !gameMode.active)
+                ? cavaController.values
+                : []
             settingsOpen: settingsApp.opened
             centerPopupOpen: mediaPopup.opened && mediaPopup.screen === targetScreen
             audioPopupOpen: audioPopup.opened && audioPopup.screen === targetScreen

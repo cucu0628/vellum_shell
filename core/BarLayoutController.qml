@@ -158,11 +158,25 @@ Item {
         return result;
     }
 
+    function zonesEqual(left, right) {
+        if (!left || !right || left.length !== right.length)
+            return false;
+        for (var i = 0; i < left.length; i++) {
+            if (left[i] !== right[i])
+                return false;
+        }
+        return true;
+    }
+
     function applyLayout(layout) {
-        leftModules = layout.left.slice();
-        centerModules = layout.center.slice();
-        rightModules = layout.right.slice();
-        hiddenModules = layout.hidden.slice();
+        if (!zonesEqual(leftModules, layout.left))
+            leftModules = layout.left.slice();
+        if (!zonesEqual(centerModules, layout.center))
+            centerModules = layout.center.slice();
+        if (!zonesEqual(rightModules, layout.right))
+            rightModules = layout.right.slice();
+        if (!zonesEqual(hiddenModules, layout.hidden))
+            hiddenModules = layout.hidden.slice();
     }
 
     function currentLayout() {

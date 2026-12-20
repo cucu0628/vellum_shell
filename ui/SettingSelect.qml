@@ -115,7 +115,7 @@ Item {
     // A lista helye es magassaga: arra nyilik, amerre tobb sor fer el, es
     // legalabb harom sort mutat akkor is, ha egyik iranyban sincs eleg hely.
     function place() {
-        var host = dropdown.parent
+        var host = select.overlayHost ? select.overlayHost : select
         var origin = box.mapToItem(host, 0, 0)
         var margin = 8
         var below = host.height - (origin.y + box.height + 2) - margin
@@ -131,21 +131,21 @@ Item {
     }
 
     function revealHighlighted() {
-        if (select.highlightedIndex >= 0)
-            optionList.positionViewAtIndex(select.highlightedIndex, ListView.Contain)
+        if (select.highlightedIndex >= 0 && dropdownLoader.item)
+            dropdownLoader.item.revealIndex(select.highlightedIndex)
     }
 
     function open() {
         if (!select.enabled || select.model.length === 0) return
         select.searchText = ""
         select.highlightedIndex = Math.max(0, select.visibleIndexOfValue(select.value))
-        select.expanded = true
         select.place()
+        select.expanded = true
         select.forceActiveFocus()
         Qt.callLater(function() {
             if (!select.expanded) return
             select.revealHighlighted()
-            if (select.searchable) searchInput.forceActiveFocus()
+            if (select.searchable && dropdownLoader.item) dropdownLoader.item.focusSearch()
         })
     }
 
@@ -192,7 +192,8 @@ Item {
     // van, a lista nyitva marad.
     function closeIfFocusLeft() {
         Qt.callLater(function() {
-            if (select.expanded && !select.activeFocus && !searchInput.activeFocus)
+            var searchFocused = dropdownLoader.item && dropdownLoader.item.searchActiveFocus
+            if (select.expanded && !select.activeFocus && !searchFocused)
                 select.close(false)
         })
     }
@@ -324,219 +325,235 @@ Item {
 
     }
 
-    // Nyitott lista alatt az egesz ablakot lefedi: a lista melle kattintas
-    // vagy gorgetes csak bezarja a listat, nem er el az alatta levo vezerlokig.
-    MouseArea {
-        parent: select.expanded && select.overlayHost ? select.overlayHost : select
-        anchors.fill: parent
-        visible: select.expanded && select.overlayHost !== null
-        z: 9998
-        acceptedButtons: Qt.AllButtons
-        onPressed: (mouse) => {
-            select.close();
-            mouse.accepted = true;
-        }
-        onWheel: (wheel) => {
-            select.close();
-            wheel.accepted = true;
-        }
-    }
+    // A legordulo lista es a teljes ablakot fedo zaroreteg csak nyitaskor
+    // peldanyosul: csukott allapotban nem tart fenn ListView-t es tucatnyi
+    // rejtett delegate-et vezerlonkent.
+    Loader {
+        id: dropdownLoader
 
-    Rectangle {
-        id: dropdown
+        active: select.expanded && select.model.length > 0
+        sourceComponent: Component {
+            Item {
+                id: overlayRoot
 
-        parent: select.expanded && select.overlayHost ? select.overlayHost : select
-        x: select.anchorX
-        y: select.openUpward
-            ? select.anchorY - height - 4
-            : select.anchorY + box.height + 4
-        width: box.width
-        height: select.searchHeight
-            + Math.min(select.fittingRows, Math.max(1, select.visibleModel.length)) * select.rowHeight + 2 * select.listPadding
-        visible: select.expanded && select.model.length > 0
-        radius: 10
-        color: select.background
-        border.color: Qt.rgba(1, 1, 1, 0.1)
-        border.width: 1
-        z: 9999
+                readonly property bool searchActiveFocus: searchInput.activeFocus
 
-        // A lista sajat esemenyei: a keret es az ures resz se zarja be.
-        MouseArea {
-            anchors.fill: parent
-            acceptedButtons: Qt.AllButtons
-            onWheel: (wheel) => { wheel.accepted = true }
-        }
-
-        Rectangle {
-            id: searchBox
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 1
-            height: select.searchable ? 37 : 0
-            visible: select.searchable
-            radius: 9
-            color: "transparent"
-
-            IconGlyph {
-                anchors.left: parent.left
-                anchors.leftMargin: 12
-                anchors.verticalCenter: parent.verticalCenter
-                text: "⌕"
-                color: select.accent
-                iconSize: 13
-            }
-
-            TextInput {
-                id: searchInput
-                font.family: "OpenMono Kinky"
-
-                anchors.left: parent.left
-                anchors.leftMargin: 32
-                anchors.right: parent.right
-                anchors.rightMargin: 8
-                anchors.verticalCenter: parent.verticalCenter
-                height: parent.height
-                verticalAlignment: TextInput.AlignVCenter
-                text: select.searchText
-                color: select.foreground
-                font.pixelSize: 12
-                onTextEdited: select.searchText = text
-                onActiveFocusChanged: if (!activeFocus) select.closeIfFocusLeft()
-                Keys.onUpPressed: (event) => {
-                    select.step(-1);
-                    event.accepted = true;
-                }
-                Keys.onDownPressed: (event) => {
-                    select.step(1);
-                    event.accepted = true;
-                }
-                Keys.onReturnPressed: (event) => {
-                    select.chooseHighlighted();
-                    event.accepted = true;
-                }
-                Keys.onEnterPressed: (event) => {
-                    select.chooseHighlighted();
-                    event.accepted = true;
-                }
-                Keys.onTabPressed: (event) => {
-                    select.close();
-                    event.accepted = true;
-                }
-                Keys.onEscapePressed: (event) => {
-                    if (select.searchText !== "")
-                        select.searchText = "";
-                    else
-                        select.close();
-                    event.accepted = true;
+                function revealIndex(index) {
+                    optionList.positionViewAtIndex(index, ListView.Contain)
                 }
 
-                Text {
-                    font.family: "OpenMono Kinky"
-                    anchors.fill: parent
-                    visible: searchInput.text === ""
-                    verticalAlignment: Text.AlignVCenter
-                    text: select.searchPlaceholder
-                    color: select.muted
-                    font.pixelSize: 12
-                }
-            }
-
-            Rectangle {
-                anchors.left: parent.left
-                anchors.right: parent.right
-                anchors.bottom: parent.bottom
-                height: 1
-                color: select.muted
-                opacity: 0.14
-            }
-        }
-
-        ListView {
-            id: optionList
-
-            WheelScroll { flickable: optionList }
-
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: searchBox.bottom
-            anchors.bottom: parent.bottom
-            anchors.margins: select.listPadding
-            clip: true
-            model: select.visibleModel
-            boundsBehavior: Flickable.StopAtBounds
-            interactive: contentHeight > height
-
-            delegate: Rectangle {
-                id: option
-
-                required property var modelData
-
-                required property int index
-
-                readonly property bool current: select.entryValue(option.modelData) === select.value
-                readonly property bool highlighted: select.highlightedIndex === option.index
-
-                width: ListView.view.width
-                height: select.rowHeight
-                radius: 6
-                color: option.highlighted ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
-
-                Text {
-                    font.family: "OpenMono Kinky"
-                    anchors.left: parent.left
-                    anchors.leftMargin: 10
-                    anchors.right: checkMark.left
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: select.entryLabel(option.modelData)
-                    color: option.current ? select.accent : select.foreground
-                    font.pixelSize: 12
-                    font.weight: option.current ? Font.Medium : Font.Normal
-                    elide: Text.ElideRight
+                function focusSearch() {
+                    searchInput.forceActiveFocus()
                 }
 
-                IconGlyph {
-                    id: checkMark
+                parent: select.overlayHost ? select.overlayHost : select
+                anchors.fill: parent
+                z: 9998
 
-                    anchors.right: parent.right
-                    anchors.rightMargin: 10
-                    anchors.verticalCenter: parent.verticalCenter
-                    visible: option.current
-                    text: "󰄬"
-                    color: select.accent
-                    iconSize: 12
-                }
-
-                // Az eger es a billentyuzet ugyanazt a kiemelest mozgatja, igy
-                // egyszerre csak egy sor latszik kivalasztottnak.
                 MouseArea {
                     anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onEntered: select.highlightedIndex = option.index
-                    onClicked: select.choose(option.modelData)
+                    visible: select.overlayHost !== null
+                    acceptedButtons: Qt.AllButtons
+                    onPressed: (mouse) => {
+                        select.close();
+                        mouse.accepted = true;
+                    }
+                    onWheel: (wheel) => {
+                        select.close();
+                        wheel.accepted = true;
+                    }
                 }
 
+                Rectangle {
+                    id: dropdown
+
+                    x: select.anchorX
+                    y: select.openUpward
+                        ? select.anchorY - height - 4
+                        : select.anchorY + box.height + 4
+                    width: box.width
+                    height: select.searchHeight
+                        + Math.min(select.fittingRows, Math.max(1, select.visibleModel.length)) * select.rowHeight + 2 * select.listPadding
+                    radius: 10
+                    color: select.background
+                    border.color: Qt.rgba(1, 1, 1, 0.1)
+                    border.width: 1
+                    z: 1
+
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.AllButtons
+                        onWheel: (wheel) => { wheel.accepted = true }
+                    }
+
+                    Rectangle {
+                        id: searchBox
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.margins: 1
+                        height: select.searchable ? 37 : 0
+                        visible: select.searchable
+                        radius: 9
+                        color: "transparent"
+
+                        IconGlyph {
+                            anchors.left: parent.left
+                            anchors.leftMargin: 12
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: "⌕"
+                            color: select.accent
+                            iconSize: 13
+                        }
+
+                        TextInput {
+                            id: searchInput
+                            font.family: "Inter"
+
+                            anchors.left: parent.left
+                            anchors.leftMargin: 32
+                            anchors.right: parent.right
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            height: parent.height
+                            verticalAlignment: TextInput.AlignVCenter
+                            text: select.searchText
+                            color: select.foreground
+                            font.pixelSize: 12
+                            onTextEdited: select.searchText = text
+                            onActiveFocusChanged: if (!activeFocus) select.closeIfFocusLeft()
+                            Keys.onUpPressed: (event) => {
+                                select.step(-1);
+                                event.accepted = true;
+                            }
+                            Keys.onDownPressed: (event) => {
+                                select.step(1);
+                                event.accepted = true;
+                            }
+                            Keys.onReturnPressed: (event) => {
+                                select.chooseHighlighted();
+                                event.accepted = true;
+                            }
+                            Keys.onEnterPressed: (event) => {
+                                select.chooseHighlighted();
+                                event.accepted = true;
+                            }
+                            Keys.onTabPressed: (event) => {
+                                select.close();
+                                event.accepted = true;
+                            }
+                            Keys.onEscapePressed: (event) => {
+                                if (select.searchText !== "")
+                                    select.searchText = "";
+                                else
+                                    select.close();
+                                event.accepted = true;
+                            }
+
+                            Text {
+                                font.family: "Inter"
+                                anchors.fill: parent
+                                visible: searchInput.text === ""
+                                verticalAlignment: Text.AlignVCenter
+                                text: select.searchPlaceholder
+                                color: select.muted
+                                font.pixelSize: 12
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            height: 1
+                            color: select.muted
+                            opacity: 0.14
+                        }
+                    }
+
+                    ListView {
+                        id: optionList
+
+                        WheelScroll { flickable: optionList }
+
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: searchBox.bottom
+                        anchors.bottom: parent.bottom
+                        anchors.margins: select.listPadding
+                        clip: true
+                        reuseItems: true
+                        model: select.visibleModel
+                        boundsBehavior: Flickable.StopAtBounds
+                        interactive: contentHeight > height
+
+                        delegate: Rectangle {
+                            id: option
+
+                            required property var modelData
+                            required property int index
+
+                            readonly property bool current: select.entryValue(option.modelData) === select.value
+                            readonly property bool highlighted: select.highlightedIndex === option.index
+
+                            width: ListView.view.width
+                            height: select.rowHeight
+                            radius: 6
+                            color: option.highlighted ? Qt.rgba(1, 1, 1, 0.07) : "transparent"
+
+                            Text {
+                                font.family: "Inter"
+                                anchors.left: parent.left
+                                anchors.leftMargin: 10
+                                anchors.right: checkMark.left
+                                anchors.rightMargin: 8
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: select.entryLabel(option.modelData)
+                                color: option.current ? select.accent : select.foreground
+                                font.pixelSize: 12
+                                font.weight: option.current ? Font.Medium : Font.Normal
+                                elide: Text.ElideRight
+                            }
+
+                            IconGlyph {
+                                id: checkMark
+
+                                anchors.right: parent.right
+                                anchors.rightMargin: 10
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: option.current
+                                text: "󰄬"
+                                color: select.accent
+                                iconSize: 12
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onEntered: select.highlightedIndex = option.index
+                                onClicked: select.choose(option.modelData)
+                            }
+                        }
+                    }
+
+                    Text {
+                        font.family: "Inter"
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.top: searchBox.bottom
+                        anchors.bottom: parent.bottom
+                        visible: select.visibleModel.length === 0
+                        text: select.emptyText
+                        color: select.muted
+                        font.pixelSize: 11
+                        horizontalAlignment: Text.AlignHCenter
+                        verticalAlignment: Text.AlignVCenter
+                    }
+                }
             }
-
         }
-
-        Text {
-            font.family: "OpenMono Kinky"
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: searchBox.bottom
-            anchors.bottom: parent.bottom
-            visible: select.visibleModel.length === 0
-            text: select.emptyText
-            color: select.muted
-            font.pixelSize: 11
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-        }
-
     }
 
 }

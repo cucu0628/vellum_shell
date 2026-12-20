@@ -1,11 +1,12 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "LauncherCache.js" as Cache
 
 Item {
     id: store
 
-    property var stats: ({})
+    property var stats: Cache.frecencyStats || ({})
 
     // A naplofajl minden inditasnal egy sorral no. Betolteskor, ha tul hosszu,
     // a legutobbi `keepLines` sort tartjuk meg: a pontszam 15 inditasnal mar
@@ -19,7 +20,16 @@ Item {
     height: 0
     visible: false
 
-    Component.onCompleted: load()
+    property bool eager: false
+    property bool _loaded: Cache.frecencyStats !== null
+
+    function ensureLoaded() {
+        if (_loaded) return
+        _loaded = true
+        load()
+    }
+
+    Component.onCompleted: if (eager) ensureLoaded()
 
     function score(app) {
         var key = app.id || app.name
@@ -43,6 +53,7 @@ Item {
             var parts = lines[i].split("\t")
             if (parts.length >= 3 && parts[0] !== "") parsedStats[parts[0]] = { count: parseInt(parts[1]) || 0, last: parseInt(parts[2]) || 0 }
         }
+        Cache.frecencyStats = parsedStats
         stats = parsedStats
     }
 
@@ -54,6 +65,7 @@ Item {
         for (var key in stats) nextStats[key] = stats[key]
         var current = nextStats[id] || { count: 0, last: 0 }
         nextStats[id] = { count: current.count + 1, last: now }
+        Cache.frecencyStats = nextStats
         stats = nextStats
         // Levalasztott hozzafuzes: ket gyors inditas sem irja felul egymast, mint
         // egy kozos, meg futo Process ujrainditasa.

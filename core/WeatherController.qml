@@ -32,12 +32,26 @@ Item {
     height: 0
     visible: false
 
-    // Lazy topic: a backend csak akkor kerdezi le az API-t, ha valaki nezi.
-    onActiveChanged: {
+    property bool _subscribed: false
+
+    function syncSubscription() {
         if (!backend) return
-        if (active) backend.subscribe("weather")
-        else backend.unsubscribe("weather")
+        if (active && !_subscribed) {
+            _subscribed = true
+            backend.subscribe("weather")
+        } else if (!active && _subscribed) {
+            _subscribed = false
+            backend.unsubscribe("weather")
+        }
     }
 
-    Component.onDestruction: if (backend && active) backend.unsubscribe("weather")
+    // Lazy topic: a backend csak akkor kerdezi le az API-t, ha valaki nezi.
+    onActiveChanged: syncSubscription()
+    Component.onCompleted: syncSubscription()
+    Component.onDestruction: {
+        if (backend && _subscribed) {
+            _subscribed = false
+            backend.unsubscribe("weather")
+        }
+    }
 }

@@ -90,8 +90,15 @@ Item {
         height: 0
         sourceItem: atlasRow
         hideSource: true
+        live: false
         smooth: false
         textureSize: Qt.size(scene.cellWidth * scene.glyphs.length, scene.cellHeight)
+        onTextureSizeChanged: Qt.callLater(scheduleUpdate)
+    }
+
+    Connections {
+        target: scene
+        function onGlyphsChanged() { Qt.callLater(atlasSource.scheduleUpdate) }
     }
 
     ShaderEffect {

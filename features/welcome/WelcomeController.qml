@@ -78,8 +78,11 @@ Item {
     }
 
     // A shell indulasakor, amikor az asztal mar kesz: egy felmeres, es ha
-    // kell, az ablak.
+    // kell, az ablak. Ha a felhasznalo mar latta es kikapcsolta az automatikus
+    // ellenorzest, nem inditjuk el feleslegesen a doctor scriptet.
     function checkAtStartup() {
+        if (seen && !showWhenMissing)
+            return;
         startupPending = true;
         refresh();
     }

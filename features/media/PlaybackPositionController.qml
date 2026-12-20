@@ -124,15 +124,17 @@ Item {
         stdout: StdioCollector { onStreamFinished: controller.applyProbe(this.text || "") }
     }
 
+    // Szuneteltetett lejatszonal nem pollozunk 2 masodpercenkent: a nyitaskori
+    // es allapotvaltaskori probe mar lekerte a pontos allast.
     Timer {
         interval: 2000
-        running: controller.probeAllowed
+        running: controller.probeAllowed && controller.playing
         repeat: true
         onTriggered: Qt.callLater(controller.requestProbe)
     }
 
     Timer {
-        interval: 250
+        interval: 500
         running: controller.active && controller.valid && controller.playing
         repeat: true
         onTriggered: controller.position = controller.baseSeconds + (Date.now() - controller.baseStamp) / 1000

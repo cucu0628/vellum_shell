@@ -145,30 +145,51 @@ FloatingWindow {
     signal networkFocusConsumed()
     signal pluginFocusConsumed()
 
-    // A `settingsController` sajat `opened` bindingjere ujratolt, a tobbi
-    // controller viszont nem figyeli az ablakot -- azokat itt inditjuk. Igy a
-    // shell.qml-nek nem kell az ablak eletciklusaba nyulnia.
-    function reload() {
-        settingsController.reload();
-        systemState.reload();
-        defaultAppsState.reload();
-        autostartState.reload();
-        keybindingsState.reload();
+    // Nyitaskor csak az eppen lathato oldal controllere indul el: ne fusson le
+    // 7+ kulso parancs (systemctl, 9x xdg-mime, hyprctl binds...) akkor is, ha
+    // a felhasznalo csak a Display vagy Sound oldalra nyitotta meg az ablakot.
+    property var _loadedPages: ({})
+
+    function ensurePageLoaded(pageId, force) {
+        if (!visible)
+            return ;
+
+        if (!force && _loadedPages[pageId])
+            return ;
+
+        if (pageId === "system") {
+            _loadedPages[pageId] = true;
+            systemState.reload();
+        } else if (pageId === "default-apps") {
+            _loadedPages[pageId] = true;
+            defaultAppsState.reload();
+        } else if (pageId === "autostart") {
+            _loadedPages[pageId] = true;
+            autostartState.reload();
+        } else if (pageId === "keybindings") {
+            _loadedPages[pageId] = true;
+            keybindingsState.reload();
+        }
     }
 
-    Component.onCompleted: {
-        systemState.reload();
-        defaultAppsState.reload();
-        autostartState.reload();
-        keybindingsState.reload();
+    // A `settingsController` sajat `opened` bindingjere ujratolt, a tobbi
+    // controller pedig akkor, amikor az adott oldalra lep a felhasznalo.
+    function reload() {
+        settingsController.reload();
+        ensurePageLoaded(settingsController.activePage, true);
     }
 
     onVisibleChanged: {
         if (visible) {
-            systemState.reload();
-            defaultAppsState.reload();
-            autostartState.reload();
-            keybindingsState.reload();
+            _loadedPages = {};
+            ensurePageLoaded(settingsController.activePage, false);
+        }
+    }
+
+    Connections {
+        target: settingsController
+        function onActivePageChanged() {
+            window.ensurePageLoaded(settingsController.activePage, false);
         }
     }
 

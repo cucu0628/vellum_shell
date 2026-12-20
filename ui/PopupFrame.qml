@@ -212,10 +212,12 @@ Item {
                 yScale: frame.earScale
             }
 
-            onFillChanged: requestPaint()
-            onStrokeChanged: requestPaint()
-            onWidthChanged: requestPaint()
-            Component.onCompleted: requestPaint()
+            // Rejtett panelnel ne rajzoljon ujra minden temaszini animaciokepkockan.
+            onFillChanged: if (visible) requestPaint()
+            onStrokeChanged: if (visible) requestPaint()
+            onWidthChanged: if (visible) requestPaint()
+            onVisibleChanged: if (visible) requestPaint()
+            Component.onCompleted: if (visible) requestPaint()
 
             onPaint: {
                 var ctx = getContext("2d")

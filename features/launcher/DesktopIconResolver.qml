@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "LauncherCache.js" as Cache
 
 // Alkalmazasikon feloldasa: eloszor a Qt ikontemaja, utana egy sajat
 // fajlindex a hicolor- es pixmaps-konyvtarakrol. Az index azert kell, mert a
@@ -10,19 +11,30 @@ import Quickshell.Io
 Item {
     id: resolver
 
-    property var iconCache: ({})
-    property var iconCacheKeys: []
+    property var iconCache: Cache.iconCache
+    property var iconCacheKeys: Cache.iconCacheKeys
     readonly property int maxCacheEntries: 256
     // ikonnev -> { path, rank }; a hicolor `apps` es a pixmaps fajljai.
-    property var fileIndex: ({})
+    property var fileIndex: Cache.fileIndex || ({})
     // Novekszik, amikor a fajlindex elkeszul: a kotesek ettol ujraszamolnak.
-    property int revision: 0
+    property int revision: Cache.fileIndex !== null ? 1 : 0
 
     width: 0
     height: 0
     visible: false
 
-    Component.onCompleted: indexer.running = true
+    // Egyszer indul el: ha a megosztott cache-ben mar megvan az index, egy
+    // kesobbi launcher-ujratoltesnel mar nem futtatunk uj `find -L` folyamatot.
+    property bool eager: false
+    property bool _started: Cache.fileIndex !== null
+
+    function ensureLoaded() {
+        if (_started) return
+        _started = true
+        indexer.running = true
+    }
+
+    Component.onCompleted: if (eager) ensureLoaded()
 
     // Egyszeri bejaras indulaskor, nem ismetlodo lekerdezes.
     Process {
@@ -58,9 +70,12 @@ Item {
             var known = index[name]
             if (known === undefined || rank > known.rank) index[name] = { "path": path, "rank": rank }
         }
+        Cache.fileIndex = index
+        Cache.iconCache = {}
+        Cache.iconCacheKeys = []
         fileIndex = index
-        iconCache = {}
-        iconCacheKeys = []
+        iconCache = Cache.iconCache
+        iconCacheKeys = Cache.iconCacheKeys
         revision++
     }
 

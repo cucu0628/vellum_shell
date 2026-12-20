@@ -13,6 +13,8 @@ Item {
     id: controller
 
     required property var backend
+    // A relativ idoket frissito 60 mp-es idozito csak nyitott panelnel fut.
+    property bool active: false
 
     readonly property var topic: backend && backend.topics.clipboard ? backend.topics.clipboard : ({})
     // A backend nem fut, vagy nincs Wayland-kapcsolata.
@@ -46,9 +48,11 @@ Item {
     Component.onCompleted: if (backend) backend.subscribe("clipboard")
     Component.onDestruction: if (backend) backend.unsubscribe("clipboard")
 
+    onActiveChanged: if (active) now = new Date()
+
     Timer {
         interval: 60000
-        running: true
+        running: controller.active
         repeat: true
         onTriggered: controller.now = new Date()
     }

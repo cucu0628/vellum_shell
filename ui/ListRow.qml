@@ -95,6 +95,7 @@ Rectangle {
             anchors.margins: row.iconBare ? 2 : 3
             source: row.iconSource
             asynchronous: true
+            cache: false
             mipmap: true
             sourceSize: Qt.size(64, 64)
             fillMode: row.iconBare ? Image.PreserveAspectFit : Image.PreserveAspectCrop

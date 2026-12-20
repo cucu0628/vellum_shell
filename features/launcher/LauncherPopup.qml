@@ -52,8 +52,8 @@ PanelWindow {
     // megy. Igy a szamolas nem kulon mod, csak egy talalat a kozos listaban.
     readonly property string calcExpression: projectMode ? "" : mathExpression(query)
     readonly property string modeTitle: projectMode ? "Projects" : (hasQuery ? "Search" : "Applications")
-    readonly property var searchResults: buildResults(query)
-    readonly property var visibleItems: projectMode ? projectItems() : searchResults
+    readonly property var searchResults: launcherWindow.visible ? buildResults(query) : []
+    readonly property var visibleItems: launcherWindow.visible ? (projectMode ? projectItems() : searchResults) : []
     readonly property bool listVisible: hasQuery || visibleItems.length > 0
     readonly property real resultsHeight: visibleItems.length > 0 ? visibleItems.length * 50 - 2 : 44
 
@@ -395,17 +395,47 @@ PanelWindow {
         return "";
     }
 
+    // A shell sajat renderer- es allokator-beallitasai ne oroklodjenek at a
+    // launcherbol inditott jatekokra, Qt- vagy Electron-alkalmazasokra.
+    function cleanEnvCommand(argv, workDir) {
+        var prefix = [
+            "env",
+            "-u", "QSG_RHI_BACKEND",
+            "-u", "QSG_RENDER_LOOP",
+            "-u", "QSG_USE_SIMPLE_ANIMATION_DRIVER",
+            "-u", "QML_PIXMAP_CACHE_LIMIT",
+            "-u", "mesa_glthread",
+            "-u", "VK_LOADER_DRIVERS_DISABLE",
+            "-u", "MALLOC_CONF",
+            "-u", "ELECTRON_RUN_AS_NODE"
+        ];
+        if (workDir && workDir !== "") {
+            prefix.push("-C");
+            prefix.push(workDir);
+        }
+        return prefix.concat(argv);
+    }
+
     // A Quickshell `execute()` nem tud a Terminal=true bejegyzesekkel mit
     // kezdeni: TTY nelkul inditja el oket, igy az nvim es minden mas TUI ablak
     // nelkul, arva folyamatkent maradna a hatterben. Ezeket sajat
     // terminalablakban inditjuk.
     function launchApp(app) {
+        var workDir = app.workingDirectory || "";
         if (app.runInTerminal === true) {
             var command = terminalArgv(app);
             if (command.length > 0) {
-                Quickshell.execDetached(command);
+                Quickshell.execDetached(cleanEnvCommand(command, workDir));
                 return ;
             }
+        }
+        var parsed = app.command || [];
+        var argv = [];
+        for (var i = 0; i < parsed.length; i++)
+            argv.push(parsed[i]);
+        if (argv.length > 0) {
+            Quickshell.execDetached(cleanEnvCommand(argv, workDir));
+            return ;
         }
         app.execute();
     }
@@ -672,6 +702,29 @@ PanelWindow {
 
     LauncherUi.EmojiData {
         id: emojiData
+    }
+
+    // Az ikon- es frecency-indexeles a boot nyugvopontja utan indul el a
+    // hatterben, de ha a felhasznalo hamarabb nyitja meg a launchert, azonnal.
+    Timer {
+        id: warmupTimer
+        interval: 2500
+        running: true
+        onTriggered: {
+            frecencyStore.ensureLoaded()
+            iconResolver.ensureLoaded()
+        }
+    }
+
+    Connections {
+        target: launcherWindow
+        function onOpenedChanged() {
+            if (launcherWindow.opened) {
+                warmupTimer.stop()
+                frecencyStore.ensureLoaded()
+                iconResolver.ensureLoaded()
+            }
+        }
     }
 
     LauncherUi.FrecencyStore {

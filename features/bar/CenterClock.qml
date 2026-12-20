@@ -57,13 +57,11 @@ Item {
                 Behavior on color { ColorAnimation { duration: 120 } }
             }
 
-            // A savok kozeprol nonek szet, nem az aljukrol: a sor ezert az elem
-            // fuggoleges kozepere all, ugyanoda, ahol media nelkul a hangjegy.
-            Row {
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.verticalCenter: parent.verticalCenter
+            // A hat csik helye fix, a magassaguk animacioja ne tordelje ujra a sort.
+            Item {
+                anchors.centerIn: parent
+                width: 6 * 2 + 5
                 height: 16
-                spacing: 1
                 visible: root.hasMediaSource
 
                 Repeater {
@@ -77,9 +75,11 @@ Item {
                         readonly property real normalizedLevel: Math.max(0, Math.min(1, rawLevel / 100))
                         readonly property real displayLevel: root.isPlaying ? normalizedLevel : 0
 
+                        x: index * (width + 1)
                         width: 2
                         height: 3 + displayLevel * 9
                         anchors.verticalCenter: parent.verticalCenter
+                        anchors.alignWhenCentered: false
                         radius: width / 2
                         color: root.popupOpen ? root.theme.accent : root.theme.foreground
 

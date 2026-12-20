@@ -663,9 +663,11 @@ PanelWindow {
         }
     }
 
+    // A ket teljes kepernyos FBO csak a tenyleges kinyitas/halvanyulas idejere
+    // kotodik forrasra: bongeszes kozben nem foglal extra teljes kepernyos VRAM-ot.
     ShaderEffectSource {
         id: stageSnapshot
-        sourceItem: stage
+        sourceItem: studio.revealing ? stage : null
         sourceRect: Qt.rect(0, -studio.barHeight, studio.width, studio.height + studio.barHeight)
         live: studio.revealing
         hideSource: false
@@ -674,7 +676,7 @@ PanelWindow {
 
     ShaderEffectSource {
         id: wallpaperSnapshot
-        sourceItem: backdrop
+        sourceItem: studio.revealing ? backdrop : null
         live: studio.revealing
         hideSource: false
         visible: false

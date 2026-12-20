@@ -45,6 +45,9 @@ Item {
         Behavior on color { ColorAnimation { duration: 180 } }
     }
 
+    readonly property real targetW: width > 0 ? width : Screen.width
+    readonly property real targetH: height > 0 ? height : Screen.height
+
     // Az eles kep. A `sourceSize` szandekosan ugyanaz a keplet, mint a
     // core/WallpaperController-ben: igy a zaraskor letrejovo kep ugyanabbol a
     // pixmap-gyorsitotarbol jon, mint az asztali hatterkep, es nem kell ujra
@@ -55,7 +58,9 @@ Item {
 
         anchors.fill: parent
         source: backgroundView.wallpaperSource
-        sourceSize: Qt.size(width * Screen.devicePixelRatio, height * Screen.devicePixelRatio)
+        sourceSize: Qt.size(
+            Math.round(backgroundView.targetW * Screen.devicePixelRatio),
+            Math.round(backgroundView.targetH * Screen.devicePixelRatio))
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: true
@@ -73,7 +78,8 @@ Item {
     MultiEffect {
         anchors.fill: parent
         source: wallpaperImage
-        visible: backgroundView.hasWallpaper
+        // Nyugalmi (ambient) allapotban blur=0: ne tartson aktiv blur FBO-t.
+        visible: backgroundView.hasWallpaper && (blur > 0 || scale > 1.0001 || saturation !== 0)
         autoPaddingEnabled: false
         blurEnabled: true
         blurMax: 32
@@ -124,6 +130,7 @@ Item {
         y: frame.lineY - rx
         width: rx * 2
         height: rx * 2
+        visible: opacity > 0
         opacity: backgroundView.filmed ? 1 : 0
         transform: Scale {
             origin.x: shade.rx
@@ -168,7 +175,7 @@ Item {
         fillMode: Image.Tile
         smooth: false
         cache: true
-        visible: backgroundView.hasWallpaper
+        visible: backgroundView.hasWallpaper && opacity > 0
         opacity: backgroundView.filmed ? 1 : 0
 
         Behavior on opacity { NumberAnimation { duration: backgroundView.settleDuration; easing.type: Easing.InOutQuad } }

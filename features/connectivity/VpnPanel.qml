@@ -206,42 +206,36 @@ Item {
                 }
             }
 
-            Flickable {
+            // Virtualizalt lista 110+ orszagra: csak a lathato sorok peldanyosulnak,
+            // es keresesnel nem epul ujra az osszes ListRow minden leutesre.
+            ListView {
+                id: countryList
+
                 width: parent.width
                 height: parent.height - 44
-                contentHeight: countryColumn.height
                 clip: true
+                spacing: 2
+                reuseItems: true
                 boundsBehavior: Flickable.StopAtBounds
+                model: vpnPanel.active ? visibleCountries : []
 
-                Column {
-                    id: countryColumn
+                SharedUi.WheelScroll { flickable: countryList }
 
-                    width: parent.width
-                    spacing: 2
+                delegate: SharedUi.ListRow {
+                    required property var modelData
 
-                    Repeater {
-                        model: visibleCountries
-
-                        SharedUi.ListRow {
-                            required property var modelData
-
-                            width: countryColumn.width
-                            height: 44
-                            theme: vpnPanel.theme
-                            glyph: modelData.code
-                            glyphFamily: "OpenMono Kinky"
-                            glyphSize: 10
-                            title: modelData.name
-                            trailing: "Connect"
-                            enabled: !vpnPanel.busy
-                            accessibleName: qsTr("Connect to %1").arg(modelData.name)
-                            onClicked: vpnPanel.controller.connectCountry(modelData.code)
-                        }
-
-                    }
-
+                    width: ListView.view.width
+                    height: 44
+                    theme: vpnPanel.theme
+                    glyph: modelData.code
+                    glyphFamily: "Inter"
+                    glyphSize: 10
+                    title: modelData.name
+                    trailing: "Connect"
+                    enabled: !vpnPanel.busy
+                    accessibleName: qsTr("Connect to %1").arg(modelData.name)
+                    onClicked: vpnPanel.controller.connectCountry(modelData.code)
                 }
-
             }
 
         }

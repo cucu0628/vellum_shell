@@ -53,13 +53,26 @@ Item {
         if (backend) backend.call("ai", "removeCustom", { "id": id })
     }
 
-    // Lazy topic: a daemon csak akkor kerdezi a szolgaltatokat, ha valaki nezi.
-    onActiveChanged: {
+    property bool _subscribed: false
+
+    function syncSubscription() {
         if (!backend) return
-        if (active) backend.subscribe("ai")
-        else backend.unsubscribe("ai")
+        if (active && !_subscribed) {
+            _subscribed = true
+            backend.subscribe("ai")
+        } else if (!active && _subscribed) {
+            _subscribed = false
+            backend.unsubscribe("ai")
+        }
     }
 
-    Component.onCompleted: if (backend && active) backend.subscribe("ai")
-    Component.onDestruction: if (backend && active) backend.unsubscribe("ai")
+    // Lazy topic: a daemon csak akkor kerdezi a szolgaltatokat, ha valaki nezi.
+    onActiveChanged: syncSubscription()
+    Component.onCompleted: syncSubscription()
+    Component.onDestruction: {
+        if (backend && _subscribed) {
+            _subscribed = false
+            backend.unsubscribe("ai")
+        }
+    }
 }
