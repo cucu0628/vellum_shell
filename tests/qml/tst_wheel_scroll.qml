@@ -19,7 +19,7 @@ Item {
         contentHeight: outerColumn.height
         boundsBehavior: Flickable.StopAtBounds
 
-        SharedUi.WheelScroll { flickable: outer }
+        SharedUi.WheelScroll { id: wheel; flickable: outer }
 
         Column {
             id: outerColumn
@@ -77,6 +77,28 @@ Item {
             mouseWheel(outer, 100, 200, 0, -120)
             mouseWheel(outer, 100, 200, 0, -120)
             tryCompare(outer, "contentY", 144)
+        }
+
+        function test_reverseFromVisiblePosition() {
+            outer.contentY = 150
+            wheel.scrollView(outer, -72, false)
+            wheel.scrollView(outer, -72, false)
+            wheel.scrollView(outer, 72, false)
+            tryCompare(outer, "contentY", 78)
+        }
+
+        function test_preciseInputTakesOver() {
+            wheel.scrollView(outer, -72, false)
+            wheel.scrollView(outer, -3, true)
+            compare(outer.contentY, 3)
+            verify(!wheel.scrollAnimation.running)
+        }
+
+        function test_reverseAtEdgeCancelsPendingMotion() {
+            wheel.scrollView(outer, -72, false)
+            wheel.scrollView(outer, 72, false)
+            verify(!wheel.scrollAnimation.running)
+            compare(outer.contentY, 0)
         }
 
         function test_stopsAtBounds() {

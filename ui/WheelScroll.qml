@@ -38,6 +38,12 @@ WheelHandler {
     // Igaz, ha a view gorgetheto volt ebbe az iranyba.
     function scrollView(view, delta, precise) {
         var animating = scrollAnimation.running && scrollAnimation.target === view
+        // Csak az azonos iranyu kereklepeseket gyujtjuk. Iranyvaltaskor es
+        // touchpadnel a lathato helyrol indulunk, a szelen is megallitva a mozgast.
+        if (animating && (precise || (handler.destination - view.contentY) * delta > 0)) {
+            scrollAnimation.stop()
+            animating = false
+        }
         var from = animating ? handler.destination : view.contentY
         var to = handler.clamp(view, from - delta)
         if (to === from)
