@@ -21,7 +21,7 @@
   --arrowpanel-color: #f6dce8 !important;
   --arrowpanel-background: #241824 !important;
   --zen-navigator-toolbox-background: #17111a !important;
-  --zen-main-browser-background: #100b12 !important;
+  --zen-main-browser-background: #17111a !important;
   --zen-main-browser-background-toolbar: #17111a !important;
 }
 
@@ -151,8 +151,8 @@ menupopup :is(menu, menuitem)[disabled] :is(.menu-text, .menu-accel) {
 }
 
 #zen-browser-background {
-  background-color: #100b12 !important;
-  --zen-main-browser-background: #100b12 !important;
+  background-color: #17111a !important;
+  --zen-main-browser-background: #17111a !important;
   --zen-background-opacity: 1 !important;
 }
 
@@ -180,11 +180,32 @@ menupopup :is(menu, menuitem)[disabled] :is(.menu-text, .menu-accel) {
 }
 
 /* The floating compact-mode sidebar draws its own rounded background;
-   a filled toolbox would show as a square block behind it. The sidebar
-   splitter stays Zen's transparent, hidden handle: painted, it overlaps
-   the right edge of the compact sidebar. */
+   a filled toolbox would show as a square block behind it. The frame
+   around the page uses the toolbar color, so the sidebar's padding,
+   where the splitter sits, blends in. */
 #navigator-toolbox {
   background: transparent !important;
+}
+
+/* Zen fades the sidebar splitter in to 0.8 on hover, a near-solid accent
+   bar. Keep it hidden at rest, a faint hint on hover and full only while
+   resizing. In compact mode Zen shifts it over the floating sidebar's
+   edge, so there it only shows during a resize. */
+#zen-sidebar-splitter {
+  background: #f2a7c6 !important;
+  opacity: 0 !important;
+
+  &:hover {
+    opacity: 0.35 !important;
+  }
+
+  &[zen-resizing="true"] {
+    opacity: 0.8 !important;
+  }
+
+  :root[zen-compact-mode="true"] &:not([zen-resizing="true"]) {
+    opacity: 0 !important;
+  }
 }
 
 .urlbar-background {
