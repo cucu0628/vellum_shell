@@ -9,6 +9,7 @@ Rectangle {
     property alias text: input.text
     // Jelszomezokent: TextInput.Password.
     property alias echoMode: input.echoMode
+    readonly property alias inputFocused: input.activeFocus
     property bool opened: false
     property string indicator: "⌕"
     property string placeholder: "Search..."
@@ -37,6 +38,11 @@ Rectangle {
 
     function selectAll() {
         input.selectAll()
+    }
+
+    // Reszleges kijeloles, pl. egy fajlnev torzse a kiterjesztes nelkul.
+    function select(start, end) {
+        input.select(start, end)
     }
 
     height: 40

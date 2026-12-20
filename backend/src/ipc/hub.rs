@@ -161,6 +161,7 @@ impl Hub {
         let mut runtimes = self.runtimes.lock().await;
         let entry = runtimes.entry(name).or_insert(TopicRuntime { subscribers: 0, task: None });
         entry.subscribers += 1;
+        module.subscribers_changed(external(module.as_ref(), entry.subscribers));
 
         if entry.subscribers == 1 && entry.task.is_none() {
             let module = Arc::clone(module);
@@ -248,6 +249,7 @@ impl Hub {
             return;
         };
         entry.subscribers = entry.subscribers.saturating_sub(1);
+        module.subscribers_changed(external(module.as_ref(), entry.subscribers));
 
         if entry.subscribers == 0
             && let Some(task) = entry.task.take()
@@ -256,6 +258,12 @@ impl Hub {
             task.abort();
         }
     }
+}
+
+/// A kulso feliratkozok szama: az `always_on` modulokat a daemon maga is
+/// tartja egy feliratkozassal, ami nem kliens.
+fn external(module: &dyn Module, subscribers: usize) -> usize {
+    subscribers.saturating_sub(usize::from(module.always_on()))
 }
 
 #[cfg(test)]
@@ -370,5 +378,49 @@ mod tests {
             after_release,
             "a hurok a leiratkozas utan is futott"
         );
+    }
+
+    /// Mindig futo modul, ami a kulso feliratkozok szamat jegyzi.
+    struct Watched {
+        seen: Arc<StdRwLock<Vec<usize>>>,
+    }
+
+    #[async_trait::async_trait]
+    impl Module for Watched {
+        fn name(&self) -> &'static str {
+            "watched"
+        }
+
+        fn describe(&self) -> ModuleDescription {
+            ModuleDescription {
+                topic: "watched",
+                summary: "teszt modul",
+                streams: false,
+                methods: Vec::new(),
+            }
+        }
+
+        fn always_on(&self) -> bool {
+            true
+        }
+
+        fn subscribers_changed(&self, subscribers: usize) {
+            self.seen.write().unwrap().push(subscribers);
+        }
+    }
+
+    /// A daemon sajat feliratkozasa egy `always_on` modulon nem kliens.
+    #[tokio::test(start_paused = true)]
+    async fn modules_hear_only_external_subscribers() {
+        let seen = Arc::new(StdRwLock::new(Vec::new()));
+        let hub = Hub::new(vec![Arc::new(Watched { seen: Arc::clone(&seen) }) as Arc<dyn Module>]);
+
+        hub.acquire("watched").await.unwrap();
+        hub.acquire("watched").await.unwrap();
+        hub.acquire("watched").await.unwrap();
+        hub.release("watched").await;
+        hub.release("watched").await;
+
+        assert_eq!(*seen.read().unwrap(), vec![0, 1, 2, 1, 0]);
     }
 }

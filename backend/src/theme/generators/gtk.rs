@@ -22,16 +22,46 @@ pub fn generate(palette: &Palette) -> Result<Option<(PathBuf, bool)>> {
             crate::proc::SHORT,
         );
 
-        // A portalok gyorsitotarazzak a temat; ujrainditas nelkul a GTK appok a
-        // regi szineket mutatnak a kovetkezo bejelentkezesig.
-        crate::proc::run_quiet(
-            "systemctl",
-            &["--user", "restart", "xdg-desktop-portal-gtk.service", "xdg-desktop-portal.service"],
-            crate::proc::LONG,
-        );
+        // A GTK portal gyorsitotarazza a temat; ujrainditas nelkul a GTK appok
+        // a regi szineket mutatnak a kovetkezo bejelentkezesig. Ha a Settings
+        // feluletet mar a Vellum portal szolgalja ki, az maga jelzi a valtozast
+        // (`SettingChanged`), es az ujrainditas csak a futo portal-keresek
+        // (pl. egy nyitott fajlvalaszto) megszakitasa lenne.
+        if !vellum_serves_settings(&paths::config_dir()) {
+            crate::proc::run_quiet(
+                "systemctl",
+                &[
+                    "--user",
+                    "restart",
+                    "xdg-desktop-portal-gtk.service",
+                    "xdg-desktop-portal.service",
+                ],
+                crate::proc::LONG,
+            );
+        }
     }
 
     Ok(Some((output, changed)))
+}
+
+/// A felhasznaloi `*-portals.conf` a Vellum backendre iranyitja-e a Settings
+/// feluletet (`scripts/portal enable`).
+fn vellum_serves_settings(config_dir: &std::path::Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(config_dir.join("xdg-desktop-portal")) else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        (name == "portals.conf" || name.ends_with("-portals.conf"))
+            && std::fs::read_to_string(entry.path()).is_ok_and(|text| {
+                text.lines().any(|line| {
+                    line.trim()
+                        .strip_prefix("org.freedesktop.impl.portal.Settings=")
+                        .is_some_and(|value| value.trim().starts_with("vellum"))
+                })
+            })
+    })
 }
 
 fn vars(palette: &Palette) -> Vars {
@@ -69,4 +99,27 @@ fn vars(palette: &Palette) -> Vars {
     vars.insert("ERROR_FOREGROUND".into(), error_foreground);
     vars.insert("ACCENT_FOREGROUND".into(), accent_foreground);
     vars
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_vellum_settings_backend_is_detected_from_portals_conf() {
+        let root = std::env::temp_dir().join(format!("vellum-gtk-portal-{}", std::process::id()));
+        let dir = root.join("xdg-desktop-portal");
+        let _ = std::fs::remove_dir_all(&root);
+        assert!(!vellum_serves_settings(&root));
+
+        std::fs::create_dir_all(&dir).unwrap();
+        let conf = dir.join("hyprland-portals.conf");
+        std::fs::write(&conf, "[preferred]\ndefault=hyprland;gtk\n").unwrap();
+        assert!(!vellum_serves_settings(&root));
+
+        std::fs::write(&conf, "[preferred]\norg.freedesktop.impl.portal.Settings=vellum\n")
+            .unwrap();
+        assert!(vellum_serves_settings(&root));
+        let _ = std::fs::remove_dir_all(&root);
+    }
 }

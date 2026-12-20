@@ -51,6 +51,8 @@ ShellRoot {
     // Ugyanigy a beallitasok: a fo shell a kozos tarolot adja at, az onallo
     // LockShell.qml csak olvaso peldanyt epit.
     property var shellSettings: null
+    // Egy alkalmazas gatolja a tetlenseget: az automatikus zarolas var.
+    property bool idleInhibited: false
     readonly property var effectiveSettings: shellSettings ? shellSettings : ownSettings.item
     // A zárolt ciklus egyetlen igazságforrása: ez hajtja a WlSessionLockot és az ütemezőket is.
     property bool sessionActive: false
@@ -211,6 +213,7 @@ ShellRoot {
 
     Core.IdleWatch {
         active: root.idleLockMinutes > 0 && !root.sessionActive
+        inhibited: root.idleInhibited
         timeout: root.idleLockMinutes * 60
         respectInhibitors: true
         onIsIdleChanged: if (isIdle) root.lockNow()

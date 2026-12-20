@@ -8,16 +8,33 @@ use crate::theme;
 use anyhow::Result;
 use async_trait::async_trait;
 use serde_json::{Value, json};
-use std::sync::Arc;
+use std::collections::VecDeque;
+use std::sync::{Arc, Mutex};
+use std::time::SystemTime;
+
+const PREVIEW_CACHE_CAP: usize = 24;
+
+#[derive(Clone, PartialEq, Eq)]
+struct PreviewKey {
+    path: String,
+    len: u64,
+    modified: Option<SystemTime>,
+}
+
+impl PreviewKey {
+    fn for_path(path: &str) -> Option<Self> {
+        let meta = std::fs::metadata(path).ok()?;
+        Some(Self { path: path.to_string(), len: meta.len(), modified: meta.modified().ok() })
+    }
+}
 
 pub struct Theme {
-    /// A temat modosito muveletek sorbaallitasa.
-    ///
-    /// Az `apply` es a `setWallpaper` ugyanazokat az allapotfajlokat es
-    /// generalt kimeneteket irja. Parhuzamosan futva ket temavaltas
-    /// osszekeveredhet: az egyik palettajaval generalt fajlok mellett a masik
-    /// slugja maradna bejegyezve.
-    mutation: tokio::sync::Mutex<()>,
+    /// A legutobb kitolt allapot: egy valtozas a sajat hivasunkbol es a
+    /// `theme::changes()` jelzesbol is erkezik, de csak egyszer toljuk ki.
+    last: Mutex<Option<Value>>,
+    /// Kis LRU-szeru gyorsitotar a hatterkep-elonezeti palettakhoz, hogy a
+    /// valasztoban vissza- es elorelepkedes ne dekodolja ujra ugyanazt a kepet.
+    preview_cache: Mutex<VecDeque<(PreviewKey, Value)>>,
 }
 
 impl Default for Theme {
@@ -28,7 +45,16 @@ impl Default for Theme {
 
 impl Theme {
     pub fn new() -> Self {
-        Self { mutation: tokio::sync::Mutex::new(()) }
+        Self { last: Mutex::new(None), preview_cache: Mutex::new(VecDeque::new()) }
+    }
+
+    fn push(&self, sink: &StateSink) {
+        let snapshot = Self::snapshot();
+        let mut last = self.last.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+        if last.as_ref() != Some(&snapshot) {
+            *last = Some(snapshot.clone());
+            sink.push(snapshot);
+        }
     }
 
     /// A topic tartalma: az aktiv paletta minden kulcsa, plusz a slug es a
@@ -83,18 +109,25 @@ impl Module for Theme {
     }
 
     async fn run(self: Arc<Self>, sink: StateSink) -> Result<()> {
-        sink.push(Self::snapshot());
-        // Nincs mit pollozni: a valtozast mindig a sajat `apply` parancsunk
-        // valtja ki, es az maga tolja ki az uj allapotot.
+        // Ujrainditaskor (uj feliratkozo) a teljes allapot ujra kimegy.
+        *self.last.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = None;
+        let mut changes = theme::changes();
+        self.push(&sink);
+        // Nincs mit pollozni: a temat csak a daemon valtoztatja -- a sajat
+        // `apply` hivasunk vagy a portal Wallpaper-felulete --, es mindketto
+        // jelez.
+        while changes.changed().await.is_ok() {
+            self.push(&sink);
+        }
         std::future::pending::<()>().await;
         Ok(())
     }
 
     async fn call(self: Arc<Self>, method: &str, params: Value, sink: &StateSink) -> Result<Value> {
         match method {
-            "list" => Ok(json!(theme::list())),
+            "list" => Ok(tokio::task::spawn_blocking(|| json!(theme::list())).await?),
 
-            "read" => Ok(Self::snapshot()),
+            "read" => Ok(tokio::task::spawn_blocking(Self::snapshot).await?),
 
             "apply" => {
                 let slug = params
@@ -109,13 +142,13 @@ impl Module for Theme {
                 // daemon egyszalu futtatojat.
                 let slug = slug.to_string();
                 let wallpaper = wallpaper.map(str::to_string);
-                let _mutation = self.mutation.lock().await;
+                let _mutation = theme::mutation().lock().await;
                 let report = tokio::task::spawn_blocking(move || {
                     theme::apply(&slug, wallpaper.as_deref(), zen)
                 })
                 .await??;
 
-                sink.push(Self::snapshot());
+                self.push(sink);
                 Ok(json!(report))
             }
 
@@ -123,14 +156,18 @@ impl Module for Theme {
                 let path = params
                     .get("path")
                     .and_then(Value::as_str)
-                    .ok_or_else(|| ModuleError::invalid_params("hianyzik a 'path'"))?;
-                let _mutation = self.mutation.lock().await;
-                theme::set_wallpaper(path)?;
-                sink.push(Self::snapshot());
+                    .ok_or_else(|| ModuleError::invalid_params("hianyzik a 'path'"))?
+                    .to_string();
+                let _mutation = theme::mutation().lock().await;
+                let path_for_io = path.clone();
+                // A `set_wallpaper` a greeter hatterkepet is ujrakodolhatja,
+                // ezert blokkolo szalon futtatjuk, ne allitsa meg a daemont.
+                tokio::task::spawn_blocking(move || theme::set_wallpaper(&path_for_io)).await??;
+                self.push(sink);
                 Ok(json!({ "wallpaper": path }))
             }
 
-            "wallpapers" => Ok(json!(theme::wallpapers())),
+            "wallpapers" => Ok(tokio::task::spawn_blocking(|| json!(theme::wallpapers())).await?),
 
             // Csak olvas: a valaszto ezzel mutatja meg a dinamikus palettat,
             // mielott barmit is kiirnank a lemezre.
@@ -141,12 +178,40 @@ impl Module for Theme {
                     .ok_or_else(|| ModuleError::invalid_params("hianyzik a 'wallpaper'"))?
                     .to_string();
 
-                // A kvantalas nagy kepeknel szazezer pixelt olvas: blokkolo szal.
-                let palette =
-                    tokio::task::spawn_blocking(move || theme::preview_dynamic(&wallpaper))
-                        .await??;
+                let module = Arc::clone(&self);
+                // A kvantalas nagy kepeket dekodol: blokkolo szal, elotte
+                // (utvonal, meret, mtime) alapu gyorsitotarral.
+                let colors = tokio::task::spawn_blocking(move || -> Result<Value> {
+                    let key = PreviewKey::for_path(&wallpaper);
+                    if let Some(ref k) = key {
+                        let mut cache = module
+                            .preview_cache
+                            .lock()
+                            .unwrap_or_else(|poisoned| poisoned.into_inner());
+                        if let Some(pos) = cache.iter().position(|(cached, _)| cached == k) {
+                            let entry = cache.remove(pos).unwrap();
+                            let value = entry.1.clone();
+                            cache.push_back(entry);
+                            return Ok(value);
+                        }
+                    }
 
-                Ok(json!({ "colors": palette.to_json() }))
+                    let colors = json!(theme::preview_dynamic(&wallpaper)?.to_json());
+                    if let Some(k) = key {
+                        let mut cache = module
+                            .preview_cache
+                            .lock()
+                            .unwrap_or_else(|poisoned| poisoned.into_inner());
+                        if cache.len() >= PREVIEW_CACHE_CAP {
+                            cache.pop_front();
+                        }
+                        cache.push_back((k, colors.clone()));
+                    }
+                    Ok(colors)
+                })
+                .await??;
+
+                Ok(json!({ "colors": colors }))
             }
 
             other => Err(ModuleError::UnknownMethod(other.to_string()).into()),

@@ -15,6 +15,7 @@ pub mod health;
 pub mod hypr;
 pub mod netsecrets;
 pub mod network;
+pub mod portal;
 pub mod privacy;
 pub mod removable;
 pub mod session;
@@ -33,6 +34,7 @@ pub fn registry() -> Vec<Arc<dyn Module>> {
         Arc::new(theme::Theme::new()),
         Arc::new(network::Network::new()),
         Arc::new(netsecrets::NetSecrets::new()),
+        Arc::new(portal::Portal::new()),
         Arc::new(hypr::Hypr::new()),
         Arc::new(removable::Removable::new()),
         Arc::new(privacy::Privacy::new()),

@@ -76,6 +76,7 @@ const CONTRACT: &[(&str, &[&str])] = &[
             "setWifiEnabled(enabled)",
         ],
     ),
+    ("portal", &["cancel(id)", "resolve(path)", "respond(id)"]),
     ("privacy", &[]),
     ("removable", &["mount(path)", "powerOff(path)", "unmount(path)"]),
     ("session", &["setLocked(locked)", "sleepReady()"]),

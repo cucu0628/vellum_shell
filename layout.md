@@ -46,6 +46,17 @@ vellum_shell/
 │   │   │   ├── mod.rs
 │   │   │   ├── netsecrets.rs         # NetworkManager secret agent: jelszókérés a shellben
 │   │   │   ├── network.rs            # Aktív kapcsolat, LAN cím, VPN jelenlét
+│   │   │   ├── portal/
+│   │   │   │   ├── mod.rs            # xdg-desktop-portal backend (mindig fut): kérések, shell-válasz, GTK-tartalék
+│   │   │   │   ├── dialogs.rs        # AppChooser, Access, Account, DynamicLauncher
+│   │   │   │   ├── email.rs          # Email: xdg-email indítása
+│   │   │   │   ├── filechooser.rs    # FileChooser: megnyitás, mentés, mappa
+│   │   │   │   ├── gvariant.rs       # GVariant szövegformátum (gsettings kimenete) olvasása
+│   │   │   │   ├── inhibit.rs        # Inhibit: logind zárak, tétlenség-gátlás, munkamenet-figyelő
+│   │   │   │   ├── notification.rs   # Notification: továbbítás az értesítési szervernek
+│   │   │   │   ├── print.rs          # Print: továbbítás a GTK portálnak
+│   │   │   │   ├── settings.rs       # Settings: appearance a témából, GSettings, változásjelzés
+│   │   │   │   └── wallpaper.rs      # Wallpaper: előnézet, másolás, beállítás a téma-motorral
 │   │   │   ├── privacy.rs            # Kamerát használó folyamatok
 │   │   │   ├── removable.rs          # Cserélhető adathordozók udisks2-n
 │   │   │   ├── session.rs            # Zárolás alvás előtt (logind delay inhibitor)
@@ -239,6 +250,11 @@ vellum_shell/
 │   │   └── VolumeOsd.qml             # Hangerő OSD
 │   ├── polkit/
 │   │   └── PolkitDialog.qml          # Polkit hitelesítési ügynök
+│   ├── portal/
+│   │   ├── AppChooserDialog.qml      # „Megnyitás ezzel” lista
+│   │   ├── FileChooserDialog.qml     # Megnyitás/mentés overlay: helyek, mappalista, szűrők
+│   │   ├── PortalController.qml      # A `portal` topic kliense (válasz, elvetés, útvonal, gátlások)
+│   │   └── PortalPromptDialog.qml    # Engedély, fiókadat, indító és háttérkép kérése
 │   ├── privacy/
 │   │   └── PrivacyPopup.qml          # Mikrofont/kamerát használó appok listája
 │   ├── removable/
@@ -315,6 +331,7 @@ vellum_shell/
 │   ├── fastfetch-panel               # Az about ablak tartalma
 │   ├── build-shaders                 # .frag -> .qsb (csak shader szerkesztése után)
 │   ├── screensaver-cursor            # Egérmutató elrejtése a képernyővédő alatt
+│   ├── portal                        # A Vellum portál-backend be/ki az xdg-desktop-portalban
 │   ├── floating-terminal
 │   ├── greeter-install               # greetd greeter telepítése / előnézete
 │   ├── keybindings-list
@@ -532,6 +549,14 @@ Az alsóbb réteg nem importálhat magasabb réteget. A `core/` nem importál `f
   `weather`, `calendar`, `session`, `brightness`; csak hívható: `audio`.
 - `netsecrets`: a shell a NetworkManager secret agentje (Wi-Fi, 802.1X, PPPoE),
   csak amíg fut; az `nm-applet` már nem indul.
+- `portal`: a daemon az xdg-desktop-portal backendje a GTK portál helyett
+  (FileChooser, AppChooser, Access, Account, DynamicLauncher, Wallpaper,
+  Notification, Inhibit, Email, Settings; a Print a GTK-é marad). A párbeszédeket
+  a shell rajzolja (`features/portal/`). A daemon a portál-nevet mindig fogja,
+  mert a frontend csak induláskor választ backendet; ha a shell nem iratkozott
+  fel, a párbeszédet változatlanul a GTK backendnek adja tovább. A portálos
+  tétlenség-gátlás a képernyővédőt és az automatikus zárolást is megállítja.
+  Bekapcsolás: `scripts/portal enable`.
 - A backend systemd user service-ként indul bejelentkezéskor; a futó példány
   jelenti a git revízióját (`vellum ping`).
 - Settings app (`features/settings/`) igazi `FloatingWindow` ablakban, kereshető,

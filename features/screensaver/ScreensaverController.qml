@@ -20,6 +20,9 @@ Item {
     required property var focusedScreenProvider
     // Igaz, amig a munkamenet zarolva van.
     property bool blocked: false
+    // Egy alkalmazas gatolja a tetlenseget: a kepernyovedo magatol nem indul,
+    // kezzel viszont igen.
+    property bool idleInhibited: false
 
     // Percben, a `settings.json` `screensaver.idleMinutes` kulcsabol (a Settings
     // System oldala irja); 0 vagy hianyzo ertek = kikapcsolva.
@@ -130,6 +133,7 @@ Item {
     // Core.IdleWatch: a beallitas kesobb erkezik, mint ahogy a figyelo letrejon.
     Core.IdleWatch {
         active: controller.idleMinutes > 0 && !controller.blocked
+        inhibited: controller.idleInhibited
         timeout: controller.idleMinutes * 60
         respectInhibitors: true
         onIsIdleChanged: if (isIdle) controller.startFromIdle()

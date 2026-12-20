@@ -156,6 +156,12 @@ pub trait Module: Send + Sync + 'static {
         false
     }
 
+    /// Ertesites, amikor a topic kulso feliratkozoinak szama valtozik. Az
+    /// `always_on` modulok daemon altal tartott feliratkozasa nem szamit bele.
+    /// Ritkan kell: a fajlvalaszto ebbol tudja, van-e shell, ami megjelenitse a
+    /// kerdest. A hub zarja alatt fut, ezert legyen rovid es ne varakozzon.
+    fn subscribers_changed(&self, _subscribers: usize) {}
+
     /// Parancsok. A `sink` azert van itt is, hogy egy parancs (pl. `theme.apply`)
     /// azonnal kozzetehesse az uj allapotot.
     async fn call(

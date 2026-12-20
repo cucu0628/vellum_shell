@@ -37,6 +37,9 @@ Rectangle {
     property bool interactive: true
     property int acceptedButtons: Qt.LeftButton
     property string accessibleName: title
+    // false: a sor nem kerul a Tab-lancba; egy hosszu listat (pl. egy mappa
+    // tartalmat) a lista maga vezerel billentyuzetrol.
+    property bool focusable: true
     // Sajat gombok a sor jobb szelen (pl. Mount / Eject).
     default property alias actions: actionRow.data
 
@@ -64,6 +67,7 @@ Rectangle {
 
         anchors.fill: parent
         enabled: row.interactive
+        activeFocusOnTab: row.focusable && row.interactive && row.visible
         theme: row.theme
         focusRadius: row.radius
         acceptedButtons: row.acceptedButtons

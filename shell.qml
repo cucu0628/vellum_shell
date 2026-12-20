@@ -21,6 +21,7 @@ import "features/connectivity" as ConnectivityFeature
 import "features/notifications" as NotificationFeature
 import "features/osd" as OsdFeature
 import "features/polkit" as PolkitFeature
+import "features/portal" as PortalFeature
 import "features/privacy" as PrivacyFeature
 import "features/removable" as RemovableFeature
 import "features/screensaver" as ScreensaverFeature
@@ -680,6 +681,7 @@ ShellRoot {
         id: lockRoot
         backend: shellRoot.shellBackend
         shellSettings: shellRoot.shellSettings
+        idleInhibited: portal.idleInhibited
     }
 
     ScreensaverFeature.ScreensaverController {
@@ -691,6 +693,7 @@ ShellRoot {
         focusedScreenProvider: function() { return shellRoot.focusedScreen() }
         // Kontrollerrel jatszva nincs billentyu- vagy egerbemenet.
         blocked: lockRoot.sessionActive || gameMode.active
+        idleInhibited: portal.idleInhibited
     }
 
     NotificationFeature.NotificationsHost {
@@ -724,6 +727,53 @@ ShellRoot {
             sourceComponent: Component {
                 ConnectivityFeature.NetworkSecretDialog {
                     agent: networkSecretAgent
+                    theme: shellRoot.shellTheme
+                    screenProvider: function() { return shellRoot.focusedScreen() }
+                }
+            }
+        }
+    }
+
+    // Az xdg-desktop-portal kerdesei (fajl, alkalmazas, engedely, fiok,
+    // indito, hatterkep). A backend csak addig kuldi ide a kerdest, amig a
+    // controller feliratkozik; kulonben a GTK ablakai nyilnak meg.
+    PortalFeature.PortalController {
+        id: portal
+        backend: shellRoot.shellBackend
+    }
+
+    Item {
+        width: 0
+        height: 0
+        visible: false
+
+        Loader {
+            active: portal.dialog === "file"
+            sourceComponent: Component {
+                PortalFeature.FileChooserDialog {
+                    agent: portal
+                    theme: shellRoot.shellTheme
+                    screenProvider: function() { return shellRoot.focusedScreen() }
+                }
+            }
+        }
+
+        Loader {
+            active: portal.dialog === "appChooser"
+            sourceComponent: Component {
+                PortalFeature.AppChooserDialog {
+                    agent: portal
+                    theme: shellRoot.shellTheme
+                    screenProvider: function() { return shellRoot.focusedScreen() }
+                }
+            }
+        }
+
+        Loader {
+            active: ["access", "account", "launcher", "wallpaper"].indexOf(portal.dialog) >= 0
+            sourceComponent: Component {
+                PortalFeature.PortalPromptDialog {
+                    agent: portal
                     theme: shellRoot.shellTheme
                     screenProvider: function() { return shellRoot.focusedScreen() }
                 }
