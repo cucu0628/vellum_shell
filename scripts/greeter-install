@@ -81,6 +81,7 @@ install_tree() {
   install -m 644 "$base"/features/lock/*.png "$staging/features/lock/"
   install -m 644 "$base"/features/lock/*.js "$staging/features/lock/"
   install -m 644 "$base"/ui/*.qml "$staging/ui/"
+  install -m 644 "$base"/ui/*.js "$staging/ui/"
   install -m 644 "$base/greeter/hyprland.lua" "$staging/hyprland.lua"
   local font_source
   for font_source in "${font_sources[@]}"; do
