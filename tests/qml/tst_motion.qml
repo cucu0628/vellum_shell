@@ -38,6 +38,30 @@ TestCase {
         frame.animated = true
     }
 
+    // Zart allapotbol a nyitas az ablak kovetkezo kepkockajara var, es csak
+    // azutan indul -- igy az elso, lassu kepkocka nem nyeli el az ut elejet.
+    function test_open_waits_for_frame() {
+        frame.shown = true
+        compare(frame.reveal, 0)
+        verify(frame.awaitingFrame)
+        frame.shown = false
+        verify(!frame.awaitingFrame)
+        frame.shown = true
+        frame.animated = false
+        verify(!frame.awaitingFrame)
+        compare(frame.reveal, 1)
+        frame.animated = true
+        frame.shown = false
+        tryCompare(frame, "reveal", 0)
+        frame.shown = true
+        tryVerify(() => frame.reveal > 0 && frame.reveal < 1)
+        verify(!frame.awaitingFrame)
+        tryCompare(frame, "reveal", 1)
+        frame.animated = false
+        frame.shown = false
+        frame.animated = true
+    }
+
     function test_release_settles() {
         mousePress(button, 30, 15)
         tryCompare(button, "scale", 0.96)

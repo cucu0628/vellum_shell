@@ -48,12 +48,28 @@ Item {
     readonly property int leftInset: attached && leftEar ? cornerRadius : 0
     readonly property int rightInset: attached && rightEar ? cornerRadius : 0
 
-    function syncReveal() {
+    // Zart allapotbol nyitva az ablak altalaban most kepzodik le (layer-shell
+    // configure, uj scene graph, lusta popupnal a Loader is): az elso kepkockaja
+    // kesik, a falioras animacio pedig addigra az ut elejet "lejatszotta", igy a
+    // lap beugrana. Ezert a nyitas az ablak kovetkezo kirajzolt kepkockajaval
+    // indul; ha az nem jon, a tartalek idozito inditja.
+    property bool awaitingFrame: false
+
+    function syncReveal(frameReady) {
         revealAnimation.stop()
+        awaitingFrame = false
+        frameFallback.stop()
         var target = shown ? 1 : 0
         var distance = Math.abs(target - reveal)
         if (!animated || distance < 0.001) {
             reveal = target
+            return
+        }
+        var win = Window.window
+        if (shown && reveal === 0 && frameReady !== true && win) {
+            awaitingFrame = true
+            frameFallback.start()
+            win.update()
             return
         }
         // Iranyvaltaskor csak a hatralevo utra adjunk idot.
@@ -66,10 +82,26 @@ Item {
     }
 
     onShownChanged: syncReveal()
-    onAnimatedChanged: if (!animated && revealAnimation.running) syncReveal()
+    onAnimatedChanged: if (!animated && (revealAnimation.running || awaitingFrame)) syncReveal()
     // Lusta betoltesnel a popup mar nyitva jon letre: kulon el kell inditani
     // a nyitast, kulonben az elso megjelenes animacio nelkul ugrana be.
     Component.onCompleted: syncReveal()
+
+    Connections {
+        target: frame.awaitingFrame ? frame.Window.window : null
+        ignoreUnknownSignals: true
+
+        function onFrameSwapped() {
+            if (frame.awaitingFrame) frame.syncReveal(true)
+        }
+    }
+
+    Timer {
+        id: frameFallback
+
+        interval: 100
+        onTriggered: if (frame.awaitingFrame) frame.syncReveal(true)
+    }
 
     SlideMotion {
         id: revealAnimation
