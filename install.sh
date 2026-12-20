@@ -45,6 +45,7 @@ arch_repo_packages=(
   grep
   gum
   hyprland
+  hyprland-guiutils
   imagemagick
   inetutils
   inter-font
@@ -157,8 +158,11 @@ fedora_packages=(
   yaru-icon-theme
 )
 
+# A hyprland-guiutils a Hyprland parbeszedeit adja (pl. ANR, engedelykeres);
+# a Hyprland csak gyenge fuggosegkent huzna be, amit itt kikapcsolunk.
 fedora_hyprland_packages=(
   hyprland
+  hyprland-guiutils
   xdg-desktop-portal-hyprland
 )
 
