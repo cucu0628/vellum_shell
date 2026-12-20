@@ -17,7 +17,9 @@ use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::os::fd::{AsFd, AsRawFd, FromRawFd, OwnedFd};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc as std_mpsc;
+use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 use wayland_client::backend::ObjectId;
 use wayland_client::globals::{GlobalListContents, registry_queue_init};
@@ -66,9 +68,14 @@ pub enum Command {
 pub struct Control {
     tx: std_mpsc::Sender<Command>,
     wake: Arc<OwnedFd>,
+    generation: Arc<AtomicU64>,
 }
 
 impl Control {
+    pub fn generation(&self) -> u64 {
+        self.generation.load(Ordering::Acquire)
+    }
+
     pub fn send(&self, command: Command) -> Result<()> {
         self.tx.send(command).map_err(|_| anyhow!("a vagolap-figyelo leallt"))?;
         // Egy bajt a pipe-ba: felebreszti a pollt a Wayland-szalon.
@@ -82,7 +89,7 @@ impl Control {
 /// Elinditja a figyelo szalat. Ha nincs Wayland-kapcsolat vagy a compositor
 /// nem tamogatja a protokollt, azonnal hibat ad.
 pub fn spawn(
-    events: mpsc::UnboundedSender<WatchEvent>,
+    events: mpsc::Sender<WatchEvent>,
 ) -> Result<(Control, std::thread::JoinHandle<Result<()>>)> {
     let conn = Connection::connect_to_env().context("nincs Wayland-kapcsolat")?;
     let (globals, mut queue) =
@@ -98,18 +105,19 @@ pub fn spawn(
     let (wake_read, wake_write) = pipe()?;
     let (tx, rx) = std_mpsc::channel();
 
+    let generation = Arc::new(AtomicU64::new(0));
     let mut state = State {
         events,
         offers: HashMap::new(),
         source: None,
         had_selection: false,
-        generation: 0,
+        generation: Arc::clone(&generation),
         finished: false,
     };
     // Az elso korben a compositor elkuldi a mostani vagolapot is.
     queue.roundtrip(&mut state).context("Wayland roundtrip")?;
 
-    let control = Control { tx, wake: Arc::new(wake_write) };
+    let control = Control { tx, wake: Arc::new(wake_write), generation };
     let handle = std::thread::Builder::new().name("vellum-clipboard".into()).spawn(move || {
         let result =
             event_loop(&conn, &mut queue, &mut state, &manager, &device, &qh, &wake_read, &rx);
@@ -184,11 +192,11 @@ fn event_loop(
             while let Ok(command) = commands.try_recv() {
                 match command {
                     Command::SetSelection { only_if_generation: Some(expected), .. }
-                        if expected != state.generation =>
+                        if expected != state.generation.load(Ordering::Acquire) =>
                     {
                         tracing::debug!(
                             expected,
-                            current = state.generation,
+                            current = state.generation.load(Ordering::Acquire),
                             "a vagolap kozben megvaltozott, nem allitjuk vissza"
                         );
                     }
@@ -208,7 +216,7 @@ fn event_loop(
 }
 
 struct State {
-    events: mpsc::UnboundedSender<WatchEvent>,
+    events: mpsc::Sender<WatchEvent>,
     /// Az eppen ismert ajanlatok es a felkinalt tipusaik.
     offers: HashMap<ObjectId, Vec<String>>,
     /// A sajat, eppen aktiv forrasunk es a kiszolgalando tartalom.
@@ -216,17 +224,17 @@ struct State {
     /// Lattunk-e mar tartalmat ebben a munkamenetben (kiurulas felismeresehez).
     had_selection: bool,
     /// Minden `selection` esemeny (uj tartalom vagy kiurulas) noveli.
-    generation: u64,
+    generation: Arc<AtomicU64>,
     /// A compositor visszavonta az eszkozt (pl. a seat megszunt).
     finished: bool,
 }
 
 impl State {
     fn on_selection(&mut self, offer: Option<ZwlrDataControlOfferV1>) {
-        self.generation += 1;
+        let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
         let Some(offer) = offer else {
             if self.had_selection {
-                let _ = self.events.send(WatchEvent::Cleared { generation: self.generation });
+                let _ = self.events.try_send(WatchEvent::Cleared { generation });
             }
             return;
         };
@@ -250,9 +258,44 @@ impl State {
         let events = self.events.clone();
         let _ = std::thread::Builder::new().name("vellum-clipboard-read".into()).spawn(move || {
             if let Some(data) = read_all(read_end) {
-                let _ = events.send(WatchEvent::Captured { mime, data });
+                let _ = events.blocking_send(WatchEvent::Captured { mime, data });
             }
         });
+    }
+}
+
+/// Idokorlat egy vagolap-cso olvasasara/irasara: egy elakadt alkalmazas igy
+/// nem hagy orokre szalat es tobb MB-os puffert a daemonban.
+const PIPE_IO_TIMEOUT: Duration = Duration::from_secs(5);
+
+fn set_nonblocking(fd: &OwnedFd) {
+    // SAFETY: ervenyes fd, egyszeru fcntl.
+    unsafe {
+        let flags = libc::fcntl(fd.as_raw_fd(), libc::F_GETFL);
+        if flags >= 0 {
+            libc::fcntl(fd.as_raw_fd(), libc::F_SETFL, flags | libc::O_NONBLOCK);
+        }
+    }
+}
+
+fn poll_fd(fd: &OwnedFd, events: i16, deadline: Instant) -> bool {
+    loop {
+        let Some(rem) = deadline.checked_duration_since(Instant::now()) else {
+            return false;
+        };
+        let timeout_ms = rem.as_millis().min(i32::MAX as u128) as i32;
+        let mut pfd = libc::pollfd { fd: fd.as_raw_fd(), events, revents: 0 };
+        // SAFETY: ervenyes pollfd.
+        let ready = unsafe { libc::poll(&mut pfd, 1, timeout_ms) };
+        if ready > 0 {
+            return true;
+        }
+        if ready == 0 {
+            return false;
+        }
+        if std::io::Error::last_os_error().kind() != std::io::ErrorKind::Interrupted {
+            return false;
+        }
     }
 }
 
@@ -268,15 +311,55 @@ fn choose_mime(mimes: &[String]) -> Option<String> {
 }
 
 fn read_all(fd: OwnedFd) -> Option<Vec<u8>> {
+    set_nonblocking(&fd);
     let mut file = std::fs::File::from(fd);
     let mut data = Vec::new();
-    // Eggyel tobbet olvasunk a korlatnal: igy tudjuk, hogy tullepte-e.
-    let mut limited = (&mut file).take(MAX_ENTRY_BYTES as u64 + 1);
-    limited.read_to_end(&mut data).ok()?;
-    if data.len() > MAX_ENTRY_BYTES {
-        return None;
+    let mut chunk = [0u8; 16 * 1024];
+    let deadline = Instant::now() + PIPE_IO_TIMEOUT;
+    loop {
+        match file.read(&mut chunk) {
+            Ok(0) => return Some(data),
+            Ok(n) => {
+                if data.len() + n > MAX_ENTRY_BYTES {
+                    return None;
+                }
+                data.extend_from_slice(&chunk[..n]);
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                let raw = OwnedFd::from(file);
+                let ok = poll_fd(&raw, libc::POLLIN, deadline);
+                file = std::fs::File::from(raw);
+                if !ok {
+                    return None;
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => return None,
+        }
     }
-    Some(data)
+}
+
+fn write_all_timeout(fd: OwnedFd, data: &[u8]) {
+    set_nonblocking(&fd);
+    let mut file = std::fs::File::from(fd);
+    let mut offset = 0;
+    let deadline = Instant::now() + PIPE_IO_TIMEOUT;
+    while offset < data.len() {
+        match file.write(&data[offset..]) {
+            Ok(0) => break,
+            Ok(n) => offset += n,
+            Err(err) if err.kind() == std::io::ErrorKind::WouldBlock => {
+                let raw = OwnedFd::from(file);
+                let ok = poll_fd(&raw, libc::POLLOUT, deadline);
+                file = std::fs::File::from(raw);
+                if !ok {
+                    break;
+                }
+            }
+            Err(err) if err.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => break,
+        }
+    }
 }
 
 fn pipe() -> Result<(OwnedFd, OwnedFd)> {
@@ -399,8 +482,7 @@ impl Dispatch<ZwlrDataControlSourceV1, ()> for State {
                 // a hurkot.
                 let _ = std::thread::Builder::new().name("vellum-clipboard-send".into()).spawn(
                     move || {
-                        let mut file = std::fs::File::from(fd);
-                        let _ = file.write_all(&data);
+                        write_all_timeout(fd, &data);
                     },
                 );
             }

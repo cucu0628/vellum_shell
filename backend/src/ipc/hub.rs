@@ -7,7 +7,7 @@
 //!   * **lazy topicok**: egy modul streamelo hurka csak akkor fut, ha van
 //!     feliratkozoja. Ez tartja ~0%-on a CPU-t idle-ben.
 
-use crate::ipc::protocol::Event;
+use crate::ipc::protocol::{Event, Outgoing};
 use crate::module::{Module, ModuleDescription, ModuleError, StateSink};
 use anyhow::Result;
 use serde_json::{Value, json};
@@ -16,6 +16,14 @@ use std::sync::{Arc, LazyLock, RwLock as StdRwLock};
 use std::time::Duration;
 use tokio::sync::{Mutex, RwLock, broadcast, mpsc};
 use tokio::task::JoinHandle;
+
+/// Elore szerializalt event-sor: egyszer fordul JSON-na a publikalo hurokban,
+/// minden feliratkozo csak egy `Arc`-ot klonoz (O(1), nulla `Value`-masolas).
+#[derive(Clone)]
+pub struct EncodedEvent {
+    pub topic: Arc<str>,
+    pub line: Arc<str>,
+}
 
 /// Mennyi eventet tartunk vissza egy lassu kliensnek, mielott lemaradna.
 /// Lemaradas eseten a kliens ujrakuldi magat a snapshotokkal (lasd server.rs).
@@ -62,8 +70,8 @@ struct TopicRuntime {
 
 pub struct Hub {
     modules: HashMap<&'static str, Arc<dyn Module>>,
-    snapshots: RwLock<HashMap<String, Value>>,
-    events: broadcast::Sender<Event>,
+    snapshots: RwLock<HashMap<String, Arc<str>>>,
+    events: broadcast::Sender<EncodedEvent>,
     sink_tx: mpsc::Sender<(String, Value)>,
     runtimes: Mutex<HashMap<&'static str, TopicRuntime>>,
 }
@@ -91,20 +99,25 @@ impl Hub {
             runtimes: Mutex::new(HashMap::new()),
         });
 
-        // Publikalo hurok: a modulok pusholt allapota itt lesz snapshot + event.
+        // Publikalo hurok: a modulok pusholt allapota egyszer szerializalodik
+        // `Arc<str>`-re, es ugyanaz a buffer kerul a snapshotba es minden
+        // feliratkozo soraba.
         let publisher = Arc::clone(&hub);
         tokio::spawn(async move {
             while let Some((topic, data)) = sink_rx.recv().await {
-                publisher.snapshots.write().await.insert(topic.clone(), data.clone());
+                let topic_arc: Arc<str> = Arc::from(topic.as_str());
+                let line: Arc<str> =
+                    Arc::from(Outgoing::Event(Event { topic: topic.clone(), data }).to_line());
+                publisher.snapshots.write().await.insert(topic, Arc::clone(&line));
                 // Hiba csak akkor van, ha nincs egy feliratkozo sem -- ez normalis.
-                let _ = publisher.events.send(Event { topic, data });
+                let _ = publisher.events.send(EncodedEvent { topic: topic_arc, line });
             }
         });
 
         hub
     }
 
-    pub fn subscribe_events(&self) -> broadcast::Receiver<Event> {
+    pub fn subscribe_events(&self) -> broadcast::Receiver<EncodedEvent> {
         self.events.subscribe()
     }
 
@@ -112,7 +125,7 @@ impl Hub {
         self.modules.get(topic).is_some_and(|module| module.always_on())
     }
 
-    pub async fn snapshot(&self, topic: &str) -> Option<Value> {
+    pub async fn snapshot(&self, topic: &str) -> Option<Arc<str>> {
         self.snapshots.read().await.get(topic).cloned()
     }
 

@@ -98,14 +98,21 @@ impl Module for Privacy {
 /// Inotify a videoeszkozok megnyitasara es a `/dev` valtozasaira.
 struct DeviceWatcher {
     dev_dir: std::path::PathBuf,
+    dir_wd: i32,
     fd: AsyncFd<Inotify>,
+}
+
+#[derive(Default)]
+struct DrainOutcome {
+    relevant: bool,
+    hotplug: bool,
 }
 
 impl DeviceWatcher {
     fn new(dev_dir: &Path) -> std::io::Result<Self> {
         let inotify = Inotify::new()?;
-        inotify.watch(dev_dir, libc::IN_CREATE | libc::IN_DELETE)?;
-        let watcher = Self { dev_dir: dev_dir.to_path_buf(), fd: AsyncFd::new(inotify)? };
+        let dir_wd = inotify.watch(dev_dir, libc::IN_CREATE | libc::IN_DELETE)?;
+        let watcher = Self { dev_dir: dev_dir.to_path_buf(), dir_wd, fd: AsyncFd::new(inotify)? };
         watcher.watch_devices();
         Ok(watcher)
     }
@@ -126,20 +133,38 @@ impl DeviceWatcher {
         }
     }
 
-    /// Var a kovetkezo esemenyre (vagy a biztonsagi idokorlatig), majd
-    /// osszevonja az utana erkezo esemenyeket.
+    /// Var a kovetkezo relevans esemenyre (vagy a biztonsagi idokorlatig), majd
+    /// osszevonja az utana erkezo esemenyeket. A nem-`video*` `/dev` esemenyek
+    /// (tty, usb, hidraw stb.) nem inditanak felesleges `/proc` bejarast.
     async fn wait(&self, backstop: Duration) -> std::io::Result<()> {
-        tokio::select! {
-            guard = self.fd.readable() => {
-                let mut guard = guard?;
-                guard.get_inner().drain();
-                guard.clear_ready();
+        let deadline = tokio::time::Instant::now() + backstop;
+        let mut hotplug = false;
+        loop {
+            tokio::select! {
+                guard = self.fd.readable() => {
+                    let mut guard = guard?;
+                    let outcome = guard.get_inner().drain(self.dir_wd);
+                    guard.clear_ready();
+                    if outcome.hotplug {
+                        hotplug = true;
+                    }
+                    if outcome.relevant {
+                        break;
+                    }
+                }
+                () = tokio::time::sleep_until(deadline) => {
+                    hotplug = true;
+                    break;
+                }
             }
-            () = tokio::time::sleep(backstop) => {}
         }
         tokio::time::sleep(DEBOUNCE).await;
-        self.fd.get_ref().drain();
-        self.watch_devices();
+        if self.fd.get_ref().drain(self.dir_wd).hotplug {
+            hotplug = true;
+        }
+        if hotplug {
+            self.watch_devices();
+        }
         Ok(())
     }
 }
@@ -159,20 +184,21 @@ impl Inotify {
         Ok(Self { fd: unsafe { OwnedFd::from_raw_fd(fd) } })
     }
 
-    fn watch(&self, path: &Path, mask: u32) -> std::io::Result<()> {
+    fn watch(&self, path: &Path, mask: u32) -> std::io::Result<i32> {
         let path = CString::new(path.as_os_str().as_bytes())?;
         // SAFETY: a leiro es a nullterminalt utvonal a hivas alatt el.
         let wd = unsafe { libc::inotify_add_watch(self.fd.as_raw_fd(), path.as_ptr(), mask) };
         if wd < 0 {
             return Err(std::io::Error::last_os_error());
         }
-        Ok(())
+        Ok(wd)
     }
 
-    /// Kiuriti a varakozo esemenyeket. A tartalmuk nem erdekes: barmelyik
-    /// esemeny utan ujra bejarjuk a `/proc`-ot.
-    fn drain(&self) {
+    /// Kiuriti a varakozo esemenyeket es kiszuri a nem-`video*` konyvtar-esemenyeket.
+    fn drain(&self, dir_wd: i32) -> DrainOutcome {
+        let mut outcome = DrainOutcome::default();
         let mut buffer = [0u8; 4096];
+        let header_size = std::mem::size_of::<libc::inotify_event>();
         loop {
             // SAFETY: a puffer a hivas alatt el, a hossza helyes.
             let read = unsafe {
@@ -181,7 +207,35 @@ impl Inotify {
             if read <= 0 {
                 break;
             }
+            let len = read as usize;
+            let mut offset = 0;
+            while offset + header_size <= len {
+                // SAFETY: `read_unaligned` barmilyen igazitasra biztonsagos.
+                let event = unsafe {
+                    std::ptr::read_unaligned(
+                        buffer.as_ptr().add(offset).cast::<libc::inotify_event>(),
+                    )
+                };
+                let name_len = event.len as usize;
+                let next = offset + header_size + name_len;
+                if next > len {
+                    break;
+                }
+                if event.wd == dir_wd {
+                    let name_bytes = &buffer[offset + header_size..next];
+                    let end = name_bytes.iter().position(|&b| b == 0).unwrap_or(name_bytes.len());
+                    if name_bytes[..end].starts_with(b"video") {
+                        outcome.relevant = true;
+                        outcome.hotplug = true;
+                    }
+                } else {
+                    // Egy kozvetlenul figyelt `video*` eszkoz megnyitasa/zarasa.
+                    outcome.relevant = true;
+                }
+                offset = next;
+            }
         }
+        outcome
     }
 }
 

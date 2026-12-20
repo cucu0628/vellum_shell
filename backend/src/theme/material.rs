@@ -15,9 +15,9 @@ use crate::theme::palette::Palette;
 use crate::theme::render::{Vars, load_template, render, write_if_changed};
 use crate::theme::{DYNAMIC_SLUG, color, paths};
 use anyhow::{Context, Result};
+use image::DynamicImage;
 use material_colors::color::Argb;
 use material_colors::hct::Hct;
-use material_colors::image::{FilterType, ImageReader};
 use material_colors::quantize::{Quantizer, QuantizerCelebi};
 use material_colors::scheme::Scheme;
 use material_colors::scheme::variant::{SchemeMonochrome, SchemeTonalSpot};
@@ -26,16 +26,15 @@ use std::path::Path;
 
 const BUILTIN: &str = include_str!("../../templates/dynamic-theme.conf.tmpl");
 
-/// Efolott a leghosszabb oldal folott kicsinyitunk a kvantalas elott.
+/// Celzott mintaszam a kvantalashoz.
 ///
-/// Szandekosan magas: merve a kicsinyites NEM gyorsit erdemben (504 ms teljes
-/// kepre vs 276-549 ms kicsinyitve), viszont a Lanczos ujramintavetelezes
-/// eltolja a szineloszlast, es mas akcentust ad. Ez a hatar tehat csak arra
-/// van, hogy egy abszurd meretu kep se fusson el.
-///
-/// FONTOS: ha megis kicsinyitunk, a kepARANYT meg kell tartani. Negyzetre
-/// torzitva az akcentus lathatoan elcsuszik.
-const SAMPLE_BOUND: u32 = 4000;
+/// A teljes 4K/6K kep atmeretezese Lanczos-szal nemcsak lassu volt es uj
+/// bufferrel megduplazta a csucsmemoriat, hanem az interpolacio el is tolta a
+/// szineloszlast. Az egyenletes, x- es y-iranyban azonos lepeskozu
+/// mintavetelezes nem mos ossze szineket, pontosan megtartja a keparanyt,
+/// elkeruli a koztes atmeretezo puffert, es a kvantalas munkateruletet par
+/// szaz KB-ra csokkenti.
+const MAX_SAMPLE_PIXELS: u64 = 65_536;
 
 /// Az a szin, amit akkor kapunk vissza, ha egyetlen szin sem eleg telitett.
 /// Az erteke lenyegtelen -- csak arra kell, hogy felismerjuk az esetet.
@@ -83,13 +82,16 @@ fn scheme_for(wallpaper: &Path) -> Result<Scheme> {
     // sorbaallit, nem ved adatot.
     let _guard = QUANTIZE_LOCK.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
 
-    let mut image = ImageReader::open(wallpaper)
-        .with_context(|| format!("a hatterkep nem olvashato: {}", wallpaper.display()))?;
-    if let Some((width, height)) = sample_size(wallpaper) {
-        image.resize(width, height, FilterType::Lanczos3);
-    }
+    // A dekodolt kepet a mintavetelezes utan azonnal eldobjuk, igy a kvantalo
+    // mar csak a legfeljebb ~65k pixeles vektoron dolgozik -- nem tartja
+    // egyszerre memoriaban a teljes kepet es a kvantalas hash-tablat.
+    let pixels = {
+        let image = image::open(wallpaper)
+            .with_context(|| format!("a hatterkep nem olvashato: {}", wallpaper.display()))?;
+        sample_pixels(&image)
+    };
 
-    let source = extract_source_color(&image);
+    let source = extract_source_color(&pixels);
 
     // Ha a sentinelt kaptuk vissza, egyetlen szin sem volt eleg telitett: ez egy
     // semleges kep. Ilyenkor monokrom sema, nem kitalált arnyalat.
@@ -103,29 +105,74 @@ fn scheme_for(wallpaper: &Path) -> Result<Scheme> {
     })
 }
 
-/// A kvantalas celmerete, kepARANY-tartoan. `None`, ha a kep amugy is kicsi.
-fn sample_size(wallpaper: &Path) -> Option<(u32, u32)> {
-    // Csak a fejlecet olvassa, nem dekodolja a kepet.
-    let (width, height) = image::image_dimensions(wallpaper).ok()?;
-    let longest = width.max(height);
-    if longest <= SAMPLE_BOUND {
-        return None;
+/// Egyenletes lepeskoz x- es y-iranyban, hogy a keparany es a szineloszlas
+/// torzitas nelkul maradjon meg.
+fn sample_stride(width: u32, height: u32) -> u32 {
+    let total = u64::from(width) * u64::from(height);
+    if total <= MAX_SAMPLE_PIXELS {
+        return 1;
+    }
+    ((total as f64 / MAX_SAMPLE_PIXELS as f64).sqrt().ceil() as u32).max(1)
+}
+
+fn sample_pixels(image: &DynamicImage) -> Vec<Argb> {
+    let width = image.width();
+    let height = image.height();
+    if width == 0 || height == 0 {
+        return Vec::new();
+    }
+    let stride = sample_stride(width, height) as usize;
+    let w = width as usize;
+    let h = height as usize;
+    let cap = w.div_ceil(stride) * h.div_ceil(stride);
+    let mut pixels = Vec::with_capacity(cap);
+
+    match image {
+        DynamicImage::ImageRgb8(rgb) => {
+            let raw = rgb.as_raw();
+            for y in (0..h).step_by(stride) {
+                let row = y * w * 3;
+                for x in (0..w).step_by(stride) {
+                    let i = row + x * 3;
+                    pixels.push(Argb::new(255, raw[i], raw[i + 1], raw[i + 2]));
+                }
+            }
+        }
+        DynamicImage::ImageRgba8(rgba) => {
+            let raw = rgba.as_raw();
+            for y in (0..h).step_by(stride) {
+                let row = y * w * 4;
+                for x in (0..w).step_by(stride) {
+                    let i = row + x * 4;
+                    if raw[i + 3] == 255 {
+                        pixels.push(Argb::new(255, raw[i], raw[i + 1], raw[i + 2]));
+                    }
+                }
+            }
+        }
+        other => {
+            let rgba = other.to_rgba8();
+            let raw = rgba.as_raw();
+            for y in (0..h).step_by(stride) {
+                let row = y * w * 4;
+                for x in (0..w).step_by(stride) {
+                    let i = row + x * 4;
+                    if raw[i + 3] == 255 {
+                        pixels.push(Argb::new(255, raw[i], raw[i + 1], raw[i + 2]));
+                    }
+                }
+            }
+        }
     }
 
-    let scale = f64::from(SAMPLE_BOUND) / f64::from(longest);
-    Some((
-        ((f64::from(width) * scale).round() as u32).max(1),
-        ((f64::from(height) * scale).round() as u32).max(1),
-    ))
+    pixels
 }
 
 /// A kepet legjobban jellemzo szin. A `ImageReader::extract_color` ugyanezt
 /// teszi, de nem engedi atadni a fallback szint -- nekunk pedig pont arra van
 /// szuksegunk, hogy felismerjuk a "nincs hasznalhato szin" esetet.
-fn extract_source_color(image: &material_colors::image::Image) -> Argb {
-    use material_colors::image::AsPixels;
-    let pixels = image.as_pixels();
-    let quantized = QuantizerCelebi::quantize(&pixels, 128);
+fn extract_source_color(pixels: &[Argb]) -> Argb {
+    let quantized = QuantizerCelebi::quantize(pixels, 128);
     let ranked = Score::score(&quantized.color_to_count, None, Some(NEUTRAL_SENTINEL), None);
     ranked.first().copied().unwrap_or(NEUTRAL_SENTINEL)
 }
@@ -212,49 +259,41 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A kicsinyitesnek meg kell tartania a kepARANYT. Negyzetre torzitva a
+    /// A mintavetelezesnek meg kell tartania a kepARANYT. Negyzetre torzitva a
     /// szineloszlas eltolodik, es lathatoan mas akcentust kapunk -- ez egy mar
     /// egyszer elkovetett hiba.
     #[test]
     fn resize_preserves_aspect_ratio() {
-        let dir = std::env::temp_dir().join("vellum-material-aspect");
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("wide.png");
-
-        // Szandekosan a hataron tuli, eros keparannyal (3:1).
-        let width = SAMPLE_BOUND + 2000;
+        let width = 6000u32;
         let height = width / 3;
-        write_png(&path, width, height);
+        let stride = sample_stride(width, height);
+        assert!(stride > 1, "a nagy kepet ritkitani kell");
 
-        let (out_width, out_height) = sample_size(&path).expect("a hataron tul kicsinyiteni kell");
-        assert_eq!(out_width.max(out_height), SAMPLE_BOUND);
+        let out_width = width.div_ceil(stride);
+        let out_height = height.div_ceil(stride);
+        assert!(
+            u64::from(out_width) * u64::from(out_height)
+                <= MAX_SAMPLE_PIXELS + u64::from(out_width + out_height)
+        );
 
         let source_ratio = f64::from(width) / f64::from(height);
         let output_ratio = f64::from(out_width) / f64::from(out_height);
         assert!(
-            (source_ratio - output_ratio).abs() < 0.01,
+            (source_ratio - output_ratio).abs() < 0.05,
             "a keparany elcsuszott: {source_ratio} -> {output_ratio}"
         );
-
-        let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// A hatar alatti kepet nem bantjuk.
+    /// A kis kep minden pixele megmarad (lepeskoz = 1).
     #[test]
     fn small_image_is_not_resized() {
-        let dir = std::env::temp_dir().join("vellum-material-small");
-        std::fs::create_dir_all(&dir).unwrap();
-        let path = dir.join("small.png");
-        write_png(&path, 800, 600);
-
-        assert!(sample_size(&path).is_none());
-
-        let _ = std::fs::remove_dir_all(&dir);
-    }
-
-    fn write_png(path: &Path, width: u32, height: u32) {
-        let img = image::RgbImage::from_pixel(width, height, image::Rgb([128, 128, 128]));
-        image::DynamicImage::ImageRgb8(img).save(path).unwrap();
+        assert_eq!(sample_stride(256, 256), 1);
+        let img = DynamicImage::ImageRgb8(image::RgbImage::from_pixel(
+            64,
+            48,
+            image::Rgb([128, 128, 128]),
+        ));
+        assert_eq!(sample_pixels(&img).len(), 64 * 48);
     }
 
     fn grey_png() -> Vec<u8> {

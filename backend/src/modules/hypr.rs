@@ -320,18 +320,35 @@ impl Hypr {
     }
 
     fn snapshot() -> Value {
+        let (available, monitors_list, _) = query_monitors();
         json!({
-            "available": hyprctl(&["version"]).is_ok(),
-            "monitors": monitors(),
+            "available": available,
+            "monitors": Value::Array(monitors_list),
             "options": read_options(),
         })
     }
 
     /// Snapshot egy lezart valtoztatas utan. A greeter is ekkor kapja meg az uj
-    /// elrendezest -- egy meg nem erositett elonezet nem kerul bele.
+    /// elrendezest -- egy meg nem erositett elonezet nem kerul bele. A monitorokat
+    /// es az opciokat egyszer kerdezzuk le mindket celra, igy 5 helyett csak 2
+    /// `hyprctl` hivas tortenik.
     fn settled_snapshot() -> Value {
-        sync_greeter_layout();
-        Self::snapshot()
+        let (available, monitors_list, live) = query_monitors();
+        let mut keys = Vec::with_capacity(OPTION_KEYS.len() + 1);
+        keys.extend_from_slice(OPTION_KEYS);
+        keys.push("input:kb_options");
+        let mut options = read_option_values(&keys);
+
+        if !live.is_empty() {
+            write_greeter_layout_from(&live, &options);
+        }
+        options.remove("input:kb_options");
+
+        json!({
+            "available": available,
+            "monitors": Value::Array(monitors_list),
+            "options": Value::Object(options),
+        })
     }
 
     /// Elonezet inditasa: ervenyesites, elo alkalmazas, es egy fegyverbe
@@ -1073,6 +1090,10 @@ pub fn sync_greeter_layout() {
     }
 
     let options = read_option_values(&["input:kb_layout", "input:kb_variant", "input:kb_options"]);
+    write_greeter_layout_from(&live, &options);
+}
+
+fn write_greeter_layout_from(live: &[LiveMonitor], options: &Map<String, Value>) {
     let text = |key: &str| {
         options
             .get(key)
@@ -1088,7 +1109,7 @@ pub fn sync_greeter_layout() {
         options: text("input:kb_options"),
     };
 
-    greeter::write_layout(&snapshot_settings(&live), &keyboard);
+    greeter::write_layout(&snapshot_settings(live), &keyboard);
 }
 
 fn next_token() -> String {
@@ -1414,14 +1435,17 @@ fn first_overlap(layout: &[ResolvedMonitor]) -> Option<(String, String)> {
 
 /// A csatlakoztatott kijelzok, a kikapcsoltakat is beleertve, EDID-azonositoval
 /// kiegeszitve. Az EDID azert kell, mert a connector nevek nem stabilak
-/// (`crate::edid`).
-fn monitors() -> Value {
+/// (`crate::edid`). Egyetlen `hyprctl` hivassal adja vissza az elerhetoseget,
+/// a JSON listat es a tipusos `LiveMonitor` vektort is.
+fn query_monitors() -> (bool, Vec<Value>, Vec<LiveMonitor>) {
     let Ok(text) = hyprctl(&["-j", "monitors", "all"]) else {
-        return Value::Array(Vec::new());
+        return (hyprctl(&["version"]).is_ok(), Vec::new(), Vec::new());
     };
     let Ok(Value::Array(mut list)) = serde_json::from_str::<Value>(&text) else {
-        return Value::Array(Vec::new());
+        return (true, Vec::new(), Vec::new());
     };
+
+    let live: Vec<LiveMonitor> = list.iter().filter_map(LiveMonitor::from_value).collect();
 
     for monitor in &mut list {
         let Some(object) = monitor.as_object_mut() else {
@@ -1442,7 +1466,11 @@ fn monitors() -> Value {
         }
     }
 
-    Value::Array(list)
+    (true, list, live)
+}
+
+fn monitors() -> Value {
+    Value::Array(query_monitors().1)
 }
 
 /// Egyetlen `hyprctl --batch` hivas az osszes ismert kulcsra. Kulon

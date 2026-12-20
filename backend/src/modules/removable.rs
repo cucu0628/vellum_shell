@@ -110,11 +110,26 @@ impl Module for Removable {
         let manager = zbus::fdo::ObjectManagerProxy::builder(&connection)
             .destination(SERVICE)?
             .path("/org/freedesktop/UDisks2")?
+            .cache_properties(zbus::proxy::CacheProperties::No)
             .build()
             .await?;
 
         let mut added = manager.receive_interfaces_added().await?;
         let mut removed = manager.receive_interfaces_removed().await?;
+        // A csatolas/lecsatolas a `Filesystem` interfesz `MountPoints`
+        // property-jet valtoztatja. Ezt kozvetlenul D-Bus szignalbol figyeljuk,
+        // igy nincs 5 masodpercenkenti GetManagedObjects pollozas.
+        let props_rule = zbus::MatchRule::builder()
+            .msg_type(zbus::message::Type::Signal)
+            .sender(SERVICE)
+            .and_then(|rule| rule.interface("org.freedesktop.DBus.Properties"))
+            .and_then(|rule| rule.member("PropertiesChanged"))
+            .and_then(|rule| rule.arg(0, FILESYSTEM))
+            .map(|rule| rule.build());
+        let mut props_changed = match props_rule {
+            Ok(rule) => zbus::MessageStream::for_match_rule(rule, &connection, Some(32)).await.ok(),
+            Err(_) => None,
+        };
 
         let mut last: Option<Vec<RemovableDevice>> = None;
         let publish = |devices: Vec<RemovableDevice>, last: &mut Option<Vec<RemovableDevice>>| {
@@ -127,14 +142,25 @@ impl Module for Removable {
         publish(read_devices(&manager).await, &mut last);
 
         loop {
-            // A csatolas/lecsatolas nem interfesz-valtozas, hanem property-e a
-            // Filesystem-en, ezert kell melle egy ritka ellenorzes is.
-            let backstop = tokio::time::sleep(Duration::from_secs(5));
+            let next_prop = async {
+                match props_changed.as_mut() {
+                    Some(stream) => stream.next().await,
+                    None => {
+                        // Ha a match rule nem sikerult, ritka tartalek maradt.
+                        tokio::time::sleep(Duration::from_secs(15)).await;
+                        None
+                    }
+                }
+            };
 
             tokio::select! {
                 _ = added.next() => {}
                 _ = removed.next() => {}
-                () = backstop => {}
+                msg = next_prop => {
+                    if props_changed.is_some() && msg.is_none() {
+                        props_changed = None;
+                    }
+                }
             }
 
             // Az udisks tobb interfeszt is egyszerre ad hozza egy uj eszkoznel;
@@ -154,6 +180,7 @@ impl Module for Removable {
         let manager = zbus::fdo::ObjectManagerProxy::builder(&connection)
             .destination(SERVICE)?
             .path("/org/freedesktop/UDisks2")?
+            .cache_properties(zbus::proxy::CacheProperties::No)
             .build()
             .await?;
         let objects = manager.get_managed_objects().await?;
@@ -163,7 +190,11 @@ impl Module for Removable {
 
         match method {
             "mount" => {
-                let proxy = FilesystemProxy::builder(&connection).path(&object)?.build().await?;
+                let proxy = FilesystemProxy::builder(&connection)
+                    .path(&object)?
+                    .cache_properties(zbus::proxy::CacheProperties::No)
+                    .build()
+                    .await?;
                 let mountpoint = proxy
                     .mount(HashMap::new())
                     .await
@@ -173,7 +204,11 @@ impl Module for Removable {
             }
 
             "unmount" => {
-                let proxy = FilesystemProxy::builder(&connection).path(&object)?.build().await?;
+                let proxy = FilesystemProxy::builder(&connection)
+                    .path(&object)?
+                    .cache_properties(zbus::proxy::CacheProperties::No)
+                    .build()
+                    .await?;
                 proxy
                     .unmount(HashMap::new())
                     .await
@@ -190,7 +225,11 @@ impl Module for Removable {
                     .and_then(object_path_of)
                     .ok_or_else(|| ModuleError::not_found("az eszkozhoz nem tartozik meghajto"))?;
 
-                let proxy = DriveControlProxy::builder(&connection).path(&drive)?.build().await?;
+                let proxy = DriveControlProxy::builder(&connection)
+                    .path(&drive)?
+                    .cache_properties(zbus::proxy::CacheProperties::No)
+                    .build()
+                    .await?;
                 proxy
                     .power_off(HashMap::new())
                     .await

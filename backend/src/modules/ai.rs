@@ -209,7 +209,6 @@ struct Inner {
 }
 
 pub struct Ai {
-    client: reqwest::Client,
     inner: Mutex<Inner>,
 }
 
@@ -221,14 +220,7 @@ impl Default for Ai {
 
 impl Ai {
     pub fn new() -> Self {
-        Self {
-            client: reqwest::Client::builder()
-                .timeout(HTTP_TIMEOUT)
-                .user_agent("vellum-shell")
-                .build()
-                .unwrap_or_default(),
-            inner: Mutex::new(Inner { config: load_config(), entries: HashMap::new() }),
-        }
+        Self { inner: Mutex::new(Inner { config: load_config(), entries: HashMap::new() }) }
     }
 }
 
@@ -469,9 +461,9 @@ impl Ai {
         if login.expires_at > 0 && login.expires_at <= now_ms() {
             return Err("Claude sign-in expired".into());
         }
-        let response = self
-            .client
+        let response = crate::http::client()
             .get(CLAUDE_USAGE)
+            .timeout(HTTP_TIMEOUT)
             .bearer_auth(&login.token)
             .header("anthropic-beta", "oauth-2025-04-20")
             .header("Accept", "application/json")
@@ -488,9 +480,9 @@ impl Ai {
 
     async fn copilot(&self) -> Result<Usage, String> {
         let token = blocking(github_token).await?;
-        let response = self
-            .client
+        let response = crate::http::client()
             .get(COPILOT_USER)
+            .timeout(HTTP_TIMEOUT)
             .header("Authorization", format!("token {token}"))
             .header("Accept", "application/json")
             .send()

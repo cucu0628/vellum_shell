@@ -53,7 +53,6 @@ struct Cache {
 }
 
 pub struct Weather {
-    client: reqwest::Client,
     cache: Mutex<Cache>,
 }
 
@@ -65,14 +64,7 @@ impl Default for Weather {
 
 impl Weather {
     pub fn new() -> Self {
-        Self {
-            client: reqwest::Client::builder()
-                .timeout(REQUEST_TIMEOUT)
-                .user_agent("vellum-shell")
-                .build()
-                .unwrap_or_default(),
-            cache: Mutex::new(Cache::default()),
-        }
+        Self { cache: Mutex::new(Cache::default()) }
     }
 }
 
@@ -116,9 +108,9 @@ impl Weather {
         let location = configured_location();
         let (latitude, longitude) = self.coordinates_for(&location).await?;
 
-        let forecast: Forecast = self
-            .client
+        let forecast: Forecast = crate::http::client()
             .get("https://api.open-meteo.com/v1/forecast")
+            .timeout(REQUEST_TIMEOUT)
             .query(&[
                 ("latitude", latitude.to_string().as_str()),
                 ("longitude", longitude.to_string().as_str()),
@@ -163,9 +155,9 @@ impl Weather {
             }
         }
 
-        let response: Geocoding = self
-            .client
+        let response: Geocoding = crate::http::client()
             .get("https://geocoding-api.open-meteo.com/v1/search")
+            .timeout(REQUEST_TIMEOUT)
             .query(&[("name", location), ("count", "1"), ("language", "en"), ("format", "json")])
             .send()
             .await

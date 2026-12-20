@@ -127,7 +127,7 @@ fn is_stale(target: &Path, changed_at: Option<SystemTime>) -> bool {
 fn downscale(source: &Path) -> Result<Vec<u8>> {
     let image = image::open(source)?;
     let image = if image.width() > BACKGROUND_WIDTH {
-        image.resize(BACKGROUND_WIDTH, u32::MAX, image::imageops::FilterType::Lanczos3)
+        image.resize(BACKGROUND_WIDTH, u32::MAX, image::imageops::FilterType::Triangle)
     } else {
         image
     };
