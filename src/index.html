@@ -2,262 +2,275 @@
 <html lang="en">
 <head>
     <!-- @head -->
-    <title>Vellum Shell</title>
-    <meta name="description" content="An ink-inspired desktop shell for Hyprland, built on Quickshell and a small Rust daemon: bar, launcher, notifications, dashboard, live wallpapers, lock screen, settings, one palette across every application, and a one-command installer.">
+    <title>Vellum Shell: a desktop shell for Hyprland</title>
+    <meta name="description" content="Bar, launcher, dashboard, notifications, sound and lock screen for Hyprland, in {{THEME_COUNT}} themes. Try it in your browser.">
     <link rel="canonical" href="https://{{DOMAIN}}/">
     <meta property="og:title" content="Vellum Shell">
-    <meta property="og:description" content="Your desktop, written in ink. A complete Hyprland shell with one palette across every app.">
+    <meta property="og:description" content="A desktop shell for Hyprland that you can try in your browser.">
     <meta property="og:url" content="https://{{DOMAIN}}/">
     <link rel="stylesheet" href="/home.css?v={{V_HOME}}">
-    <script>document.documentElement.classList.remove('splash-on')</script>
     <script src="/home.js?v={{V_HOME_JS}}" defer></script>
+    <!-- The demo opening is this page's own entrance: no loader here. -->
+    <script>document.documentElement.classList.remove('splash-on')</script>
 </head>
-<body class="page-home">
-
-    <!-- The page is a Vellum session: the current theme's painting behind
-         everything. A new one spreads like a drop of ink (the shell's
-         wallpaper-ink.frag in WebGL); scrolling past the lock screen blurs it
-         into the desktop the sheets sit on. -->
-    <div class="wallpaper" aria-hidden="true">
-        <div class="wallpaper-stage"><div class="wallpaper-paint"></div><canvas class="wallpaper-ink"></canvas></div>
-        <div class="wallpaper-desk"><i></i><i></i></div>
-    </div>
+<body class="page-front">
+    <svg width="0" height="0" class="sprite" aria-hidden="true">
+        <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M3 9.5a13 13 0 0 1 18 0M6.3 13a8.2 8.2 0 0 1 11.4 0M9.6 16.4a3.6 3.6 0 0 1 4.8 0M12 19.6v.01"/></symbol>
+        <symbol id="i-volume" viewBox="0 0 24 24"><path class="solid" d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.4a8 8 0 0 1 0 11.2"/></symbol>
+        <symbol id="i-bell" viewBox="0 0 24 24"><path class="solid" d="M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.500l1.500 1.500H5z"/><path d="M10.300 20.500h3.400"/></symbol>
+        <symbol id="i-bell-off" viewBox="0 0 24 24"><path d="M6.500 16.500V11a5.500 5.500 0 0 1 11 0v5.500l1.500 1.500H5zM10.300 20.500h3.400M4 4l16 17"/></symbol>
+        <symbol id="i-chip" viewBox="0 0 24 24"><path d="M7 7h10v10H7zM10.500 10.500h3v3h-3zM9.500 7V4M14.500 7V4M9.500 20v-3M14.500 20v-3M7 9.500H4M7 14.500H4M20 9.500h-3M20 14.500h-3"/></symbol>
+        <symbol id="i-search" viewBox="0 0 24 24"><path d="M10.500 4.500a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM15 15l5 5"/></symbol>
+        <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M6.500 3.500h11v17h-11zM12 7.300v.01M12 11.200a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></symbol>
+        <symbol id="i-prev" viewBox="0 0 24 24"><path class="solid" d="M18.500 6v12L9 12zM6 6v12"/></symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><path class="solid" d="M5.500 6v12L15 12zM18 6v12"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path class="solid" d="M8 5.500v13L18.500 12z"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><path class="solid" d="M7.500 6h2.500v12H7.500zM14 6h2.500v12H14z"/></symbol>
+        <symbol id="i-rain" viewBox="0 0 24 24"><path d="M7 14.500a4 4 0 0 1 .3-8 5.500 5.500 0 0 1 10.400 1.300 3.400 3.400 0 0 1-.5 6.700M9 17l-1 3M12.500 15l-1.500 5M16 17l-1 3"/></symbol>
+        <symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8.200a3.800 3.800 0 1 1 0 7.600 3.800 3.800 0 0 1 0-7.600zM12 3v1.800M12 19.200V21M3 12h1.800M19.200 12H21M5.600 5.600l1.300 1.300M17.100 17.100l1.300 1.300M18.400 5.600l-1.300 1.300M6.900 17.100l-1.300 1.300"/></symbol>
+        <symbol id="i-clip" viewBox="0 0 24 24"><path d="M7.500 5.500h-2v15h13v-15h-2M9 3.500h6v4H9zM9 12h6M9 16h4"/></symbol>
+        <symbol id="i-lock" viewBox="0 0 24 24"><path class="solid" d="M6 11h12v9H6z"/><path d="M8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></symbol>
+        <symbol id="i-enter" viewBox="0 0 24 24"><path d="M19 6v6.500H6M10 8.500l-4 4 4 4"/></symbol>
+        <symbol id="i-v" viewBox="0 0 16 16"><path class="solid" stroke="none" d="M1.5 3.1C3.1 2.7 4.5 3.2 5.2 4.9L8.1 11.2 6.8 14.3C6.4 14.1 6.1 13.7 5.8 13L2.4 5.2C2.1 4.4 1.8 3.7 1.5 3.1ZM7.7 14.3C8.1 11.3 9.2 7.5 10.8 4.7 11.8 3 13.1 2.1 14.6 1.7 13.6 3.4 12.9 5.2 12.1 7.2L9.8 12.7C9.4 13.7 8.7 14.2 7.7 14.3Z"/></symbol>
+    </svg>
     <!-- @header -->
 
     <main id="main">
-        <section class="lock" aria-labelledby="product">
-            <div class="opening">
-                <h1 id="product">Vellum Shell</h1>
-                <p>An ink-inspired shell for Hyprland.</p>
-                <div class="opening-links">
-                    <a href="#install"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 6 6 6-6 6m9 0h7"/></svg>Install Vellum</a>
-                    <a href="#tour"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8Z"/></svg>Take a tour</a>
-                </div>
-            </div>
-            <aside class="lock-palette" aria-label="Desktop themes">
-                <div class="artwork">
-                    <span class="lock-palette-name">Japanese Ink</span>
-                    <p class="lock-painting">Frederic Edwin Church, Twilight in the Wilderness (1860)</p>
-                </div>
-                <div class="filmstrip">
-                    <button type="button" aria-label="Previous theme"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
-                    <div class="lock-swatches" role="radiogroup" aria-label="Choose a theme"></div>
-                    <button type="button" aria-label="Next theme"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
-                </div>
-            </aside>
-        </section>
-
-        <!-- The shell ------------------------------------------------------------- -->
-        <section id="tour" class="chapter chapter-intro">
-            <header class="chapter-head reveal">
-                <h2>Desktop tour</h2>
-            </header>
-            <figure class="showcase reveal">
-                <div class="screen screen-tilt">
-                    <video class="stage-video" autoplay muted loop playsinline preload="auto" poster="/media/video/hero-themes.jpg" aria-label="The Vellum media dashboard while the theme changes ten times, each new painting opening like a fan">
-                        <source src="/media/video/hero-themes.webm" type="video/webm">
-                        <source src="/media/video/hero-themes.mp4" type="video/mp4">
-                    </video>
-                </div>
-                <figcaption class="caption">
-                    <span class="stage-caption"><i class="stage-dot" aria-hidden="true"></i><span class="stage-theme">Japanese Ink</span><span class="stage-painting">Frederic Edwin Church, Twilight in the Wilderness (1860)</span></span>
-                    <a class="hibiki" href="https://github.com/cucu0628/Hibiki"><img src="/media/hibiki.svg" width="16" height="16" alt="">Now playing in Hibiki</a>
-                </figcaption>
-            </figure>
-        </section>
-
-        <!-- Features ---------------------------------------------------------------- -->
-        <section class="chapter features" aria-label="Features">
-            <article class="feature reveal">
-                <div class="feature-text">
-                    <h3><a href="/guide/using.html#launcher">Launcher</a></h3>
-                    <p>Find apps, pick emoji or solve a quick calculation.</p>
-                    <p class="keys"><kbd>Super</kbd><kbd>Space</kbd></p>
-                </div>
-                <div class="screen">
-                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/launcher.jpg" aria-label="The launcher finding an emoji, screenshot and lock actions, and applications as letters are typed">
-                        <source data-src="/media/video/launcher.webm" type="video/webm">
-                        <source data-src="/media/video/launcher.mp4" type="video/mp4">
-                    </video>
-                </div>
-            </article>
-
-            <article class="feature feature-flip reveal">
-                <div class="feature-text">
-                    <h3><a href="/guide/using.html#media-dashboard">Dashboard</a></h3>
-                    <p>Click the clock for music, weather and your calendar.</p>
-                </div>
-                <div class="screen">
-                    <img src="/media/shots/dashboard.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="The media dashboard: album-art player, calendar, weather for Budapest and live CPU, memory and disk statistics">
-                </div>
-            </article>
-
-            <article class="feature reveal">
-                <div class="feature-text">
-                    <h3><a href="/guide/appearance.html">Theme picker</a></h3>
-                    <p>Preview a palette across your desktop before applying it.</p>
-                    <p class="keys"><kbd>Super</kbd><kbd>Shift</kbd><kbd>Y</kbd></p>
-                </div>
-                <div class="screen">
-                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/studio-themes.jpg" aria-label="The theme picker: palette blades fanning out from a pivot, each one previewed live on the shell, then applied">
-                        <source data-src="/media/video/studio-themes.webm" type="video/webm">
-                        <source data-src="/media/video/studio-themes.mp4" type="video/mp4">
-                    </video>
-                </div>
-            </article>
-
-            <article class="feature feature-flip reveal">
-                <div class="feature-text">
-                    <h3><a href="/guide/appearance.html#live-wallpapers">Live wallpapers</a></h3>
-                    <p>Watch Horizon and Ensō move to your music.</p>
-                </div>
-                <div class="screen">
-                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/live-wallpapers.jpg" aria-label="Live wallpapers: Horizon's ridge line and Ensō's brush ring moving with the music, then Silk rippling once">
-                        <source data-src="/media/video/live-wallpapers.webm" type="video/webm">
-                        <source data-src="/media/video/live-wallpapers.mp4" type="video/mp4">
-                    </video>
-                </div>
-            </article>
-
-            <article class="feature reveal">
-                <div class="feature-text">
-                    <h3><a href="/guide/lock-screen.html">Lock screen</a></h3>
-                    <p>See the time on every monitor over a blurred wallpaper.</p>
-                    <p class="keys"><kbd>Super</kbd><kbd>Alt</kbd><kbd>L</kbd></p>
-                </div>
-                <div class="screen">
-                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/lock.jpg" aria-label="Locking the screen: the desktop blurs into a large clock with a password field">
-                        <source data-src="/media/video/lock.webm" type="video/webm">
-                        <source data-src="/media/video/lock.mp4" type="video/mp4">
-                    </video>
-                </div>
-            </article>
-
-            <div class="pair">
-                <article class="mini reveal">
-                    <div class="screen"><img src="/media/shots/notifications.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="The notification centre with notifications grouped by Mail, Appearance, Downloads and Calendar"></div>
-                    <h3><a href="/guide/using.html#notifications">Notifications</a></h3>
-                </article>
-                <article class="mini reveal">
-                    <div class="screen"><img src="/media/shots/clipboard.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="Clipboard history with text entries and an image preview"></div>
-                    <h3><a href="/guide/using.html#clipboard">Clipboard history</a></h3>
-                </article>
+        <section class="hero">
+            <h1>Everything hangs from one bar</h1>
+            <div class="hero-lead">
+                <p>Vellum is a desktop shell for Hyprland: launcher, dashboard, notifications, sound and lock screen in one matching set. This one works, so click around.</p>
+                <p class="hero-links"><a class="button" href="#install">Install Vellum</a><a class="link" href="/guide/">Read the guide</a></p>
             </div>
 
-            <div class="pair">
-                <article class="mini reveal">
-                    <div class="screen"><img src="/media/shots/audio.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="The audio popup: an output fader filled with the live spectrum, the output device, and Firefox and Hibiki with their own volume"></div>
-                    <h3><a href="/guide/using.html#audio">Audio mixer</a></h3>
-                </article>
-                <article class="mini reveal">
-                    <div class="screen"><img src="/media/shots/welcome.jpg" width="1200" height="750" loading="lazy" decoding="async" alt="The Welcome window: first steps on the left, and the one optional item the setup doctor found on the right"></div>
-                    <h3><a href="/guide/installation.html#after-the-install">First login</a></h3>
-                </article>
+            <!-- A working model of the shell, drawn with the real palettes
+                 (home.js). Without the script it shows the dashboard. -->
+            <div class="screen" id="tour" role="group" aria-label="Vellum demo">
+                <div class="bar">
+                    <div class="bar-left">
+                        <svg class="bar-logo" aria-hidden="true"><use href="#i-v"/></svg>
+                        <div class="spaces" role="group" aria-label="Workspaces">
+                            <button type="button" aria-pressed="true" aria-label="Workspace 1">1</button><button type="button" aria-pressed="false" aria-label="Workspace 2">2</button><button type="button" aria-pressed="false" aria-label="Workspace 3">3</button><button type="button" aria-pressed="false" aria-label="Workspace 4">4</button><button type="button" aria-pressed="false" aria-label="Workspace 5">5</button>
+                        </div>
+                    </div>
+                    <button type="button" class="bar-clock" data-open="dashboard" aria-label="Clock, opens the dashboard"><span class="pulse" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span data-clock="bar">Wednesday 19:41</span></button>
+                    <div class="bar-right">
+                        <svg aria-hidden="true"><use href="#i-wifi"/></svg>
+                        <button type="button" data-open="audio" aria-label="Sound"><svg aria-hidden="true"><use href="#i-volume"/></svg><span data-volume>62%</span></button>
+                        <button type="button" data-open="notifications" aria-label="Notifications"><svg aria-hidden="true"><use data-bell href="#i-bell"/></svg></button>
+                        <svg aria-hidden="true"><use href="#i-chip"/></svg>
+                    </div>
+                </div>
+
+                <section class="pop pop-dashboard" id="pop-dashboard" aria-label="Dashboard">
+                    <div class="player">
+                        <span class="cover" aria-hidden="true"><svg><use href="#i-v"/></svg></span>
+                        <div class="player-main">
+                            <p class="player-title">Slow Water</p>
+                            <p class="player-artist">The Demo Tapes</p>
+                            <canvas class="wave" data-wave="player" aria-hidden="true"></canvas>
+                            <div class="seek"><span data-elapsed>0:56</span><span class="track"><i data-progress style="width: 34%"></i></span><span>2:47</span></div>
+                            <div class="controls">
+                                <button type="button" data-skip aria-label="Previous track"><svg aria-hidden="true"><use href="#i-prev"/></svg></button>
+                                <button type="button" class="play" data-play aria-label="Pause"><svg aria-hidden="true"><use href="#i-pause"/></svg></button>
+                                <button type="button" data-skip aria-label="Next track"><svg aria-hidden="true"><use href="#i-next"/></svg></button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="dash-row">
+                        <div class="cal">
+                            <p class="cal-head"><span data-month>December 2026</span><button type="button" data-month-step="-1" aria-label="Previous month">‹</button><button type="button" data-month-step="1" aria-label="Next month">›</button></p>
+                            <div class="cal-grid" data-calendar></div>
+                        </div>
+                        <div class="weather">
+                            <p class="dash-title">Budapest</p>
+                            <p class="weather-now"><svg aria-hidden="true"><use href="#i-rain"/></svg><b>2°</b><span>Drizzle<br>0° / 4°</span></p>
+                            <ul>
+                                <li>Thu<svg aria-hidden="true"><use href="#i-sun"/></svg>7°<small>2°</small></li>
+                                <li>Fri<svg aria-hidden="true"><use href="#i-sun"/></svg>7°<small>1°</small></li>
+                                <li>Sat<svg aria-hidden="true"><use href="#i-sun"/></svg>3°<small>-1°</small></li>
+                                <li>Sun<svg aria-hidden="true"><use href="#i-rain"/></svg>5°<small>-2°</small></li>
+                            </ul>
+                        </div>
+                        <div class="system">
+                            <p class="dash-title">System</p>
+                            <div class="cpu"><p>CPU <b data-cpu>5%</b></p><svg viewBox="0 0 160 60" preserveAspectRatio="none" aria-hidden="true"><polyline data-cpu-line points="0,52 20,55 40,40 60,54 80,18 100,50 120,36 140,55 160,44"/></svg></div>
+                            <p class="meter"><span>Memory</span><span>7.5 / 31.0 GiB</span><i style="--at: 24%"></i></p>
+                            <p class="meter"><span>Disk</span><span>187 / 281 GiB</span><i style="--at: 67%"></i></p>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="pop pop-launcher" id="pop-launcher" aria-label="Launcher" hidden>
+                    <label class="ask"><span class="tile"><svg aria-hidden="true"><use href="#i-search"/></svg></span><input type="text" data-launcher-input placeholder="Try fire, or 12*8" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search apps, emoji and actions"></label>
+                    <div class="rows" data-launcher-rows></div>
+                    <p class="pop-foot"><span data-launcher-count></span><span>↑↓ select</span><span>↵ open</span><span>esc close</span></p>
+                </section>
+
+                <section class="pop pop-clipboard" id="pop-clipboard" aria-label="Clipboard history" hidden>
+                    <label class="ask"><span class="tile"><svg aria-hidden="true"><use href="#i-search"/></svg></span><input type="text" data-clip-input placeholder="Search clipboard" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search clipboard"></label>
+                    <div class="rows" data-clip-rows></div>
+                    <p class="pop-foot"><span data-clip-count></span><span>↵ paste</span><span>esc close</span></p>
+                </section>
+
+                <section class="pop pop-side pop-audio" id="pop-audio" aria-label="Sound" hidden>
+                    <p class="pop-title">Audio</p>
+                    <p class="device"><span class="tile"><svg aria-hidden="true"><use href="#i-speaker"/></svg></span>Speakers</p>
+                    <label class="fader" style="--at: 62%"><canvas data-wave="fader" aria-hidden="true"></canvas><b data-volume>62%</b><input type="range" min="0" max="100" value="62" data-master aria-label="Speaker volume"></label>
+                    <div class="stream"><span class="tile">F</span><p>Firefox<small>YouTube</small></p><input type="range" min="0" max="100" value="100" style="--at: 100%" aria-label="Firefox volume"><output>100%</output></div>
+                    <div class="stream"><span class="tile">H</span><p>Hibiki<small>Slow Water</small></p><input type="range" min="0" max="100" value="80" style="--at: 80%" aria-label="Hibiki volume"><output>80%</output></div>
+                </section>
+
+                <section class="pop pop-side pop-notifications" id="pop-notifications" aria-label="Notifications" hidden>
+                    <p class="pop-title">Notifications<button type="button" data-clear-all>Clear all</button><button type="button" data-silence aria-pressed="false">Silence</button></p>
+                    <ul data-notes>
+                        <li><span class="tile">L</span><p><small>Mail</small><b>Lena Hart</b>The new palette looks great on the login screen.</p><button type="button" data-clear aria-label="Clear Lena Hart">Clear</button></li>
+                        <li><span class="tile">A</span><p><small>Appearance</small><b>Theme applied</b><span data-applied>Japanese Ink</span> now colours GTK, Qt and kitty.</p><button type="button" data-clear aria-label="Clear Theme applied">Clear</button></li>
+                        <li><span class="tile">D</span><p><small>Downloads</small><b>Download complete</b>fonts.zip, 24 MB</p><button type="button" data-clear aria-label="Clear Download complete">Clear</button></li>
+                        <li><span class="tile">C</span><p><small>Calendar</small><b>Lunch with Mira</b>Tomorrow at 12:30</p><button type="button" data-clear aria-label="Clear Lunch with Mira">Clear</button></li>
+                    </ul>
+                    <p class="empty" data-notes-empty hidden>You’re all caught up.</p>
+                </section>
+
+                <section class="away" id="pop-lock" aria-label="Lock screen" hidden>
+                    <svg class="away-logo" aria-hidden="true"><use href="#i-v"/></svg>
+                    <p class="away-day" data-clock="day">Wednesday</p>
+                    <p class="away-time" data-clock="time">19:49</p>
+                    <p class="away-date" data-clock="date">December 9, 2026</p>
+                    <form class="away-field"><svg aria-hidden="true"><use href="#i-lock"/></svg><input type="text" class="away-input" placeholder="Type anything" autocomplete="off" aria-label="Demo password, anything works"><button aria-label="Unlock"><svg aria-hidden="true"><use href="#i-enter"/></svg></button></form>
+                </section>
+
+                <p class="toast" role="status" hidden></p>
+
+                <div class="keys" role="group" aria-label="Shortcuts">
+                    <span class="keys-super"><kbd>Super</kbd> and</span>
+                    <button type="button" data-open="launcher" data-key=" "><kbd>Space</kbd>Launcher</button>
+                    <button type="button" data-open="dashboard" data-key="d"><kbd>D</kbd>Dashboard</button>
+                    <button type="button" data-open="notifications" data-key="n"><kbd>N</kbd>Notifications</button>
+                    <button type="button" data-open="clipboard" data-key="v"><kbd>V</kbd>Clipboard</button>
+                    <button type="button" data-open="audio" data-key="a"><kbd>A</kbd>Sound</button>
+                    <button type="button" data-open="lock" data-key="l"><kbd>Alt L</kbd>Lock</button>
+                </div>
+            </div>
+
+            <div class="themes" id="themes">
+                <h2 class="themes-title">Change the theme</h2>
+                <div class="swatches" role="radiogroup" aria-label="Theme"></div>
             </div>
         </section>
 
-        <!-- Every application ------------------------------------------------------ -->
-        <section class="chapter">
-            <header class="chapter-head chapter-head-center reveal">
-                <h2>Compare themes</h2>
-                <p class="lede">Drag the divider to compare palettes.</p>
-            </header>
-            <figure class="showcase reveal">
-                <div class="screen compare" style="--split: 50%">
+        <section class="split" aria-labelledby="apps-title">
+            <div class="split-text">
+                <h2 id="apps-title">Your apps follow</h2>
+                <p>kitty, Neovim, GTK and Qt switch together with the shell. Drag the divider to compare two themes.</p>
+                <p><a class="link" href="/guide/appearance.html">How themes work</a></p>
+            </div>
+            <figure>
+                <div class="compare" style="--split: 50%">
                     <img src="/media/shots/terminals-ink.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="kitty and Neovim in Japanese Ink">
                     <img class="compare-top" src="/media/shots/terminals-catppuccin.jpg" width="1600" height="900" loading="lazy" decoding="async" alt="kitty and Neovim in Catppuccin Mocha">
                     <span class="compare-handle" aria-hidden="true"></span>
                     <input class="compare-range" type="range" min="0" max="100" value="50" aria-label="Compare Catppuccin Mocha and Japanese Ink">
                 </div>
-                <figcaption class="caption"><span>Catppuccin Mocha</span><span>kitty and Neovim</span><span>Japanese Ink</span></figcaption>
+                <figcaption><span>Catppuccin Mocha</span><span>Japanese Ink</span></figcaption>
             </figure>
+        </section>
 
-            <div class="settings reveal">
-                <div class="settings-text">
-                    <h3><a href="/guide/settings.html">Settings</a></h3>
-                    <p>Change your setup without editing config files.</p>
-                    <div class="tabs" role="tablist" aria-label="Settings pages">
-                        <button role="tab" aria-selected="true" data-shot="display">Display</button>
-                        <button role="tab" aria-selected="false" data-shot="windows">Windows</button>
-                        <button role="tab" aria-selected="false" data-shot="sound">Sound</button>
-                        <button role="tab" aria-selected="false" data-shot="topbar">Top bar</button>
-                        <button role="tab" aria-selected="false" data-shot="keybindings">Keybindings</button>
-                        <button role="tab" aria-selected="false" data-shot="defaultapps">Default apps</button>
-                        <button role="tab" aria-selected="false" data-shot="system">System</button>
-                    </div>
+        <section class="split" aria-labelledby="prefs-title">
+            <div class="split-text">
+                <h2 id="prefs-title">Settings, not config files</h2>
+                <div class="tabs" role="tablist" aria-label="Settings pages">
+                    <button role="tab" aria-selected="true" data-shot="display">Display</button>
+                    <button role="tab" aria-selected="false" data-shot="windows">Windows</button>
+                    <button role="tab" aria-selected="false" data-shot="sound">Sound</button>
+                    <button role="tab" aria-selected="false" data-shot="topbar">Top bar</button>
+                    <button role="tab" aria-selected="false" data-shot="keybindings">Keybindings</button>
+                    <button role="tab" aria-selected="false" data-shot="defaultapps">Default apps</button>
+                    <button role="tab" aria-selected="false" data-shot="system">System</button>
                 </div>
-                <div class="screen tab-stage" role="tabpanel">
-                    <img src="/media/shots/settings-display.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Vellum Settings: Display page">
-                </div>
+                <p><a class="link" href="/guide/settings.html">About Settings</a></p>
+            </div>
+            <div class="tab-stage" role="tabpanel" aria-label="Settings page">
+                <img src="/media/shots/settings-display.jpg" width="1200" height="800" loading="lazy" decoding="async" alt="Vellum Settings: Display page">
             </div>
         </section>
 
-        <!-- Themes --------------------------------------------------------------------- -->
-        <section id="themes" class="chapter">
-            <header class="chapter-head chapter-head-center reveal">
-                <h2>Choose a theme</h2>
+        <section class="films" aria-labelledby="films-title">
+            <h2 id="films-title">Recorded from the real shell</h2>
+            <div class="films-row">
+                <figure>
+                    <video data-lazy-video muted loop playsinline preload="none" width="1280" height="720" poster="/media/video/launcher.jpg" aria-label="The launcher finding an emoji, screenshot and lock actions, and applications as letters are typed">
+                        <source data-src="/media/video/launcher.webm" type="video/webm">
+                        <source data-src="/media/video/launcher.mp4" type="video/mp4">
+                    </video>
+                    <figcaption><a class="film-name" href="/guide/using.html#launcher">Launcher</a>Apps, emoji, actions and sums in one field.</figcaption>
+                </figure>
+                <figure>
+                    <video data-lazy-video muted loop playsinline preload="none" width="1600" height="900" poster="/media/video/studio-themes.jpg" aria-label="The theme picker: palettes fanning out from a pivot, each one previewed on the desktop">
+                        <source data-src="/media/video/studio-themes.webm" type="video/webm">
+                        <source data-src="/media/video/studio-themes.mp4" type="video/mp4">
+                    </video>
+                    <figcaption><a class="film-name" href="/guide/appearance.html">Theme picker</a>See a theme on your desktop before you apply it.</figcaption>
+                </figure>
+                <figure>
+                    <video data-lazy-video muted loop playsinline preload="none" width="1600" height="900" poster="/media/video/lock.jpg" aria-label="Locking the screen: the desktop blurs into a large clock with a password field">
+                        <source data-src="/media/video/lock.webm" type="video/webm">
+                        <source data-src="/media/video/lock.mp4" type="video/mp4">
+                    </video>
+                    <figcaption><a class="film-name" href="/guide/lock-screen.html">Lock screen</a>The same clock on every monitor.</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <section id="screensaver" class="savers-band" aria-labelledby="savers-title">
+            <header>
+                <h2 id="savers-title">Step away and it draws</h2>
+                <p>ASCII screensavers in your theme’s colours. Four of them follow the calendar. <a class="link" href="/guide/screensaver.html">See all screensavers</a></p>
             </header>
-            <figure class="showcase studio-stage reveal">
-                <div class="screen"><img class="gallery-image" src="/media/themes/japanese-ink.jpg" width="1600" height="900" alt="Vellum in the selected theme"></div>
-                <figcaption class="caption"><span class="gallery-name">Japanese Ink</span><span class="gallery-painting"></span></figcaption>
-            </figure>
-            <div class="palettes gallery-list reveal" role="listbox" aria-label="Themes"></div>
+            <div class="monitors">
+                <figure class="monitor monitor-wide"><img src="/assets/screensaver/orbit.gif" loading="lazy" decoding="async" alt="Orbit: one scene spanning two monitors, with a comet crossing from one screen to the other"><figcaption><b>Orbit</b> One scene across every monitor</figcaption></figure>
+                <figure class="monitor"><img src="/assets/screensaver/shapes.gif" loading="lazy" decoding="async" alt="Shapes: a morphing 3D form drawn in ASCII"><figcaption><b>Shapes</b> All year</figcaption></figure>
+                <figure class="monitor" data-from="12-01" data-to="12-26"><img src="/assets/screensaver/christmas.gif" loading="lazy" decoding="async" alt="Christmas: a turning ASCII fir tree in falling snow"><figcaption><b>Christmas</b> 1–26 December</figcaption></figure>
+                <figure class="monitor" data-from="12-27" data-to="01-06"><img src="/assets/screensaver/newyear.gif" loading="lazy" decoding="async" alt="New Year's Eve: ASCII fireworks over a city skyline"><figcaption><b>New Year</b> 27 December – 6 January</figcaption></figure>
+                <figure class="monitor" data-from="06-01" data-to="08-31"><img src="/assets/screensaver/summer.gif" loading="lazy" decoding="async" alt="Summer: an ASCII sunset over the sea"><figcaption><b>Summer</b> June – August</figcaption></figure>
+                <figure class="monitor" data-from="09-01" data-to="11-30"><img src="/assets/screensaver/autumn.gif" loading="lazy" decoding="async" alt="Autumn: a glowing carved pumpkin and falling leaves"><figcaption><b>Autumn</b> September – November</figcaption></figure>
+            </div>
         </section>
 
-        <!-- Screensaver --------------------------------------------------------------- -->
-        <section id="screensaver" class="chapter">
-            <header class="chapter-head reveal">
-                <h2>ASCII screensavers</h2>
+        <section id="install" class="install" aria-labelledby="install-title">
+            <header class="install-head">
+                <h2 id="install-title">Install Vellum</h2>
+                <p>You need Hyprland 0.55 or newer on Arch Linux, CachyOS or Fedora. <a class="link" href="/guide/installation.html">Read the installation guide</a></p>
             </header>
-            <div class="savers">
-                <figure class="saver saver-wide reveal"><img src="/assets/screensaver/orbit.gif" loading="lazy" decoding="async" alt="Orbit: one scene spanning two monitors, with a comet crossing from one screen to the other"><figcaption><b>Orbit</b> One scene across every monitor</figcaption></figure>
-                <figure class="saver reveal"><img src="/assets/screensaver/shapes.gif" loading="lazy" decoding="async" alt="Shapes: a morphing 3D form drawn in ASCII"><figcaption><b>Shapes</b> In your theme's colours</figcaption></figure>
-                <figure class="saver reveal"><img src="/assets/screensaver/christmas.gif" loading="lazy" decoding="async" alt="Christmas: a turning ASCII fir tree in falling snow"><figcaption><b>Christmas</b> 1–26 December</figcaption></figure>
-                <figure class="saver reveal"><img src="/assets/screensaver/newyear.gif" loading="lazy" decoding="async" alt="New Year's Eve: ASCII fireworks over a city skyline"><figcaption><b>New Year</b> 27 December – 6 January</figcaption></figure>
-                <figure class="saver reveal"><img src="/assets/screensaver/summer.gif" loading="lazy" decoding="async" alt="Summer: an ASCII sunset over the sea"><figcaption><b>Summer</b> June – August</figcaption></figure>
-                <figure class="saver reveal"><img src="/assets/screensaver/autumn.gif" loading="lazy" decoding="async" alt="Autumn: a glowing carved pumpkin and falling leaves"><figcaption><b>Autumn</b> September – November</figcaption></figure>
+            <div class="command">
+                <code>curl -fsSL https://raw.githubusercontent.com/cucu0628/vellum_shell/main/install.sh | bash</code>
+                <button type="button" class="button command-copy">Copy command</button>
             </div>
-            <p class="chapter-foot"><a class="more" href="/guide/screensaver.html">All screensavers</a></p>
-        </section>
-
-        <!-- Install ---------------------------------------------------------------------- -->
-        <section id="install" class="chapter install">
-            <div class="install-text reveal">
-                <h2>Install Vellum</h2>
-                <p class="lede">Requires Hyprland 0.55+ on Arch Linux, CachyOS or Fedora.</p>
-                <p class="actions"><a class="btn" href="/guide/installation.html">Installation guide</a><a class="more" href="https://github.com/cucu0628/vellum_shell">Source on GitHub</a></p>
-            </div>
-            <div class="terminal reveal">
-                <div class="terminal-bar" aria-hidden="true"><i></i><i></i><i></i><span>kitty</span></div>
-<pre><code><span class="t-prompt">$</span> curl -fsSL \
-    https://raw.githubusercontent.com/cucu0628/vellum_shell/main/install.sh | bash</code></pre>
-                <details>
-                    <summary>Commands for a local clone</summary>
-                    <div class="examples"><code><span class="t-prompt">$</span> ./install.sh --demo      <span class="t-comment"># try it, nothing changes</span>
-<span class="t-prompt">$</span> ./install.sh --plan      <span class="t-comment"># checks and plan only</span>
-<span class="t-prompt">$</span> ./install.sh --yes       <span class="t-comment"># no questions</span>
-<span class="t-prompt">$</span> scripts/doctor           <span class="t-comment"># what is still missing</span>
-<span class="t-prompt">$</span> scripts/uninstall        <span class="t-comment"># take it all out again</span></code></div>
-                </details>
-            </div>
-            <figure class="install-video reveal">
-                <div class="screen">
-                    <video data-lazy-video muted loop playsinline preload="none" poster="/media/video/install.jpg" aria-label="install.sh --demo in kitty: the component picker, the keyboard layout, the plan, every step behind a spinner, and the setup doctor's report">
+            <div class="install-more">
+                <figure>
+                    <video data-lazy-video muted loop playsinline preload="none" width="1120" height="700" poster="/media/video/install.jpg" aria-label="install.sh --demo in kitty: the component picker, the keyboard layout, the plan, every step behind a spinner, and the setup doctor's report">
                         <source data-src="/media/video/install.webm" type="video/webm">
                         <source data-src="/media/video/install.mp4" type="video/mp4">
                     </video>
+                    <figcaption>The demo runs the whole installer without changing your system.</figcaption>
+                </figure>
+                <div>
+                    <h3>From a local clone</h3>
+                    <dl class="flags">
+                        <div><dt><code>./install.sh --demo</code></dt><dd>Try it, nothing changes</dd></div>
+                        <div><dt><code>./install.sh --plan</code></dt><dd>Checks and plan only</dd></div>
+                        <div><dt><code>./install.sh --yes</code></dt><dd>Install without questions</dd></div>
+                        <div><dt><code>scripts/doctor</code></dt><dd>Show what is still missing</dd></div>
+                        <div><dt><code>scripts/uninstall</code></dt><dd>Take it all out again</dd></div>
+                    </dl>
+                    <p><a class="link" href="/guide/installation.html#after-the-install">What happens at first login</a></p>
                 </div>
-                <figcaption class="caption"><span><code>./install.sh --demo</code> previews the installation</span></figcaption>
-            </figure>
+            </div>
         </section>
 
-        <!-- The guide -------------------------------------------------------------------- -->
-        <section id="guide" class="chapter">
-            <header class="chapter-head reveal">
-                <p class="kicker">The guide</p>
-                <h2>Ten chapters, from install to internals.</h2>
-            </header>
-            <nav class="reveal" aria-label="Guide chapters">
+        <section id="guide" class="contents" aria-labelledby="guide-title">
+            <h2 id="guide-title">The guide</h2>
+            <nav aria-label="Guide chapters">
                 {{GUIDE_CONTENTS}}
             </nav>
         </section>

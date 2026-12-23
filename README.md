@@ -6,7 +6,8 @@ shares no history with `main`; the shell itself never sees these files.
 ```text
 build.py                 Builds docs/ from src/ and the shell on origin/main
 src/
-├── index.html           Front page, drawn as a Vellum session
+├── index.html           Front page, built around a working model of the shell
+├── home.css, home.js    Front page and 404 only
 ├── guide.template.html  Layout of every guide page (nav, contents, pager)
 ├── guide/*.md           The guide, one Markdown file per page, with front matter
 ├── media/               Screenshots and videos recorded from a real shell
@@ -35,22 +36,22 @@ screenshot for the gallery has to be recorded and added to `src/media/themes/`.
 
 ## Front page
 
-The front page is drawn the way the shell draws a desktop. The hero is the lock
-screen over the current theme's painting (`src/media/wallpapers/`), with the
-one-line installer in its field and a palette card beside it. A new theme spreads
-over the old painting like a drop of ink, a WebGL port of the shell's
-`core/shaders/wallpaper-ink.frag` with its timing (1100 ms, from the click), and
-the colours ease over 700 ms like `ThemeStore` does. On a first visit the card
-plays through the palettes until the visitor picks one; nothing is remembered
-until then. Scrolling past the lock screen blurs the painting into a quiet
-backdrop. The top bar follows the shell's bar (sections as workspaces, the
-clock in the middle).
+The front page is built around a working model of the shell: a bar whose clock,
+sound and bell open their panels, a launcher that searches and does sums, a
+clipboard, notifications to clear and a lock screen. It is plain HTML in
+`index.html` (each `.pop` is a panel, `data-open` names the panel a button opens)
+with its behaviour in `home.js`; the track, weather, messages and readings are
+made up. Inside `.screen` every colour is the theme's own palette, so a new theme
+recolours it by itself. Outside it a theme sets two colours in
+`style.css`, which the top bar uses on every page: `--wall-of`, the pale page, and `--pigment-of`, the desktop, the
+buttons and the command, dark enough for white text at 4.5:1. A theme without
+them gets both mixed from its accent.
 
-Below the lock screen the page reads as a website rather than a desktop: open
-sections with large Cormorant headings under the lock screen's italic accent line,
-features as text beside the shell's own recordings framed as screens, and
-sections that rise into view as they scroll in. The guide's chapters at the
-end are cards that `build.py` writes from their front matter. The type is the shell's own: OpenMono Kinky for all text (it is `--sans` and
+Below it: two terminals to compare, Settings, three recordings of the real shell,
+the screensavers (the one in season is marked) and the installer. The guide's
+chapters at the end are written by `build.py` from their front matter. The 404 is
+the same screen with the launcher open. Both pages use `home.css` and `home.js`
+on top of `style.css`; the guide loads neither. The type is the shell's own: OpenMono Kinky for all text (it is `--sans` and
 `--mono` in `style.css`) and Cormorant Garamond italic, the face the wallpaper
 picker names its paintings in, for headings (`--serif`). Both are self-hosted
 in `src/fonts/` as WOFF2 subsets (Latin with Latin-1 and Extended-A, arrows, box drawing and
@@ -106,7 +107,7 @@ Frames were taken with `grim` at 30 fps and encoded to VP9 WebM and H.264 MP4.
 Fedora ships no libx264, so the MP4s use `libopenh264` at a fixed bitrate. The
 wallpapers are public-domain paintings, renamed `Artist - Title.jpg` so the
 picker names them; `media/wallpapers/` holds them bare, 2000 px wide (Vice
-Sunset's 1920 px), one per theme, for the front page. The player is a stand-in that
+Sunset's 1920 px), one per theme, for the loader. The player is a stand-in that
 announces itself over MPRIS exactly like [Hibiki](https://github.com/cucu0628/Hibiki),
 with a track and cover from its library; the notifications are made up.
 
@@ -114,7 +115,7 @@ with a track and cover from its library; the notifications are made up.
 | --- | --- |
 | `themes/<slug>.jpg`, `-sm.jpg` | Each theme on a full desktop, for the gallery |
 | `shots/` | Launcher, dashboard, notifications, clipboard, audio, Welcome, the Settings pages, terminals |
-| `video/hero-themes` | The theme gallery's slider |
+| `video/hero-themes` | Every theme in turn (not used at the moment) |
 | `video/launcher`, `lock`, `live-wallpapers` | The feature sections |
 | `video/studio-themes`, `studio-wallpapers` | The wallpaper and theme picker |
 | `video/install` | `./install.sh --demo` |

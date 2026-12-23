@@ -13,7 +13,7 @@
     <!-- The shell's fonts, self-hosted (OFL): OpenMono Kinky and Cormorant Garamond italic. -->
     <link rel="preload" href="/fonts/openmono-kinky-regular.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/fonts/cormorant-garamond-italic.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/style.css?v=9f2df089ac">
+    <link rel="stylesheet" href="/style.css?v=4a41d70f89">
     <!-- A paletta meg festes elott: nincs villanas az alapertelmezett temaval. -->
     <script src="/themes.js?v=9ba5936175"></script>
     <script src="/theme.js?v=f6c12a406e"></script>
@@ -21,40 +21,11 @@
     <script src="/site.js?v=51fdd2ee06" defer></script>
     <title>Page not found · Vellum Shell</title>
     <meta name="robots" content="noindex">
+    <link rel="stylesheet" href="/home.css?v=9cc2e3f401">
+    <script src="/home.js?v=e6ce03c94a" defer></script>
+    <script>document.documentElement.classList.remove('splash-on')</script>
 </head>
-<body class="page-home page-404">
-    <!-- Betolto: a shell inditokepernyoje (features/splash/) a weben. Csak akkor
-         latszik, ha a theme.js a <html>-re tette a `splash-on` osztalyt. -->
-    <div class="splash" id="splash" aria-hidden="true">
-        <div class="splash-night"></div>
-        <canvas class="splash-ink"></canvas>
-        <div class="splash-paper"></div>
-        <div class="splash-mark">
-            <div class="splash-glow"></div>
-            <svg class="splash-svg" viewBox="-20 -20 40 40">
-                <defs>
-                    <clipPath id="splash-left"><rect x="0" y="0" width="16" height="0"/></clipPath>
-                    <clipPath id="splash-right"><rect x="0" y="16" width="16" height="0"/></clipPath>
-                </defs>
-                <g class="splash-enso">
-                    <circle class="splash-ring" r="15.2" pathLength="360" stroke-width="0.64" transform="rotate(-70)"/>
-                    <circle class="splash-ring" r="15.76" pathLength="360" stroke-width="0.26" transform="rotate(-64)"/>
-                </g>
-                <g class="splash-logo" transform="translate(-8 -8)">
-                    <path clip-path="url(#splash-left)" d="M1.5 3.1C3.1 2.7 4.5 3.2 5.2 4.9L8.1 11.2 6.8 14.3C6.4 14.1 6.1 13.7 5.8 13L2.4 5.2C2.1 4.4 1.8 3.7 1.5 3.1Z"/>
-                    <path clip-path="url(#splash-right)" d="M7.7 14.3C8.1 11.3 9.2 7.5 10.8 4.7 11.8 3 13.1 2.1 14.6 1.7 13.6 3.4 12.9 5.2 12.1 7.2L9.8 12.7C9.4 13.7 8.7 14.2 7.7 14.3Z"/>
-                </g>
-            </svg>
-        </div>
-        <div class="splash-words">
-            <p class="splash-name">Vellum</p>
-            <p class="splash-greeting">Welcome</p>
-        </div>
-    </div>
-    <div class="wallpaper" aria-hidden="true">
-        <div class="wallpaper-stage"><div class="wallpaper-paint"></div><canvas class="wallpaper-ink"></canvas></div>
-        <div class="wallpaper-desk"><i></i><i></i></div>
-    </div>
+<body class="page-front page-404">
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="topbar">
         <div class="topbar-inner">
@@ -84,12 +55,24 @@
         </div>
     </header>
     <main id="main">
-        <section class="lock">
-            <div class="lock-main">
-                <p class="lock-day">Page not found</p>
-                <h1 class="lock-clock">Blank vellum</h1>
-                <p class="lock-date">Nothing has been written on this page yet.</p>
-                <p class="lock-hint"><a href="/">Back to the start</a><a href="/guide/">Read the guide</a></p>
+        <section class="hero">
+            <h1>This page isn’t here</h1>
+            <div class="hero-lead"><p>It may have moved, or the address has a typo.</p></div>
+            <!-- The launcher, having looked for the address. -->
+            <div class="screen">
+                <div class="bar">
+                    <div class="bar-left"><svg class="bar-logo" viewBox="0 0 16 16" aria-hidden="true"><path class="solid" stroke="none" d="M1.5 3.1C3.1 2.7 4.5 3.2 5.2 4.9L8.1 11.2 6.8 14.3C6.4 14.1 6.1 13.7 5.8 13L2.4 5.2C2.1 4.4 1.8 3.7 1.5 3.1ZM7.7 14.3C8.1 11.3 9.2 7.5 10.8 4.7 11.8 3 13.1 2.1 14.6 1.7 13.6 3.4 12.9 5.2 12.1 7.2L9.8 12.7C9.4 13.7 8.7 14.2 7.7 14.3Z"/></svg></div>
+                    <span class="bar-clock" data-clock="bar"></span>
+                    <div class="bar-right"></div>
+                </div>
+                <section class="pop pop-launcher" aria-label="Where to go instead">
+                    <p class="ask"><span class="tile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4.5a6 6 0 1 1 0 12 6 6 0 0 1 0-12zM15 15l5 5"/></svg></span><span class="ask-text" data-lost>missing page</span></p>
+                    <div class="rows">
+                        <a class="row on" href="/"><span class="tile">V</span><span>Front page<small>Try Vellum in your browser</small></span></a>
+                        <a class="row" href="/guide/"><span class="tile">G</span><span>The guide<small>Install it, use it, change it</small></span></a>
+                        <a class="row" href="https://github.com/cucu0628/vellum_shell/issues"><span class="tile">I</span><span>Report a broken link<small>Issues on GitHub</small></span></a>
+                    </div>
+                </section>
             </div>
         </section>
     </main>
